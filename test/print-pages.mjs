@@ -568,6 +568,7 @@ pass("wrong trays are told while the print still runs");
     [null, {}, "Bambu Control does not tell the plate"],
     [2, { after: -5 * 3600 }, "the print was started at the printer, hours after the last start from here"],
     [2, { after: 3 * 3600 }, "the start came after the print"],
+    [2, { after: -20 }, "another plate was started at the printer soon after the card's own"],
     [2, { state: "failed", code: "printer_refused" }, "the start became no print"],
     [2, { state: "cancelled" }, "the start was cancelled"],
   ]) {
@@ -596,17 +597,17 @@ pass("wrong trays are told while the print still runs");
   assert.match(dialog(), /Task ?Desk tidy, Lid/);
   await click("Print historyTime and electricity cost of each print");
   const began = Date.now() - 2 * 3_600_000;
-  const session = (task, start) => ({ task, start, end: start + 3_600_000, status: "finished", open: false, partialStart: false, partialEnd: false });
+  const session = (task, start, end = start + 3_600_000) => ({ task, start, end, status: "finished", open: false, partialStart: false, partialEnd: false });
   await start("started", { start_id: "s9", path: "cache/300300-Box.gcode.3mf", plate: 2, title: "Box", task_name: "300300-Box" });
   helper.set(helperEntity("print_start"), "started", { changed_at: new Date(began + 25_000).toISOString() });
   push();
   card.records.history = { ...card.records.history, sessions: [
     session("Desk tidy_Tray", began - 90 * 3_600_000), session("Desk tidy_Lid", began - 60 * 3_600_000),
-    session("300300-Box", began - 30 * 3_600_000), session("300300-Box", began),
+    session("300300-Box", began - 30 * 3_600_000), session("300300-Box", began - 95_000, began - 50_000), session("300300-Box", began),
   ] };
   await settle();
-  assert.deepEqual($$("dialog .record-copy strong").map(words), ["Box, Plate 2", "Box", "Desk tidy, Lid", "Desk tidy, Tray"],
-    "only the print that began with the start has its plate");
+  assert.deepEqual($$("dialog .record-copy strong").map(words), ["Box, Plate 2", "Box", "Box", "Desk tidy, Lid", "Desk tidy, Tray"],
+    "only the print that began with the start has its plate, not the wrong one stopped just before");
   await close();
   simulate(hass, previewPrefix, controlId, "scenario", "running");
   push();

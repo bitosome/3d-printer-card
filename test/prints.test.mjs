@@ -5,7 +5,7 @@ import { PRINTER_DEVICE } from "../preview/printer-sim.js";
 import { fetchPrints } from "../test-build/bambu-control.js";
 import { resolvePrinter } from "../test-build/model.js";
 import {
-  ALL, OTHER, TIMELAPSES, findPrints, findTimelapses, fittingTrays, formatGrams, hasBegun, planKey, planWarnings,
+  ALL, OTHER, TIMELAPSES, became, findPrints, findTimelapses, fittingTrays, formatGrams, hasBegun, planKey, planWarnings,
   isCalibration, plateLabel, printFilters, printNamed, runsWrong, shortProblem, startOutcome, startPrintCommand, startStep,
 } from "../test-build/prints.js";
 
@@ -200,6 +200,27 @@ await check("each step of a start and each end has its words", () => {
   assert.equal(startOutcome(start("failed", { code: "wrong_trays", message: "Stop the print." })).title, "Check “Box” now");
   assert.ok(runsWrong(start("unconfirmed", { code: "trays_unknown" })));
   assert.ok(!runsWrong(start("failed", { code: "upload_failed" })));
+});
+
+await check("a start became the print that ran when Bambu Control told how it went", () => {
+  const told = Date.parse("2026-12-30T10:00:40Z");
+  const was = (state, begun, ended, code = "") => became({ state, code, taskName: "1-Box", changedAt: told }, "1-Box", told + begun * 1000,
+    ended === undefined ? undefined : ended === null ? null : told + ended * 1000);
+  for (const [state, code] of [["started"], ["failed", "wrong_trays"], ["unconfirmed", "trays_unknown"]]) {
+    for (const begun of [-100, -40, -2]) assert.ok(was(state, begun, null, code), `${state}, began ${-begun} s before`);
+    for (const begun of [20, 30, 70]) assert.ok(!was(state, begun, null, code), `${state}: it ran already, so this one is another plate`);
+    assert.ok(!was(state, -240, null, code));
+  }
+  // Here the printer may still begin.
+  for (const state of ["starting", "unconfirmed"]) {
+    assert.ok(was(state, 30));
+    assert.ok(!was(state, 70));
+  }
+  assert.ok(was("started", -10, 40));
+  assert.ok(!was("started", -105, -60), "it had ended by then: the print before");
+  assert.ok(!was("cancelled", -10) && !was("failed", -10, null, "upload_failed"));
+  assert.ok(!became({ state: "started", taskName: "1-Box", changedAt: told }, "2-Box", told));
+  assert.ok(!became({ state: "started", taskName: "1-Box", changedAt: told }, "1-Box", null));
 });
 
 await check("a print has begun when the start says so, or the printer does while it is being started", () => {

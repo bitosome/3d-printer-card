@@ -250,15 +250,23 @@ export const runsWrong = ({ state, code }: PrintStart): boolean =>
   (state === "failed" || state === "unconfirmed") && (code === "wrong_trays" || code === "trays_unknown");
 
 const MINUTE = 60_000;
+/** `changedAt` is told in whole seconds. */
+const SLACK = 5_000;
 
 /**
- * This start became the print of this name that began then. Bambu Control tells how a start went at most a minute and a
- * half after the print began, and the Bambu Lab integration rounds that time down to the minute.
+ * This start became the print of this name that began then, and ended then if that is known. Bambu Control tells how a
+ * start went at most a minute and a half after the print began, and the Bambu Lab integration rounds that time down to
+ * the minute.
  */
-export const became = (start: PrintStart, task: string, begun: number | null): boolean =>
-  !!task && start.taskName === task && begun !== null && start.changedAt !== null &&
-  (start.state === "starting" || start.state === "started" || start.state === "unconfirmed" || runsWrong(start)) &&
-  begun > start.changedAt - 3 * MINUTE && begun < start.changedAt + MINUTE;
+export function became(start: PrintStart, task: string, begun: number | null, ended: number | null = null): boolean {
+  const { state, changedAt } = start;
+  if (!task || start.taskName !== task || begun === null || changedAt === null) return false;
+  // This is told while the print runs, so what begins later is another print.
+  const runs = state === "started" || runsWrong(start);
+  if (!runs && state !== "starting" && state !== "unconfirmed") return false;
+  return begun > changedAt - 3 * MINUTE && begun < changedAt + (runs ? SLACK : MINUTE) &&
+    (ended === null || ended > changedAt - SLACK);
+}
 
 /** The printer has this print: from here on its own status says how it goes. */
 export function hasBegun(printer: PrinterEntities): boolean {

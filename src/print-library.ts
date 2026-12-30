@@ -133,9 +133,9 @@ export class PrintLibrary implements ReactiveController {
    * The saved print behind the name the printer shows. All plates of a file share it, so of several plates it is the one
    * that Bambu Control started when this print began, and else null.
    */
-  named(task: string | null | undefined, begun: number | null): SavedPrint | null {
+  named(task: string | null | undefined, begun: number | null, ended?: number | null): SavedPrint | null {
     const start = this.context.printer()?.helper?.start;
-    const own = start && start.plate !== null && became(start, task ?? "", begun) ? this.started() : null;
+    const own = start && start.plate !== null && became(start, task ?? "", begun, ended) ? this.started() : null;
     const print = own ?? this.file(task);
     return print && (own || !hasMorePlates(print, this.list!.prints)) ? print : null;
   }
@@ -149,8 +149,8 @@ export class PrintLibrary implements ReactiveController {
   }
 
   /** What to call the print behind the name the printer shows; empty without a name. */
-  title(task: string | null | undefined, begun: number | null): string {
-    const print = this.named(task, begun);
+  title(task: string | null | undefined, begun: number | null, ended?: number | null): string {
+    const print = this.named(task, begun, ended);
     if (print) return this.name(print);
     const helper = this.context.printer()?.helper;
     if (task && helper?.start.title && helper.start.taskName === task) return helper.start.title;
