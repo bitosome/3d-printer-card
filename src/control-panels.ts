@@ -69,6 +69,7 @@ import {
   formatTemperature,
   humanize,
   isActiveStatus,
+  isIdleStatus,
   onFire,
   parseTime,
   printerStatus,
@@ -111,6 +112,8 @@ export class PrinterControlPanels {
   private confirmation?: Confirmation;
   /** When the last print seen running began. */
   private began: number | null = null;
+  /** Nothing ran since, so what runs next is another print. */
+  private rested = false;
   /** Temperatures being chosen, and the ones last sent. Nothing here heats anything before Set. */
   private heat = new Map<Zone, number>();
   private heatSent = new Map<Zone, number>();
@@ -172,14 +175,16 @@ export class PrinterControlPanels {
       }
     }
     if (entityNumber(printer.controls.snapshotInterval) === this.snapshotDraft) this.snapshotDraft = undefined;
-    if (!isActiveStatus(printerStatus(printer))) return;
+    const status = printerStatus(printer);
+    if (isIdleStatus(status)) this.rested = true;
+    if (!isActiveStatus(status)) return;
     // Whatever ran in between may have left something on the plate.
     this.plateIsEmpty = false;
     const began = parseTime(printer.start?.state);
-    if (began === null || began === this.began) return;
     // What became of an answer or of a Pause was about the print before.
-    if (this.began !== null) this.dismiss("error", "job");
-    this.began = began;
+    if (this.rested || (began !== null && this.began !== null && began !== this.began)) this.dismiss("error", "job", "answer");
+    this.rested = false;
+    if (began !== null) this.began = began;
   }
 
   private dismiss(...sections: string[]): void {

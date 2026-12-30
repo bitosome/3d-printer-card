@@ -597,26 +597,55 @@ pass("a refused answer is told even when the error has changed");
   push();
   await settle();
   assert.match(words($(".notices .feedback")), /It did not go on/, "it stays after the print");
-  // The status can come before the new start.
+  // The status can come before the new start, and both prints can begin in the same minute.
   job("running");
   push();
   await settle();
-  assert.ok($(".notices .feedback"));
-  set(`sensor.${previewPrefix}_start_time`, "unavailable");
-  push();
-  await settle();
-  assert.ok($(".notices .feedback"), "an unknown start is no other print");
-  set(`sensor.${previewPrefix}_start_time`, new Date().toISOString());
-  push();
-  await settle();
   assert.ok(!$(".notices .feedback"), "the next print has nothing to do with it");
+
+  // The page is opened after a print, so it has seen none run.
+  await mount("ready", {}, () => helper.report("0500_4002", "The file is gone.", [{ action: "dismiss", at_printer: false }]));
+  helper.call = () => { throw { code: "home_assistant_error", message: "The printer did not confirm it" }; };
+  await click("Clear message", ".notices");
+  helper.call = call;
+  helper.report("none", null, []);
+  push();
+  await settle();
+  assert.match(words($(".notices .feedback")), /did not confirm it/);
+  job("running");
+  push();
+  await settle();
+  assert.ok(!$(".notices .feedback"));
 
   await mount("printing");
   await click("Pause");
   card.hass = { ...hass, callWS, callService: async () => { throw { code: "home_assistant_error", message: "No connection" }; } };
   await click("Pause print", "dialog");
   assert.match(words($(".hero .feedback")), /Pause: No connection/);
+  for (const [key, state] of [["start_time", "unavailable"], ["print_status", "unavailable"], ["print_status", "running"]]) {
+    set(`sensor.${previewPrefix}_${key}`, state);
+    push();
+    await settle();
+  }
+  assert.ok($(".hero .feedback"), "a lost connection is no other print");
   set(`sensor.${previewPrefix}_start_time`, new Date().toISOString());
+  push();
+  await settle();
+  assert.ok(!$(".hero .feedback"));
+
+  // The answer to the filament question too.
+  await mount("printing", {}, () => {
+    job("pause");
+    set(controlId("button", "filament_loaded"), "unknown");
+    set(controlId("button", "retry_loading_filament"), "unknown");
+  });
+  card.hass = { ...hass, callWS, callService: async () => { throw { code: "home_assistant_error", message: "No connection" }; } };
+  await click("No, retry", ".notices");
+  assert.match(words($(".hero .feedback")), /No connection/);
+  job("failed");
+  push();
+  await settle();
+  job("running");
   push();
   await settle();
   assert.ok(!$(".hero .feedback"));
