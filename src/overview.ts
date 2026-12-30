@@ -166,11 +166,12 @@ export class OverviewPanel {
     if (isStarting(printer.helper?.start) && !isActiveStatus(status)) return { label: "Starting", tone: "accent" };
     if (isCalibrating(printer) && status !== "paused") return { label: "Calibrating", tone: "accent" };
     const error = printerNotices(printer).some((item) => item.tone === "error");
-    if (!error && isIdleStatus(status) && filamentBusy(printer)) {
+    if (error && isIdleStatus(status)) return { label: "Check printer", tone: "error" };
+    if (isIdleStatus(status) && filamentBusy(printer)) {
       return { label: changingFilament(printer) ? "Changing filament" : "Busy", tone: "accent" };
     }
     if (status !== "idle" && !this.resultIsOld(printer)) return { label: statusLabel(status), tone: statusTone(status) };
-    return error ? { label: "Check printer", tone: "error" } : { label: "Ready", tone: "success" };
+    return { label: "Ready", tone: "success" };
   }
 
   private subtitle(printer: PrinterEntities): TemplateResult | string {

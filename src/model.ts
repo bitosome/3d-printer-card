@@ -896,7 +896,7 @@ export function printerNotices(printer: PrinterEntities, asked = false): Printer
     severityTone(item.severity) !== "neutral" && item.message.toLowerCase() !== same);
   if (error) {
     notices.push({
-      title: status === "paused" ? "Print paused" : status === "failed" ? "Print failed" : "Printer error",
+      title: status === "paused" ? "Print paused" : status === "failed" && !onFire(printer) ? "Print failed" : "Printer error",
       message: onFire(printer) ? `${error.message || "The printer reports a fire."} ${FIRE_ADVICE}` : error.message ||
         `The printer reports ${error.answers ? `error ${error.code}` : "a print error"}. Check the printer display or Bambu Handy.`,
       tone: "error",

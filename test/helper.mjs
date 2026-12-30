@@ -700,6 +700,14 @@ await mount("error");
   push();
   await settle();
   assert.equal(named("Resume", "dialog").disabled, true);
+  // A recent result does not hide it, and nothing says that the print failed because of it.
+  for (const state of ["finish", "failed", "idle"]) {
+    await mount("ready", {}, () => burn(state));
+    assert.deepEqual([chip(), $(".family-chip").dataset.tone], ["Check printer", "error"], state);
+    assert.match(words($(".notices")), /^Printer error ?Fire detected inside the chamber\./, state);
+  }
+  await mount("offline", {}, () => set(`binary_sensor.${previewPrefix}_print_error`, "on", { code: "0701_8004", error: "The AMS motor is overloaded." }));
+  assert.equal(chip(), "Offline");
   await mount("ready", {}, () => burn("idle"));
   await click("Filament", "nav");
   assert.match(words($("dialog")), /Load and unload: the printer reports a fire\. Go to the printer and look at it\./);
