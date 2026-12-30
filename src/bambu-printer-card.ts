@@ -138,7 +138,6 @@ const LIVE_SAMPLE_MIN_MS = 5_000;
 const LIVE_MAX_GAP_MS = 120_000;
 const REFRESH_INTERVAL_MS = 5 * 60 * 1000;
 
-type MainPage = "overview";
 type DialogPage = "history" | "details" | "preview" | "ams" | ControlPage;
 
 const CONTROL_PAGES: readonly string[] = ["control", "confirm", "tray", "drying", "skip", "filament"] satisfies ControlPage[];
@@ -176,7 +175,6 @@ export class BambuPrinterCard extends LitElement {
 
   @property({ attribute: false }) hass?: HomeAssistant;
   @state() private config?: CardConfig;
-  @state() private page: MainPage = "overview";
   @state() private printer: PrinterEntities | null = null;
   @state() private overview: OverviewData | null = null;
   @state() private overviewLoading = false;
@@ -264,14 +262,13 @@ export class BambuPrinterCard extends LitElement {
     this.cameraExpansion++;
     this.cameraZoom.reset();
     this.cameraLive = true;
-    this.page = "overview";
     this.clearFinishTimer();
     if (this.hass && this.isConnected) this.handleHass();
     this.requestUpdate();
   }
 
   getCardSize(): number {
-    return this.page === "overview" ? 14 : 8;
+    return 14;
   }
 
   getGridOptions(): { columns: number; min_columns: number; rows: string } {
@@ -852,26 +849,6 @@ export class BambuPrinterCard extends LitElement {
     return sessions;
   }
 
-  private quotesFor(sessions: PrintSession[]): Map<number, Quote> {
-    const quotes = new Map<number, Quote>();
-    const printer = this.printer;
-    if (!printer) return quotes;
-    const data = this.overview;
-    if (!data) return quotes;
-    for (const session of sessions) {
-      quotes.set(
-        session.start,
-        quoteSession(
-          session,
-          data.powerSeries,
-          data.energySeries,
-          data.priceSeries,
-        ),
-      );
-    }
-    return quotes;
-  }
-
   private async loadOverview(force = false): Promise<void> {
     if (!this.hass || !this.config || !this.printer) return;
     if (this.overviewLoading) return;
@@ -1076,13 +1053,6 @@ export class BambuPrinterCard extends LitElement {
     }
   }
 
-  private latestSession(): PrintSession | null {
-    const sessions = this.overview?.sessions;
-    if (!sessions?.length) return null;
-    const sorted = [...sessions].sort((a, b) => a.start - b.start);
-    return sorted[sorted.length - 1] ?? null;
-  }
-
   private lastCompletedSession(): PrintSession | null {
     const sessions = this.overview?.sessions;
     if (!sessions?.length) return null;
@@ -1119,19 +1089,6 @@ export class BambuPrinterCard extends LitElement {
       return this.live ? liveQuote(this.live) : null;
     }
     return this.quoteFor(this.lastCompletedSession());
-  }
-
-  private currentSession(): PrintSession | null {
-    if (!isActiveStatus(this.status)) return this.lastCompletedSession();
-    return (
-      this.overview?.sessions.find(
-        (session) =>
-          session.open &&
-          this.liveStart !== null &&
-          Math.abs(session.start - this.liveStart) <= 90_000,
-      ) ??
-      this.latestSession()
-    );
   }
 
   // -------------------------------------------------------------------------
@@ -1475,7 +1432,7 @@ export class BambuPrinterCard extends LitElement {
             true,
           )}`;
     }
-    return html`<main class="panel" aria-label=${`${this.page} panel`}>
+    return html`<main class="panel" aria-label="overview panel">
         ${this.renderOverviewPage()}
       </main>
       ${this.renderNav()}`;
