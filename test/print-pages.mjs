@@ -509,6 +509,9 @@ await press(tile("Phone stand"));
 assert.match(dialog(), /It cannot start now/);
 assert.ok(startButton().disabled);
 assert.deepEqual(calls, []);
+await openStart("lan-off", "Phone stand");
+assert.match(dialog(), /It cannot start now ?Turn on Developer LAN mode on the printer\./);
+assert.ok(startButton().disabled);
 pass("a Bambu Control that is not ready says why, once");
 
 await mount("no-helper");

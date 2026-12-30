@@ -769,5 +769,6 @@ export function applyScenario(name) {
   if (name === "lan-off") {
     hass.states = Object.fromEntries(Object.entries(hass.states).filter(([id]) => !control.states[id]));
     set(`binary_sensor.${PREFIX}_developer_lan_mode`, "off");
+    set(helperEntity("control"), "signing_required");
   }
 }
