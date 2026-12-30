@@ -70,7 +70,7 @@ const pass = (name) => console.log(`PASS: ${name}`);
 await mount("ready");
 assert.equal(chip(), "Ready");
 assert.equal(words($(".family-subtitle")), "Local connection");
-assert.match(words($(".hero")), /^Last print finished yesterday ?Phone stand ?2 h ?42 g ?blue PETG ?≈ €\s?0\.\d\d/);
+assert.match(words($(".hero")), /^Last print finished (yesterday|at \d+:\d\d [AP]M) ?Phone stand ?2 h ?42 g ?blue PETG ?≈ €\s?0\.\d\d/);
 assert.ok(!$(".hero.on"), "nothing runs, so nothing glows");
 assert.equal(nav(), "Prints,Control,Filament,Details");
 assert.match(words($(".maintenance")), /^2 maintenance reminders ?Threaded rods/);

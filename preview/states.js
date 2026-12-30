@@ -638,7 +638,8 @@ export const SCENARIOS = [
   "external-spools", "track-switch", "idle", "question", "jam", "warnings", "lan-off", "many-prints", "wrong-trays",
 ];
 
-const yesterdayEvening = () => new Date(new Date(now - DAY).setHours(20, 15, 0, 0)).getTime();
+/** Late in the evening it moves on with the clock: the recorder is asked about one day only. */
+const yesterdayEvening = () => Math.max(new Date(now - DAY).setHours(20, 15, 0, 0), now - 21 * HOUR);
 
 /** Leaves the states of one scenario in `hass.states`. "printing" is what is there from the start. */
 export function applyScenario(name) {
