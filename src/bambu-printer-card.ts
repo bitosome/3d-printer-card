@@ -6,8 +6,6 @@ import {
   type TemplateResult,
 } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
-import { } from "lit/directives/repeat.js";
-
 import {
   FamilyChartController,
   FamilyFlowController,
@@ -24,15 +22,12 @@ import {
 } from "@bitosome/ha-card-ui";
 import "./accessory-controls";
 import { CameraView } from "./camera-view";
-import { } from "./commands";
 import { PrinterControlPanels } from "./control-panels";
 import { DetailsPanel } from "./details-panel";
 import { FilamentPanel } from "./filament-panel";
 import { HistoryPanel } from "./history-panel";
 import { noPrinter, showsControls, type DialogPage, type PanelContext, type PanelView } from "./panels";
-import {
-  powerChartId,
-} from "./power-chart";
+import { powerChartId } from "./power-chart";
 import { PrintRecords } from "./print-records";
 import { cardStyles } from "./styles";
 import {
@@ -1104,7 +1099,6 @@ export class BambuPrinterCard extends LitElement {
       </p>
     </div>`;
   }
-
 }
 
 /** Remaining filament as a locale percentage; disabled or unknown (-1) readings are omitted. */
@@ -1115,7 +1109,6 @@ function remainText(
   if (!spool || !spool.remainEnabled || spool.remain === null || spool.remain < 0) return null;
   return `${formatNumber(Math.min(100, spool.remain), 0, context)}%`;
 }
-
 
 declare global {
   interface HTMLElementTagNameMap {
