@@ -71,6 +71,18 @@ await check("a name finds the very file first, then one of that name, then of th
   assert.ok(!isCalibration("Calibration cube"));
 });
 
+await check("the names of a list are read once, however many rows ask for one", () => {
+  let read = 0;
+  const prints = Array.from({ length: 300 }, (_, index) => {
+    const path = `cache/${100_000 + index}-Part ${index}.gcode.3mf`;
+    return Object.defineProperty(print(`Part ${index}`, ["PLA"]), "path", { get: () => { read++; return path; } });
+  });
+  for (let row = 0; row < 200; row++) assert.equal(printNamed(prints, `Part ${row}`), prints[row]);
+  assert.equal(printNamed(prints, "Not here"), null);
+  assert.ok(read <= 2 * prints.length, `${read} names read`);
+  assert.equal(printNamed(prints.slice(5), "Part 1"), null, "another list has other names");
+});
+
 await check("a tile says only why a file never fits, in one sentence", () => {
   const problem = (code, message) => shortProblem(print("A", ["PLA"], { problem: { code, message } }));
   assert.equal(problem("nozzle_size", "Sliced for 0.6 mm nozzles. The left nozzle is 0.4 mm."), "Sliced for 0.6 mm nozzles.");

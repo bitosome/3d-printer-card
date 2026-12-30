@@ -79,16 +79,26 @@ const fileName = ({ path }: SavedPrint) => path.replace(/^.*\//, "").replace(/(\
 /** The size that the Bambu Lab integration puts in front of a file's name. */
 const withoutSize = (name: string) => name.replace(/^\d{5,}-/, "");
 
-/** The saved print with the name that the printer shows: the very file, else the newest of that name, else of that title. */
-export function printNamed(prints: readonly SavedPrint[], task: string): SavedPrint | null {
-  const wanted = nameKey(task);
-  if (!wanted) return null;
-  for (const name of [fileName, (print: SavedPrint) => withoutSize(fileName(print)), ({ title }: SavedPrint) => title]) {
-    const found = prints.find((print) => nameKey(name(print)) === wanted);
-    if (found) return found;
+/** Every row of the history asks for a name at every update, so the names of a list are read once. */
+const names = new WeakMap<readonly SavedPrint[], Map<string, SavedPrint>>();
+
+function namesOf(prints: readonly SavedPrint[]): Map<string, SavedPrint> {
+  let found = names.get(prints);
+  if (!found) {
+    names.set(prints, found = new Map());
+    for (const name of [fileName, (print: SavedPrint) => withoutSize(fileName(print)), ({ title }: SavedPrint) => title]) {
+      for (const print of prints) {
+        const key = nameKey(name(print));
+        if (key && !found.has(key)) found.set(key, print);
+      }
+    }
   }
-  return null;
+  return found;
 }
+
+/** The saved print with the name that the printer shows: the very file, else the newest of that name, else of that title. */
+export const printNamed = (prints: readonly SavedPrint[], task: string): SavedPrint | null =>
+  namesOf(prints).get(nameKey(task)) ?? null;
 
 /** The printer runs a calibration as a job of this name. */
 export const isCalibration = (task: string | null | undefined): boolean => !!task && /auto_cali_for_user/i.test(task);
