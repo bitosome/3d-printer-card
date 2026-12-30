@@ -145,9 +145,6 @@ export const overviewSheet = css`
     padding: 0;
     border-radius: 12px;
     overflow: hidden;
-    /* Light in both themes: slicer pictures are transparent, and dark filament must stay visible. */
-    background: linear-gradient(160deg, #b7bdd6, #8088a8);
-    color: #3b415a;
   }
   .hero-art img {
     display: block;

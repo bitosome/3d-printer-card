@@ -14,9 +14,7 @@ import {
 } from "@bitosome/ha-card-ui";
 import {
   answerErrorCommand,
-  cancelStartCommand,
   isStarting,
-  supports,
   type BlockingError,
   type ErrorAnswer,
   type SavedPrint,
@@ -55,8 +53,11 @@ import {
   type Tone,
 } from "./model";
 import { nozzleLayout, onTrackSwitch, type Nozzle } from "./nozzles";
-import { noPrinter, showsControls, type DialogPage, type PanelView, type PrintContext } from "./panels";
+import { noPrinter, showsControls, startsPrints, type DialogPage, type PanelView, type PrintContext } from "./panels";
 import type { PrintRecords } from "./print-records";
+import { runsWrong, startOutcome, startStep } from "./prints";
+import type { PrintsPanel } from "./prints-panel";
+import { startProgress } from "./start-panel";
 import type { AmsTray, AmsUnit, ExternalSpool, HassEntity, PrinterEntities, PrinterStatus, Quote } from "./types";
 
 /** A printer keeps saying "finished" or "failed" until its next print. After this long it is simply ready. */
@@ -65,6 +66,7 @@ const RESULT_VISIBLE_MS = 12 * 60 * 60 * 1000;
 export interface OverviewContext extends PrintContext {
   records: PrintRecords;
   controls: Pick<PrinterControlPanels, "filamentQuestion" | "jobRow">;
+  prints: Pick<PrintsPanel, "lookFor">;
   camera(): TemplateResult;
 }
 
@@ -102,8 +104,6 @@ function coverageNote(quote: Quote): string {
 
 /** The card's main view. It reads; everything that commands the printer goes through the shared panels. */
 export class OverviewPanel {
-  /** Pictures that did not load, by address: a new address is tried again. */
-  private broken = new Set<string>();
   /** The failed start the user has closed. */
   private dismissedStart = "";
 
@@ -114,7 +114,6 @@ export class OverviewPanel {
 
   /** Another printer or configuration. */
   reset(): void {
-    this.broken.clear();
     this.dismissedStart = "";
   }
 
@@ -263,14 +262,13 @@ export class OverviewPanel {
 
   private startNotice(printer: PrinterEntities): TemplateResult | typeof nothing {
     const start = printer.helper?.start;
-    if (!start || (start.state !== "failed" && start.state !== "unconfirmed") || start.id === this.dismissedStart) return nothing;
-    // Once the printer prints, or half a day later, an old start no longer matters.
-    if (isActiveStatus(printerStatus(printer)) || Date.now() - (start.changedAt ?? Date.now()) > RESULT_VISIBLE_MS) return nothing;
-    const failed = start.state === "failed";
+    const outcome = start && startOutcome(start);
+    if (!outcome || start.id === this.dismissedStart) return nothing;
+    // Once the printer prints, or half a day later, an old start no longer matters; wrong trays matter only while it prints.
+    if (isActiveStatus(printerStatus(printer)) !== runsWrong(start)) return nothing;
+    if (Date.now() - (start.changedAt ?? Date.now()) > RESULT_VISIBLE_MS) return nothing;
     return notice({
-      title: `${start.title ? `“${start.title}”` : "The print"} ${failed ? "did not start" : "may not have started"}`,
-      message: start.message || (failed ? "Home Assistant gave no reason." : "The printer has not confirmed it. Look at the printer before trying again."),
-      tone: failed ? "error" : "warning",
+      ...outcome,
       action: {
         label: "Dismiss",
         onClick: () => {
@@ -373,36 +371,19 @@ export class OverviewPanel {
   /** The file is on its way. Quiet: nothing in the printer moves yet. */
   private startTile(printer: PrinterEntities): TemplateResult {
     const start = printer.helper!.start;
-    const cancel = this.showControls ? cancelStartCommand(printer) : null;
-    const { commands, library } = this.context;
-    const uploading = start.state === "uploading";
-    const step = uploading
-      ? `Sending the file${start.progress === null ? "" : `, ${formatPercent(start.progress, this.context.format())}`}`
-      : start.state === "checking" ? "Checking the printer" : "Waiting for the printer to begin";
     return this.hero({
       status: "idle",
       glows: false,
       label: `Starting: ${start.title || "print"}`,
       content: html`<div class="hero-top">
-          ${this.picture([library.find(start.path)?.picture])}
+          ${this.picture([this.context.library.find(start.path)?.picture])}
           <div class="hero-copy">
             <span class="eyebrow">Starting a print</span>
             <h2 class="hero-task">${start.title || "Print"}</h2>
-            <span class="hero-note" role="status">${step}</span>
+            <span class="hero-note" role="status">${startStep(start, this.context.format()).text}</span>
           </div>
         </div>
-        ${levelMeter({
-          value: uploading ? start.progress : start.state === "starting" ? 100 : 0,
-          label: "Sending the file", valueText: step, role: "progressbar", className: "progress-meter",
-        })}
-        ${cancel || commands.pending("start.cancel")
-          ? html`<div class="hero-actions">${actionPill({
-              label: "Cancel", ariaLabel: "Cancel the start",
-              pending: commands.pending("start.cancel"), pendingLabel: "Cancelling…",
-              onClick: () => void commands.send(cancel),
-            })}</div>`
-          : nothing}
-        ${this.context.feedback("start")}`,
+        ${startProgress(printer, this.context)} ${this.context.feedback("start")}`,
     });
   }
 
@@ -445,17 +426,21 @@ export class OverviewPanel {
   private printActions(printer: PrinterEntities, last: LastPrint | null): TemplateResult | typeof nothing {
     if (!printer.helper) return nothing;
     const { library } = this.context;
-    const print = last?.print;
-    // Until the list is in, its place is kept.
-    const again = this.showControls && supports(printer, "start_print") && !!last && (!!print || (library.loading && !library.list));
     return html`<div class="hero-actions">
-      ${again
+      ${last && startsPrints(printer, this.context.config())
         ? actionPill({
             label: "Print again", icon: "mdi:play", hasPopup: "dialog",
             // Offline or not set up, it only leads to the reason.
             primary: printer.helper.state === "ready",
-            disabled: !print,
-            onClick: (event?: Event) => print && this.context.choosePrint(print, event && opener(event)),
+            disabled: library.loading && !library.list,
+            onClick: (event?: Event) => {
+              if (last.print) {
+                this.context.choosePrint(last.print, event && opener(event));
+                return;
+              }
+              this.context.prints.lookFor(last.task);
+              this.context.open("prints", event && opener(event));
+            },
           })
         : nothing}
       ${actionPill({
@@ -541,18 +526,12 @@ export class OverviewPanel {
     return typeof value === "string" ? value : "";
   }
 
-  private usable(candidates: (string | null | undefined)[]): string {
-    return candidates.find((url): url is string => !!url && !this.broken.has(url)) ?? "";
-  }
-
   private failed(url: string): void {
-    this.broken.add(url);
-    if (url !== this.coverUrl(this.printer)) this.context.library.pictureFailed();
-    this.host.requestUpdate();
+    this.context.library.failed(url, url !== this.coverUrl(this.printer));
   }
 
   private picture(candidates: (string | null | undefined)[]): TemplateResult {
-    const url = this.usable(candidates);
+    const url = this.context.library.usable(...candidates);
     if (!url) {
       return html`<div class="hero-art" aria-hidden="true">
         <ha-icon icon="mdi:printer-3d-nozzle-outline"></ha-icon>
@@ -578,10 +557,11 @@ export class OverviewPanel {
     const active = isActiveStatus(printerStatus(printer));
     const last = active ? null : this.lastPrint(printer);
     const starting = !active && isStarting(start);
-    const url = this.usable([
-      starting ? this.context.library.find(start!.path)?.picture : last?.print?.picture,
+    const { library } = this.context;
+    const url = library.usable(
+      starting ? library.find(start!.path)?.picture : last?.print?.picture,
       starting ? null : this.coverUrl(printer),
-    ]);
+    );
     const caption = active ? this.taskTitle(printer) : starting ? start!.title : last?.print?.title || last?.task;
     return {
       title: "Print preview",

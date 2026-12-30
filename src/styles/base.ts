@@ -55,6 +55,12 @@ export const baseSheet = css`
     outline: 3px solid var(--primary-color, var(--family-active));
     outline-offset: 3px;
   }
+  /* Pictures of prints. Light in both themes: they are transparent, and dark filament must stay visible. */
+  .hero-art,
+  .print-art {
+    background: linear-gradient(160deg, #b7bdd6, #8088a8);
+    color: #3b415a;
+  }
   ha-icon {
     display: inline-flex;
     width: 22px;

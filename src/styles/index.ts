@@ -20,6 +20,7 @@ import { dialogSheet } from "./dialog";
 import { filamentSheet } from "./filament";
 import { historySheet } from "./history";
 import { overviewSheet } from "./overview";
+import { printsSheet } from "./prints";
 
 /** The library's sheets first, so the card's own rules win over them. */
 export const cardStyles = [
@@ -43,4 +44,5 @@ export const cardStyles = [
   historySheet,
   filamentSheet,
   controlSheet,
+  printsSheet,
 ];

@@ -83,7 +83,7 @@ await close();
 await click("All prints");
 assert.equal(title(), "Prints");
 assert.match(words($("dialog")), /Cable clip x12.*Print history/);
-$$("dialog .family-navigation-row").find((row) => words(row).startsWith("Bracket")).click();
+$$("dialog .print-tile").find((row) => words(row).startsWith("Bracket")).click();
 await settle();
 assert.equal(title(), "Start print");
 assert.match(words($("dialog")), /Bracket/);
@@ -124,13 +124,14 @@ pass("an offline printer says so and how old its readings are");
 await mount("ready", {}, () => set(`sensor.${previewPrefix}_task_name`, "Something else"));
 card.records.overview = null;
 await settle();
-assert.ok(!named("Print again"));
-assert.ok(named("All prints"));
+await click("Print again");
+assert.equal(title(), "Prints");
+assert.match(words($("dialog")), /“Something else” is not among the saved prints/);
+await close();
 {
   const read = helper.read;
   helper.read = async () => { throw { code: "home_assistant_error", message: "The prints folder cannot be read" }; };
   await mount("ready");
-  assert.ok(!named("Print again"));
   assert.match(words($(".hero")), /Phone stand/);
   await click("All prints");
   assert.match(words($("dialog")), /The prints folder cannot be read\./);
@@ -138,7 +139,7 @@ assert.ok(named("All prints"));
   await click("Try again", "dialog");
   assert.match(words($("dialog")), /Cable clip x12/);
 }
-pass("a print without a saved file cannot be printed again, and a failed list can be retried");
+pass("a print without a saved file leads to the list, and a failed list can be retried");
 
 await mount("ready");
 {

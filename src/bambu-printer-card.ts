@@ -54,6 +54,7 @@ export class BambuPrinterCard extends LitElement {
     onClose: () => {
       this.controlPanel.closed();
       this.filamentPanel.closed();
+      this.printsPanel.closed();
       this.startPanel.closed();
     },
   });
@@ -85,7 +86,7 @@ export class BambuPrinterCard extends LitElement {
       this.openDialog("start", opener ?? this.focusedElement);
     },
   };
-  private printsPanel = new PrintsPanel(this, this.printContext);
+  private printsPanel: PrintsPanel = new PrintsPanel(this, this.printContext);
   private startPanel: StartPanel = new StartPanel(this, this.printContext);
   private historyPanel = new HistoryPanel({ ...this.context, records: this.records, charts: this.charts });
   private detailsPanel = new DetailsPanel({
@@ -97,6 +98,7 @@ export class BambuPrinterCard extends LitElement {
     ...this.printContext,
     records: this.records,
     controls: this.controlPanel,
+    prints: this.printsPanel,
     camera: () => this.camera.render(),
   });
 
@@ -152,6 +154,7 @@ export class BambuPrinterCard extends LitElement {
     if (!this.isConnected) return;
     if (changed.has("hass") || changed.has("config")) this.handleHass();
     if (this.flow.current === "history") this.records.ensureHistory();
+    if (this.flow.current === "start") this.startPanel.settle();
   }
 
   // -------------------------------------------------------------------------
@@ -221,7 +224,8 @@ export class BambuPrinterCard extends LitElement {
       case "preview":
         return this.overview.previewView();
       case "prints":
-        return this.printsPanel.view();
+      case "timelapse":
+        return this.printsPanel.view(page);
       case "start":
         return this.startPanel.view();
       case "ams":

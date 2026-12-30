@@ -60,6 +60,8 @@ export interface PrintStart {
   taskName: string;
   /** 0–100 while the file is sent. */
   progress: number | null;
+  /** Why it failed or was not confirmed. */
+  code: string;
   message: string;
   changedAt: number | null;
 }
@@ -151,6 +153,8 @@ export interface PlanTray {
   remain: number | null;
   fits: boolean;
   reason: "material" | "empty" | "unknown_material" | "drying" | null;
+  /** What to know when this tray is chosen; the plan's own warnings are about the suggested ones. */
+  warnings?: Reason[];
 }
 
 export interface StartPlan {
@@ -200,6 +204,7 @@ function readStart(entity: HassEntity | undefined): PrintStart {
     title: text(attributes.title),
     taskName: text(attributes.task_name),
     progress: number(attributes.progress),
+    code: text(attributes.code),
     message: text(attributes.message),
     changedAt: Date.parse(text(attributes.changed_at)) || null,
   };
