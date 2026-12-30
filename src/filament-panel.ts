@@ -10,7 +10,6 @@ import {
   togglePill,
   valueStepper,
 } from "@bitosome/ha-card-ui";
-import { errorText } from "./command-controller";
 import {
   MAX_DRY_HOURS,
   MIN_DRY_TEMPERATURE,
@@ -38,6 +37,7 @@ import {
   type PrinterCommand,
   type Spool,
 } from "./commands";
+import { errorText } from "./error-text";
 import {
   available,
   entityNumber,

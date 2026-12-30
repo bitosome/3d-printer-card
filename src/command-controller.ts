@@ -1,5 +1,6 @@
 import type { ReactiveController, ReactiveControllerHost } from "lit";
 import type { PrinterCommand } from "./commands";
+import { errorText } from "./error-text.js";
 import type { HomeAssistant, PrinterEntities } from "./types";
 
 const DEFAULT_TIMEOUT_MS = 20_000;
@@ -146,10 +147,4 @@ export class CommandController implements ReactiveController {
 function refusalOf(result: unknown): string | null {
   const response = (result as { response?: { Success?: boolean; Error?: string } } | undefined)?.response;
   return response?.Success === false ? String(response.Error || "The printer refused the command.") : null;
-}
-
-export function errorText(error: unknown): string {
-  if (error instanceof Error && error.message) return error.message;
-  if (error && typeof error === "object" && "message" in error && error.message) return String(error.message);
-  return "The request could not be completed.";
 }

@@ -5,6 +5,7 @@
  * turns Home Assistant state/history into an honest presentation model; all
  * cost values are estimates derived from recorded power and tariff samples.
  */
+import { findHelper, type BlockingError } from "./bambu-control.js";
 import type {
   AmsTray,
   AmsUnit,
@@ -224,6 +225,14 @@ export function isPrintingStatus(status: PrinterStatus): boolean {
   return status === "printing" || status === "preparing";
 }
 
+/** When the printer last reported anything. */
+export function latestUpdate(printer: PrinterEntities): number | null {
+  const times = [printer.printer, printer.progress, printer.nozzle, printer.bed, printer.chamber, printer.power]
+    .map((entity) => parseTime(entity?.last_updated))
+    .filter((time): time is number => time !== null);
+  return times.length ? Math.max(...times) : null;
+}
+
 export function statusLabel(status: PrinterStatus): string {
   switch (status) {
     case "printing":
@@ -257,6 +266,31 @@ export function swatchStyle(colors: string[]): string {
   if (!colors.length) return "";
   if (colors.length === 1) return `background-color:${colors[0]}`;
   return `background-image:linear-gradient(135deg,${colors.join(",")})`;
+}
+
+/** A plain word for a filament colour, so that colour is never the only thing that tells spools apart. */
+export function colorName(color: string | null | undefined): string {
+  const hex = normalizedColor(color);
+  if (!hex) return "";
+  const [red, green, blue] = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255);
+  const high = Math.max(red, green, blue);
+  const low = Math.min(red, green, blue);
+  const light = (high + low) / 2;
+  const spread = high - low;
+  if (light < 0.17) return "black";
+  if (light > 0.93) return "white";
+  if (spread < 0.1) return light > 0.8 ? "light gray" : "gray";
+  const hue = 60 * (high === red ? ((green - blue) / spread + 6) % 6 : high === green ? (blue - red) / spread + 2 : (red - green) / spread + 4);
+  if (hue < 45 && light > 0.75) return "beige";
+  if (hue < 45 && light < 0.42 && hue >= 12) return "brown";
+  if (hue < 15 || hue >= 345) return "red";
+  if (hue < 42) return "orange";
+  if (hue < 68) return "yellow";
+  if (hue < 170) return "green";
+  if (hue < 200) return "turquoise";
+  if (hue < 245) return "blue";
+  if (hue < 295) return "purple";
+  return "pink";
 }
 
 export type Tone = "neutral" | "accent" | "success" | "warning" | "error";
@@ -527,8 +561,8 @@ export function resolvePrinter(
           unit("binary_sensor", "active", "active_ams")?.state === "on" ||
           trays.some((tray) => tray.active),
         drying: dryingSensor?.state === "on",
-        dryingRemaining: asNumber(
-          unit("sensor", "remaining_drying_time", "remaining_drying_time")?.state,
+        dryingRemaining: durationMinutes(
+          unit("sensor", "remaining_drying_time", "remaining_drying_time"),
         ),
         dryingSensor,
         dryingBlocked: unit("sensor", "drying_blocked_by", "drying_blocked"),
@@ -644,6 +678,7 @@ export function resolvePrinter(
     deviceId: family.printer,
     model: modelOf(family.printer),
     controls,
+    helper: findHelper(states, registry, family.printer),
     printer,
     name:
       config.name?.trim() ||
@@ -800,6 +835,32 @@ export interface PrinterNotice {
   tone: Tone;
   /** Details holds more about this. */
   details?: boolean;
+  /** The error can be answered from here, through Bambu Control. */
+  error?: BlockingError;
+}
+
+/**
+ * The error that blocks the printer. Bambu Control reads the raw code, so it also knows errors
+ * the Bambu Lab integration leaves out; the text can come from either.
+ */
+export function currentError(printer: PrinterEntities): (PrintError & Partial<Pick<BlockingError, "answers">>) | null {
+  const reported = printError(printer.printError);
+  const blocking = printer.helper?.error;
+  if (!blocking) return reported;
+  return {
+    code: blocking.code,
+    message: sentence(blocking.message) || reported?.message || "",
+    cancelled: CANCEL_CODES.includes(blocking.code),
+    question: QUESTION_CODES.includes(blocking.code),
+    answers: blocking.answers,
+  };
+}
+
+/** Messages that ask for care some time soon, such as lubrication. They stop nothing. */
+export function maintenanceMessages(printer: PrinterEntities): HmsError[] {
+  const same = currentError(printer)?.message.toLowerCase();
+  return hmsErrors(printer.hms).filter((item) =>
+    severityTone(item.severity) === "neutral" && item.message.toLowerCase() !== same);
 }
 
 /** Why the print is paused, when no error says so. A real H2D keeps the stage at "printing" during a jam. */
@@ -816,23 +877,29 @@ function pauseNotice(printer: PrinterEntities, serious: boolean): PrinterNotice 
     : { title, message: "The printer gave no reason. If you did not pause it, check its display.", tone: "neutral" };
 }
 
-/** What the printer reports, for the main view. `asked`: its filament question is already shown with answers. */
+/**
+ * Problems the printer reports, for the main view; maintenance messages are not among them.
+ * `asked`: its filament question is already shown with answers.
+ */
 export function printerNotices(printer: PrinterEntities, asked = false): PrinterNotice[] {
   const notices: PrinterNotice[] = [];
   const status = printerStatus(printer);
-  const reported = printError(printer.printError);
+  const reported = currentError(printer);
   const error = reported && !reported.cancelled && !(asked && reported.question) ? reported : null;
   const same = error?.message.toLowerCase();
-  const hms = hmsErrors(printer.hms).filter((item) => item.message.toLowerCase() !== same);
+  const hms = hmsErrors(printer.hms).filter((item) =>
+    severityTone(item.severity) !== "neutral" && item.message.toLowerCase() !== same);
   if (error) {
     notices.push({
       title: status === "paused" ? "Print paused" : status === "failed" ? "Print failed" : "Printer error",
-      message: error.message || "The printer reports a print error. Check the printer display or Bambu Handy.",
+      message: error.message ||
+        `The printer reports ${error.answers ? `error ${error.code}` : "a print error"}. Check the printer display or Bambu Handy.`,
       tone: "error",
       details: true,
+      ...(error.answers?.length ? { error: { code: error.code, message: error.message, answers: error.answers } } : {}),
     });
   } else if (status === "paused" && !asked) {
-    const pause = pauseNotice(printer, hms.some((item) => severityTone(item.severity) !== "neutral"));
+    const pause = pauseNotice(printer, hms.length > 0);
     if (pause) notices.push(pause);
   }
   if (hms.length) {
@@ -1491,6 +1558,12 @@ export function remainingMs(entity: HassEntity | null): number | null {
   return value * 3_600_000;
 }
 
+/** Minutes left on a duration sensor. `bambu_lab` counts drying in minutes and shows it in hours. */
+function durationMinutes(entity: HassEntity | null): number | null {
+  const left = remainingMs(entity);
+  return left === null ? null : left / 60_000;
+}
+
 /** A native end time this far in the past is stale, not an imminent finish. */
 const END_TIME_STALE_MS = 60_000;
 
@@ -1537,7 +1610,7 @@ function calendarDay(time: number, context: FormatContext): number | null {
   }
 }
 
-/** "Ready 14:35", "Ready tomorrow 02:10", "Ready Wed 02:10" or with a date. */
+/** "Ready at 14:35", "Ready tomorrow at 02:10", "Ready Wed at 02:10" or with a date. */
 export function formatReadyAt(
   end: number | null | undefined,
   now = Date.now(),
@@ -1549,10 +1622,20 @@ export function formatReadyAt(
   const today = calendarDay(now, context);
   const days = endDay === null || today === null ? null : endDay - today;
   if (days === null) return `Ready ${formatDateTime(end, context)}`;
-  if (days <= 0) return `Ready ${clock}`;
-  if (days === 1) return `Ready tomorrow ${clock}`;
-  if (days < 7) return `Ready ${dateTime(end, context, { weekday: "short" })} ${clock}`;
+  if (days <= 0) return `Ready at ${clock}`;
+  if (days === 1) return `Ready tomorrow at ${clock}`;
+  if (days < 7) return `Ready ${dateTime(end, context, { weekday: "short" })} at ${clock}`;
   return `Ready ${formatDateTime(end, context)}`;
+}
+
+/** When something was: "at 14:35", "yesterday", "on Monday" or "on 12 Nov". */
+export function formatPastDay(time: number, now = Date.now(), context: FormatContext = {}): string {
+  const day = calendarDay(time, context);
+  const today = calendarDay(now, context);
+  const days = day === null || today === null ? null : today - day;
+  if (days === 0) return `at ${formatTime(time, context)}`;
+  if (days === 1) return "yesterday";
+  return `on ${dateTime(time, context, days !== null && days < 7 ? { weekday: "long" } : { month: "short", day: "numeric" })}`;
 }
 
 export function percent(value: number | null): number {

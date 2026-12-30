@@ -67,7 +67,7 @@ await check(
     assert.equal(ready.tagName.toLowerCase(), "time");
     assert.equal(ready.getAttribute("datetime"), iso(nativeEnd));
     assert.equal(text(".hero-ready"), formatReadyAt(nativeEnd, Date.now(), context));
-    assert.match(text(".hero-ready"), /^Ready (tomorrow )?\d\d:\d\d$/);
+    assert.match(text(".hero-ready"), /^Ready (tomorrow )?at \d\d:\d\d$/);
   },
 );
 
@@ -84,15 +84,15 @@ await check(
     assert.equal(text(".hero-remaining"), "26 h left");
     assert.equal(card.shadowRoot.querySelector(".hero-ready")?.getAttribute("datetime"), iso(expected));
     assert.equal(text(".hero-ready"), formatReadyAt(expected, Date.now(), context));
-    assert.match(text(".hero-ready"), /^Ready (tomorrow|\w{3}) \d\d:\d\d$/);
+    assert.match(text(".hero-ready"), /^Ready (tomorrow|\w{3}) at \d\d:\d\d$/);
   },
 );
 
 for (const [name, changes, remaining] of [
   ["paused print keeps remaining time but hides the ready time", { [ids.status]: { state: "pause" } }, "left"],
   ["preparing print hides the ready time", { [ids.status]: { state: "prepare" } }, "left"],
-  ["unknown remaining time hides the ready time", { [ids.status]: { state: "running" }, [ids.remaining]: { state: "unknown" }, [ids.end]: { state: "unknown" } }, "— left"],
-  ["unavailable remaining time hides the ready time", { [ids.status]: { state: "running" }, [ids.remaining]: { state: "unavailable" }, [ids.end]: { state: "unavailable" } }, "— left"],
+  ["unknown remaining time hides the ready time", { [ids.status]: { state: "running" }, [ids.remaining]: { state: "unknown" }, [ids.end]: { state: "unknown" } }, "unknown"],
+  ["unavailable remaining time hides the ready time", { [ids.status]: { state: "running" }, [ids.remaining]: { state: "unavailable" }, [ids.end]: { state: "unavailable" } }, "unknown"],
   ["idle printer hides the ready time", { [ids.status]: { state: "idle" } }, null],
 ]) {
   await check(name, changes, () => {

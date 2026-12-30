@@ -21,6 +21,9 @@ import {
   parseHistory,
   printEndTime,
   printError,
+  colorName,
+  formatPastDay,
+  maintenanceMessages,
   printerNotices,
   quoteEnergy,
   quotePower,
@@ -90,8 +93,8 @@ check("a print error shows the printer's own text", () => {
   assert.match(printerNotices(reporting("pause", { printError: problem("on") }))[0].message, /Check the printer display/);
   assert.equal(printError(problem("unavailable", { code: "07FE_8003" })), null);
   // The same text as a warning is not repeated; another warning still is shown.
-  const both = printerNotices(reporting("pause", { printError: jam, hms: hmsEntity(["serious", JAM], ["common", "Lubricate."]) }));
-  assert.deepEqual(both.map((item) => item.message), [JAM, "HMS · Lubricate."]);
+  const both = printerNotices(reporting("pause", { printError: jam, hms: hmsEntity(["serious", JAM], ["serious", "Spaghetti."]) }));
+  assert.deepEqual(both.map((item) => item.message), [JAM, "HMS · Spaghetti."]);
 });
 
 check("a cancelled print is not an error", () => {
@@ -118,16 +121,45 @@ check("a pause without an error says what is known, and nothing more", () => {
   for (const stage of ["printing", "unavailable", null]) assert.match(paused(stage)[0].message, /gave no reason/);
   // A serious warning is the likely reason; a lubrication notice is not.
   assert.deepEqual(paused("printing", { hms: hmsEntity(["serious", "Spaghetti."]) }).map((item) => item.message), ["HMS · Spaghetti."]);
-  assert.equal(paused("printing", { hms: hmsEntity(["common", "Lubricate."]) }).length, 2);
+  assert.match(paused("printing", { hms: hmsEntity(["common", "Lubricate."]) })[0].message, /gave no reason/);
   assert.deepEqual(printerNotices(reporting("running", { stage: problem("paused_user") })), [], "only while paused");
 });
 
 check("warning colour and count follow the most serious message", () => {
   const tone = (...items) => printerNotices(reporting("idle", { hms: hmsEntity(...items) }))[0];
-  assert.equal(tone(["common", "A."]).tone, "neutral");
-  assert.equal(tone(["info", "A."]).tone, "neutral");
   assert.equal(tone(["", "A."]).tone, "warning", "an unknown severity is not played down");
-  assert.deepEqual(tone(["common", "A."], ["fatal", "B."], ["serious", "C."]), { message: "HMS · B. (+2 more HMS messages)", tone: "error", details: true });
+  assert.deepEqual(tone(["common", "A."], ["fatal", "B."], ["serious", "C."]), { message: "HMS · B. (+1 more HMS message)", tone: "error", details: true });
+});
+
+check("maintenance messages are reminders, not problems, and none is lost", () => {
+  const idle = (...items) => reporting("idle", { hms: hmsEntity(...items) });
+  for (const severity of ["common", "info"]) {
+    assert.deepEqual(printerNotices(idle([severity, "Lubricate."])), []);
+    assert.deepEqual(maintenanceMessages(idle([severity, "Lubricate."])).map((item) => item.message), ["Lubricate."]);
+  }
+  const mixed = idle(["common", "Lubricate."], ["serious", "Spaghetti."], ["", "Odd."]);
+  assert.deepEqual(maintenanceMessages(mixed).map((item) => item.message), ["Lubricate."]);
+  assert.match(printerNotices(mixed)[0].message, /\+1 more/);
+});
+
+check("a day is named the way people say it", () => {
+  const context = { locale: "en-GB", timeZone: "Europe/Tallinn", timeFormat: "24" };
+  const now = t("2026-11-05T10:00:00Z");
+  assert.equal(formatPastDay(t("2026-11-05T06:35:00Z"), now, context), "at 08:35");
+  assert.equal(formatPastDay(t("2026-11-04T21:59:00Z"), now, context), "yesterday", "23:59 in Tallinn");
+  assert.equal(formatPastDay(t("2026-11-04T22:01:00Z"), now, context), "at 00:01");
+  assert.equal(formatPastDay(t("2026-11-02T10:00:00Z"), now, context), "on Monday");
+  assert.equal(formatPastDay(t("2026-10-12T10:00:00Z"), now, context), "on 12 Oct");
+});
+
+check("filament colours have plain names", () => {
+  for (const [hex, name] of Object.entries({
+    "#000000": "black", "#242424FF": "black", "#FFFFFF": "white", "#F4F4F4": "white", "#8E9089": "gray", "#C12E1F": "red",
+    "#1E88E5": "blue", "#E8A317": "orange", "#F2E8D5": "beige", "#5E43B7": "purple", "#00AE42": "green", "#7A5C43": "brown",
+    "#F7D959": "yellow", "#F55A74": "red",
+  })) assert.equal(colorName(hex), name, hex);
+  assert.equal(colorName("nonsense"), "");
+  assert.equal(colorName(null), "");
 });
 
 check("storage problems show only while the printer is connected", () => {
@@ -573,14 +605,14 @@ check("print end time is hidden unless a print is running with a known estimate"
 check("ready time names the day in HA's time zone and clock format", () => {
   const tallinn = { locale: "en-GB", timeZone: "Europe/Tallinn", timeFormat: "24" };
   const now = t("2026-11-02T18:46:00Z"); // 20:46 in Tallinn
-  assert.equal(formatReadyAt(t("2026-11-02T20:35:00Z"), now, tallinn), "Ready 22:35");
-  assert.equal(formatReadyAt(t("2026-11-03T00:10:00Z"), now, tallinn), "Ready tomorrow 02:10");
+  assert.equal(formatReadyAt(t("2026-11-02T20:35:00Z"), now, tallinn), "Ready at 22:35");
+  assert.equal(formatReadyAt(t("2026-11-03T00:10:00Z"), now, tallinn), "Ready tomorrow at 02:10");
   // The same instants are still today in UTC, so the label follows the zone.
-  assert.equal(formatReadyAt(t("2026-11-02T23:10:00Z"), now, { ...tallinn, timeZone: "UTC" }), "Ready 23:10");
-  assert.equal(formatReadyAt(t("2026-11-02T23:10:00Z"), now, tallinn), "Ready tomorrow 01:10");
-  assert.equal(formatReadyAt(t("2026-11-04T08:00:00Z"), now, tallinn), "Ready Wed 10:00");
+  assert.equal(formatReadyAt(t("2026-11-02T23:10:00Z"), now, { ...tallinn, timeZone: "UTC" }), "Ready at 23:10");
+  assert.equal(formatReadyAt(t("2026-11-02T23:10:00Z"), now, tallinn), "Ready tomorrow at 01:10");
+  assert.equal(formatReadyAt(t("2026-11-04T08:00:00Z"), now, tallinn), "Ready Wed at 10:00");
   assert.match(formatReadyAt(t("2026-11-12T08:00:00Z"), now, tallinn), /^Ready 12 Nov,? 10:00$/);
-  assert.match(formatReadyAt(t("2026-11-03T14:05:00Z"), now, { ...tallinn, locale: "en-US", timeFormat: "12" }), /^Ready tomorrow 04:05\s*PM$/);
+  assert.match(formatReadyAt(t("2026-11-03T14:05:00Z"), now, { ...tallinn, locale: "en-US", timeFormat: "12" }), /^Ready tomorrow at 04:05\s*PM$/);
   assert.equal(formatReadyAt(null, now, tallinn), "");
   assert.equal(formatReadyAt(Number.NaN, now, tallinn), "");
 });
@@ -589,8 +621,8 @@ check("ready time crosses DST changes on the local calendar", () => {
   const tallinn = { locale: "en-GB", timeZone: "Europe/Tallinn", timeFormat: "24" };
   // Summer time ends 2026-10-25 04:00 EEST; both instants fall on the next local day.
   const now = t("2026-10-24T20:30:00Z");
-  assert.equal(formatReadyAt(t("2026-10-24T23:30:00Z"), now, tallinn), "Ready tomorrow 02:30");
-  assert.equal(formatReadyAt(t("2026-10-25T02:30:00Z"), now, tallinn), "Ready tomorrow 04:30");
+  assert.equal(formatReadyAt(t("2026-10-24T23:30:00Z"), now, tallinn), "Ready tomorrow at 02:30");
+  assert.equal(formatReadyAt(t("2026-10-25T02:30:00Z"), now, tallinn), "Ready tomorrow at 04:30");
 });
 
 check("state points sort and collapse duplicate timestamps", () => {

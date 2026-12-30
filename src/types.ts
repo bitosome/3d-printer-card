@@ -1,11 +1,13 @@
 /**
  * Shared types for the Bambu Lab printer card.
  *
- * The card deliberately depends on Home Assistant entities only. It never
- * imports from the Bambu Lab integration or a sibling card. Printer commands go
- * through the integration's Home Assistant entities and actions, and exist only
- * while the printer accepts them (Developer LAN mode).
+ * The card depends on Home Assistant only: its entities, actions and WebSocket reads. It never
+ * imports from an integration or a sibling card. Printer commands go through the entities and
+ * actions of the Bambu Lab integration, and exist only while the printer accepts them (Developer
+ * LAN mode). Bambu Control, when installed, adds the ones that integration lacks.
  */
+
+import type { Helper } from "./bambu-control";
 
 export interface HassEntity {
   entity_id: string;
@@ -48,6 +50,8 @@ export interface Registry {
 export interface HomeAssistant extends Registry {
   states: Record<string, HassEntity>;
   callApi<T>(method: string, path: string, data?: unknown): Promise<T>;
+  /** WebSocket read; rejects with `{ code, message }`. */
+  callWS?<T>(message: { type: string; [key: string]: unknown }): Promise<T>;
   callService(
     domain: string,
     service: string,
@@ -177,6 +181,7 @@ export interface AmsUnit {
   model: string;
   active: boolean;
   drying: boolean;
+  /** Minutes. */
   dryingRemaining: number | null;
   dryingSensor: HassEntity | null;
   dryingBlocked: HassEntity | null;
@@ -249,6 +254,8 @@ export interface PrinterEntities {
   deviceId: string | null;
   model: string;
   controls: PrinterControls;
+  /** Bambu Control's side of this printer; null when it is not installed. */
+  helper: Helper | null;
   printer: HassEntity;
   name: string;
   serial: string | null;
