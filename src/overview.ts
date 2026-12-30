@@ -459,7 +459,8 @@ export class OverviewPanel {
     const session = records.lastCompletedSession();
     const own = this.ownLastPrint(printer);
     // The recorder is asked about one day, and only a little after a print has ended. The printer itself still names an older or a newer print.
-    if (!session || (own && (parseTime(printer.start?.state) ?? 0) > session.end)) return own;
+    // Its start is rounded down to the minute. The recorded print's own one is earlier still: it ran for a minute or more.
+    if (!session || (own && (own.began ?? 0) > session.end - 60_000)) return own;
     const task = session.task ?? "";
     return {
       task,

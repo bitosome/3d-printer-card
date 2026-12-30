@@ -108,6 +108,26 @@ pass("the idle card shows the last print, and Print again only opens the start p
     assert.match(words($(".hero")), /^Last print (finished|ended) at \d.*Bracket/, "never yesterday's print as the last one");
     assert.ok(!$(".hero .cost-button"), "the other print's cost is not this one's");
   }
+  // Both met in one clock minute. The Bambu Lab integration rounds the start down to the minute.
+  await mount("ready");
+  const minute = Math.floor(end / 60_000) * 60_000 - 10 * 60_000;
+  const { overview } = card.records;
+  const at = (start, finish) => [{ ...overview.sessions.at(-1), start, end: finish, open: false, partialEnd: false }];
+  card.records.overview = { ...overview, sessions: at(minute - HOUR, minute + 5_000) };
+  const printer = (task, start) => {
+    ended("finish")();
+    set(`sensor.${previewPrefix}_task_name`, task);
+    set(`sensor.${previewPrefix}_start_time`, new Date(start).toISOString());
+    push();
+  };
+  printer("Bracket", minute);
+  await settle();
+  assert.match(words($(".hero")), /Bracket/, "not the print that ended seconds before it began");
+  // A print of one minute is still the one the recorder has.
+  card.records.overview = { ...overview, sessions: at(minute + 1_000, minute + 61_500) };
+  printer("Phone stand", minute);
+  await settle();
+  assert.match(words($(".hero")), /Phone stand ?1 min/);
   pass("a print that has just ended is the last print at once");
 }
 

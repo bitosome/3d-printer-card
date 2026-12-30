@@ -248,8 +248,8 @@ export const runsWrong = ({ state, code }: PrintStart): boolean =>
 const MINUTE = 60_000;
 
 /**
- * This start became the print of this name that began then. Bambu Control follows a start for a minute and a half at most,
- * and the Bambu Lab integration rounds the time a print began down to the minute.
+ * This start became the print of this name that began then. Bambu Control tells how a start went at most a minute and a
+ * half after the print began, and the Bambu Lab integration rounds that time down to the minute.
  */
 export const became = (start: PrintStart, task: string, begun: number | null): boolean =>
   !!task && start.taskName === task && begun !== null && start.changedAt !== null &&
