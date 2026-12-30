@@ -3550,7 +3550,9 @@ const pe=e=>(t,i)=>{void 0!==i?i.addInitializer(()=>{customElements.define(e,t)}
     overflow-wrap: anywhere;
   }
   .data-row b {
-    text-align: right;
+    /* At the end of the row, also where an arrow follows. */
+    margin-inline-start: auto;
+    text-align: end;
     font-weight: 550;
     max-width: 62%;
     overflow-wrap: anywhere;
