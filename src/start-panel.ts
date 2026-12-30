@@ -29,6 +29,7 @@ import {
   fittingTrays,
   formatGrams,
   hasBegun,
+  isAbout,
   planKey,
   planWarnings,
   startOutcome,
@@ -142,10 +143,10 @@ export class StartPanel {
     if (key !== this.plannedFor) void this.load(printer, key);
   }
 
-  /** The printer's last start is about this file, and happened on this page or was under way when it opened. */
+  /** The printer's last start is about this plate, and happened on this page or was under way when it opened. */
   private mine(printer: PrinterEntities): boolean {
     const start = printer.helper?.start;
-    return !!start && start.path === this.print?.path && start.id !== this.earlierStart;
+    return !!start && !!this.print && isAbout(start, this.print) && start.id !== this.earlierStart;
   }
 
   private underWay(printer: PrinterEntities): boolean {
@@ -298,9 +299,9 @@ export class StartPanel {
     return outcome ? notice(outcome) : nothing;
   }
 
-  private picture({ path, plate, picture }: SavedPrint): TemplateResult {
+  private picture(print: SavedPrint): TemplateResult {
     const { library } = this.context;
-    return printArt(library, PRINT_ICON, library.find(path, plate)?.picture, picture);
+    return printArt(library, PRINT_ICON, (library.find(print) ?? print).picture);
   }
 
   private summary(printer: PrinterEntities, print: SavedPrint): TemplateResult {

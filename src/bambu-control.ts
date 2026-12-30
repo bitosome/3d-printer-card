@@ -55,8 +55,10 @@ export interface PrintStart {
   state: StartState;
   id: string;
   path: string;
+  /** Null when Bambu Control does not tell. */
+  plate: number | null;
   title: string;
-  /** The name the printer was given; its task sensor shows this one. */
+  /** The name the printer was given; its task sensor shows this one. Empty until the printer has been told. */
   taskName: string;
   /** 0–100 while the file is sent. */
   progress: number | null;
@@ -201,6 +203,7 @@ function readStart(entity: HassEntity | undefined): PrintStart {
     state: known(entity) ? (entity.state as StartState) : "idle",
     id: text(attributes.start_id),
     path: text(attributes.path),
+    plate: number(attributes.plate),
     title: text(attributes.title),
     taskName: text(attributes.task_name),
     progress: number(attributes.progress),

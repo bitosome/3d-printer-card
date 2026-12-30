@@ -56,7 +56,7 @@ import {
 import { nozzleLayout, onTrackSwitch, type Nozzle } from "./nozzles";
 import { noPrinter, showsControls, startsPrints, type DialogPage, type PanelView, type PrintContext } from "./panels";
 import type { PrintRecords } from "./print-records";
-import { runsWrong, startOutcome, startStep } from "./prints";
+import { isCalibration, runsWrong, startOutcome, startStep } from "./prints";
 import type { PrintsPanel } from "./prints-panel";
 import { startProgress } from "./start-panel";
 import type { AmsTray, AmsUnit, ExternalSpool, HassEntity, PrinterEntities, PrinterStatus, Quote } from "./types";
@@ -71,13 +71,15 @@ export interface OverviewContext extends PrintContext {
   camera(): TemplateResult;
 }
 
-/** The print before the present moment, from the recorder or, when it is older, from the printer's own sensors. */
+/** The print before the present moment, from the recorder or from the printer's own sensors. */
 interface LastPrint {
   task: string;
   start: number | null;
   end: number | null;
   outcome: "finished" | "stopped" | null;
   connectionLost: boolean;
+  /** The recorder has it, so its cost is known. */
+  recorded: boolean;
   /** Its saved file, when Bambu Control has it. */
   print: SavedPrint | null;
 }
@@ -333,7 +335,7 @@ export class OverviewPanel {
     const left = remainingMs(printer.remaining);
     const weight = entityNumber(printer.printWeight);
     const task = this.taskTitle(printer);
-    const facts = [
+    const facts = isCalibration(printer.task?.state) ? [] : [
       status === "preparing" && available(printer.stage) ? humanize(printer.stage?.state) :
         available(printer.currentLayer) && available(printer.totalLayers)
           ? `Layer ${printer.currentLayer?.state} of ${printer.totalLayers?.state}`
@@ -345,7 +347,7 @@ export class OverviewPanel {
       glows: true,
       label: `${statusLabel(status)}: ${task}`,
       content: html`<div class="hero-top">
-          ${this.picture([this.coverUrl(printer)])}
+          ${this.picture(null, this.coverUrl(printer))}
           <div class="hero-copy">
             <h2 class="hero-task">${task}</h2>
             <div class="hero-progress-row">
@@ -360,12 +362,8 @@ export class OverviewPanel {
     });
   }
 
-  /** The printer shows the name it was given; the file's own title is nicer when it is known. */
   private taskTitle(printer: PrinterEntities): string {
-    const task = available(printer.task) ? String(printer.task?.state) : "";
-    const start = printer.helper?.start;
-    if (task && start?.title && start.taskName === task) return start.title;
-    return this.context.library.named(task)?.title || task || "Current print";
+    return (available(printer.task) && this.context.printTitle(printer.task!.state)) || "Current print";
   }
 
   /** The file is on its way. Quiet: nothing in the printer moves yet. */
@@ -376,7 +374,7 @@ export class OverviewPanel {
       glows: false,
       label: `Starting: ${start.title || "print"}`,
       content: html`<div class="hero-top">
-          ${this.picture([this.context.library.find(start.path)?.picture])}
+          ${this.picture(this.context.library.started()?.picture)}
           <div class="hero-copy">
             <span class="eyebrow">Starting a print</span>
             <h2 class="hero-task">${start.title || "Print"}</h2>
@@ -396,7 +394,7 @@ export class OverviewPanel {
     const eyebrow = last
       ? `Last print ${last.outcome ?? (last.end ? "ended" : "")} ${last.end ? formatPastDay(last.end, Date.now(), format) : ""}`.trim()
       : away ? "Printer offline" : "Ready to print";
-    const title = last ? last.print?.title || last.task : "No active print";
+    const title = last ? this.context.printTitle(last.task) || "Print" : "No active print";
     const grams = last?.print?.grams ?? (same ? entityNumber(printer.printWeight) : null);
     const facts = last
       ? [
@@ -411,11 +409,11 @@ export class OverviewPanel {
       glows: !this.resultIsOld(printer),
       label: `${eyebrow}: ${title}`,
       content: html`<div class="hero-top">
-          ${this.picture([last?.print?.picture, !last || same ? this.coverUrl(printer) : null])}
+          ${this.picture(last?.print?.picture, !last || same ? this.coverUrl(printer) : "")}
           <div class="hero-copy">
             <span class="eyebrow">${eyebrow}</span>
             <h2 class="hero-task ${last ? "" : "muted"}">${title}</h2>
-            <div class="hero-facts">${facts.map((value) => html`<span>${value}</span>`)}${last ? this.cost() : nothing}</div>
+            <div class="hero-facts">${facts.map((value) => html`<span>${value}</span>`)}${last?.recorded ? this.cost() : nothing}</div>
           </div>
         </div>
         ${this.printActions(printer, last)}
@@ -453,20 +451,24 @@ export class OverviewPanel {
   private lastPrint(printer: PrinterEntities): LastPrint | null {
     const { records, library } = this.context;
     const session = records.lastCompletedSession();
-    if (session) {
-      const task = session.task || "Print";
-      return {
-        task,
-        start: session.partialStart ? null : session.start,
-        end: session.end,
-        outcome: session.status === "finished" ? "finished" : session.status === "failed" ? "stopped" : null,
-        connectionLost: session.partialEnd,
-        print: library.named(task),
-      };
-    }
-    // The recorder is asked about one day. The printer still names an older print.
-    if (!available(printer.task) || !String(printer.task?.state).trim()) return null;
-    const task = String(printer.task?.state);
+    const own = this.ownLastPrint(printer);
+    // The recorder is asked about one day, and only a little after a print has ended. The printer itself still names an older or a newer print.
+    if (!session || (own && (parseTime(printer.start?.state) ?? 0) > session.end)) return own;
+    const task = session.task ?? "";
+    return {
+      task,
+      start: session.partialStart ? null : session.start,
+      end: session.end,
+      outcome: session.status === "finished" ? "finished" : session.status === "failed" ? "stopped" : null,
+      connectionLost: session.partialEnd,
+      recorded: true,
+      print: library.named(task),
+    };
+  }
+
+  private ownLastPrint(printer: PrinterEntities): LastPrint | null {
+    const task = available(printer.task) ? String(printer.task?.state).trim() : "";
+    if (!task || isCalibration(task)) return null;
     const status = printerStatus(printer);
     const end = parseTime(printer.end?.state);
     const past = end !== null && end <= Date.now();
@@ -476,14 +478,16 @@ export class OverviewPanel {
       end: past ? end : null,
       outcome: status === "finished" ? "finished" : status === "failed" ? "stopped" : null,
       connectionLost: false,
-      print: library.named(task),
+      recorded: false,
+      print: this.context.library.named(task),
     };
   }
 
-  /** The last print's result has been on screen long enough. */
+  /** The last print's result has been on screen long enough. A calibration has none to look at. */
   private resultIsOld(printer: PrinterEntities): boolean {
     const status = printerStatus(printer);
     if (status !== "finished" && status !== "failed") return false;
+    if (isCalibration(printer.task?.state)) return true;
     const end = this.lastPrint(printer)?.end;
     return !!end && Date.now() - end > RESULT_VISIBLE_MS;
   }
@@ -521,17 +525,16 @@ export class OverviewPanel {
 
   // Picture ---------------------------------------------------------------------
 
-  private coverUrl(printer: PrinterEntities): string {
-    const value = printer.coverImage?.attributes?.entity_picture;
-    return typeof value === "string" ? value : "";
+  /** The state is the time of the picture: with it in the address, a new picture is not taken from the browser's cache. */
+  private coverUrl({ coverImage }: PrinterEntities): string {
+    const address = coverImage?.attributes?.entity_picture;
+    if (!available(coverImage) || typeof address !== "string" || !address) return "";
+    return `${address}${address.includes("?") ? "&" : "?"}state=${encodeURIComponent(coverImage!.state)}`;
   }
 
-  private failed(url: string): void {
-    this.context.library.failed(url, url !== this.coverUrl(this.printer));
-  }
-
-  private picture(candidates: (string | null | undefined)[]): TemplateResult {
-    const url = this.context.library.usable(...candidates);
+  /** The saved print's picture, or else the printer's own. */
+  private picture(saved: string | null | undefined, cover = ""): TemplateResult {
+    const url = this.context.library.usable(saved, cover);
     if (!url) {
       return html`<div class="hero-art" aria-hidden="true">
         <ha-icon icon="mdi:printer-3d-nozzle-outline"></ha-icon>
@@ -545,7 +548,7 @@ export class OverviewPanel {
       aria-haspopup="dialog"
       @click=${(event: Event) => this.context.open("preview", opener(event))}
     >
-      <img src=${url} alt="" loading="lazy" @error=${() => this.failed(url)} />
+      <img src=${url} alt="" loading="lazy" @error=${() => this.context.library.failed(url, url === saved)} />
     </button>`;
   }
 
@@ -558,17 +561,15 @@ export class OverviewPanel {
     const last = active ? null : this.lastPrint(printer);
     const starting = !active && isStarting(start);
     const { library } = this.context;
-    const url = library.usable(
-      starting ? library.find(start!.path)?.picture : last?.print?.picture,
-      starting ? null : this.coverUrl(printer),
-    );
-    const caption = active ? this.taskTitle(printer) : starting ? start!.title : last?.print?.title || last?.task;
+    const saved = starting ? library.started()?.picture : last?.print?.picture;
+    const url = library.usable(saved, starting ? "" : this.coverUrl(printer));
+    const caption = active ? this.taskTitle(printer) : starting ? start!.title : last && this.context.printTitle(last.task);
     return {
       title: "Print preview",
       wide: true,
       content: html`<div class="preview-dialog">
         ${url
-          ? html`<img class="preview-large" src=${url} alt="Print preview" @error=${() => this.failed(url)} />`
+          ? html`<img class="preview-large" src=${url} alt="Print preview" @error=${() => library.failed(url, url === saved)} />`
           : html`<div class="empty-state">
               <strong>Print preview unavailable</strong>
               <span>The Bambu cover image is not available for this print.</span>

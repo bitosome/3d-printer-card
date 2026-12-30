@@ -91,6 +91,27 @@ assert.deepEqual(calls, [], "looking at a print starts nothing");
 pass("the idle card shows the last print, and Print again only opens the start page");
 
 {
+  // A print has just ended. The recorder is asked a little later; until then only the printer knows it.
+  const end = Date.now();
+  const ended = (status) => () => {
+    set(`sensor.${previewPrefix}_print_status`, status);
+    set(`sensor.${previewPrefix}_task_name`, "Bracket");
+    set(`sensor.${previewPrefix}_start_time`, new Date(end - HOUR).toISOString());
+    set(`sensor.${previewPrefix}_end_time`, new Date(end - 30_000).toISOString());
+  };
+  for (const status of ["finish", "idle"]) {
+    await mount("ready");
+    assert.match(words($(".hero")), /Phone stand/);
+    ended(status)();
+    push();
+    await settle();
+    assert.match(words($(".hero")), /^Last print (finished|ended) at \d.*Bracket/, "never yesterday's print as the last one");
+    assert.ok(!$(".hero .cost-button"), "the other print's cost is not this one's");
+  }
+  pass("a print that has just ended is the last print at once");
+}
+
+{
   // Three days ago the recorder's day is over; the printer still names the print.
   const end = Date.now() - 72 * HOUR;
   await mount("ready", {}, () => {
@@ -153,6 +174,78 @@ await mount("ready");
 }
 pass("a picture that does not load renews the list once, not forever");
 
+{
+  // Its links live for a day at most and die with a restart of Home Assistant.
+  const realNow = Date.now;
+  const later = async (hours) => { Date.now = () => realNow() + hours * HOUR; push(); await settle(12); };
+  const saved = () => $(".hero-art img")?.getAttribute("src").startsWith("data:") ?? false;
+  const read = helper.read;
+  await mount("ready");
+  assert.ok(saved());
+  const first = reads.length;
+  await later(9);
+  assert.equal(reads.length, first, "nothing to renew yet");
+  helper.read = async () => { throw { code: "home_assistant_error", message: "Busy" }; };
+  await later(10.5);
+  assert.equal(reads.length, first + 1);
+  await later(10.6);
+  assert.equal(reads.length, first + 1, "a failed read is not repeated at once");
+  assert.ok(saved(), "the old links still work");
+  helper.read = read;
+  await later(11.6);
+  assert.equal(reads.length, first + 2);
+  helper.read = async () => { throw { code: "home_assistant_error", message: "Busy" }; };
+  await later(24);
+  assert.ok(!saved(), "a dead link is not even tried: Home Assistant would report it as a failed login");
+  assert.match($(".hero-art img").getAttribute("src"), /cover\.svg/, "the printer's own picture is still there");
+  assert.match(words($(".hero")), /Phone stand/, "the name is still known");
+  helper.read = read;
+  Date.now = realNow;
+
+  await mount("ready");
+  let before = reads.length;
+  card.hass = { ...hass, callService, callWS, connected: false };
+  await settle();
+  assert.equal(reads.length, before, "nothing is asked while the connection is gone");
+  push();
+  await settle(12);
+  assert.equal(reads.length, before + 1, "back again, it may be another Home Assistant");
+  before = reads.length;
+  const control = hass.states[helperEntity("control")];
+  set(helperEntity("control"), "unavailable");
+  hass.states = { ...hass.states, [helperEntity("control")]: { ...control, state: "unavailable", attributes: {} } };
+  helper.read = () => new Promise(() => {});
+  push();
+  await settle();
+  assert.ok(!saved(), "without Bambu Control its links are dead");
+  hass.states = { ...hass.states, [helperEntity("control")]: control };
+  push();
+  await settle();
+  assert.equal(reads.length, before + 1);
+  assert.ok(!saved(), "until the new list is there");
+  helper.read = read;
+}
+pass("the list is renewed before its links die, and dead links are left alone");
+
+{
+  // The same print again: the printer shows the same name as before.
+  const job = (status) => simulate(hass, previewPrefix, (kind, suffix) => `${kind}.workshop_${previewPrefix}_${suffix}`, "scenario", status);
+  await mount("ready");
+  const before = reads.length;
+  job("running");
+  push();
+  await settle();
+  assert.equal(reads.length, before, "the list is not read during a print");
+  job("finish");
+  push();
+  await settle(12);
+  assert.equal(reads.length, before + 1);
+  push();
+  await settle(12);
+  assert.equal(reads.length, before + 1, "once after it");
+}
+pass("the list is read once after each print, also after the same one again");
+
 // While printing --------------------------------------------------------------------
 await mount("printing");
 assert.equal(chip(), "Printing");
@@ -170,6 +263,75 @@ assert.ok(named("Print speed: Sport"));
 await click("Skip a part");
 assert.equal(title(), "Skip objects");
 pass("the running print has its controls in one tile, each with a page of its own");
+
+{
+  await mount("printing");
+  const cover = `image.${previewPrefix}_cover_image`;
+  const shown = () => $(".hero-art img")?.getAttribute("src");
+  assert.equal(shown(), `/preview/cover.svg?state=${encodeURIComponent(hass.states[cover].state)}`);
+  set(cover, "2026-12-30T18:00:00+00:00", { entity_picture: "/api/image_proxy/image.cover?token=abc" });
+  push();
+  await settle();
+  assert.equal(shown(), "/api/image_proxy/image.cover?token=abc&state=2026-12-30T18%3A00%3A00%2B00%3A00", "a new picture has a new address");
+  // It is replaced while the old one fails to load.
+  const image = $(".hero-art img");
+  image.dispatchEvent(new Event("error"));
+  set(cover, "2026-12-30T18:05:00+00:00");
+  push();
+  await settle();
+  assert.match(shown(), /18%3A05/, "the next picture gets its own try");
+  assert.deepEqual(reads, [], "the saved prints have nothing to do with it");
+  set(cover, "unavailable");
+  push();
+  await settle();
+  assert.equal(shown(), undefined);
+}
+pass("the cover changes with the print, and shows nothing while the printer has none");
+
+{
+  // Bambu Control gives the printer the file's name with its size in front.
+  const task = `sensor.${previewPrefix}_task_name`;
+  await mount("printing", {}, () => set(task, "512800-Desk organizer"));
+  assert.equal(words($(".hero-task")), "Desk organizer", "also without the list, which is not read during a print");
+  await click("Stop print");
+  assert.match(words($("dialog")), /^.*“Desk organizer” will be cancelled/);
+  await click("Cancel", "dialog");
+  await click("Pause");
+  assert.match(words($("dialog")), /“Desk organizer” will pause/);
+  await click("Cancel", "dialog");
+  await click("Details", "nav");
+  assert.match(words($("dialog")), /Task ?Desk organizer/);
+  await close();
+  $(".cost-button").click();
+  await settle(12);
+  const { history } = card.records;
+  card.records.history = { ...history, sessions: history.sessions.map((session) => ({ ...session, task: session.open ? "512800-Desk organizer" : "auto_cali_for_user_param" })) };
+  await settle();
+  const names = $$("dialog .record-copy strong").map(words);
+  assert.deepEqual([names[0], names.at(-1)], ["Desk organizer", "Calibration"]);
+  await close();
+  await mount("printing", {}, () => set(task, "2026-Calendar"));
+  assert.equal(words($(".hero-task")), "2026-Calendar", "a short number belongs to the name");
+}
+pass("the size in front of a file's name is never shown");
+
+{
+  const task = `sensor.${previewPrefix}_task_name`;
+  await mount("printing", {}, () => set(task, "auto_cali_for_user_param"));
+  assert.equal(words($(".hero-task")), "Calibration");
+  assert.doesNotMatch(words($(".hero-meta")), /Layer|g$/);
+  await mount("ready", {}, () => {
+    set(task, "auto_cali_for_user_param");
+    set(`sensor.${previewPrefix}_print_status`, "finish");
+  });
+  assert.equal(chip(), "Ready", "a calibration has no result to look at");
+  assert.match(words($(".hero")), /^Last print finished .*Phone stand/, "the print before it is still the last print");
+  card.records.overview = null;
+  await settle();
+  assert.match(words($(".hero")), /^Ready to print ?No active print/);
+  assert.ok(!named("Print again"), "a calibration is not repeated from here");
+}
+pass("a calibration is called so and is never the last print");
 
 // Errors ----------------------------------------------------------------------------
 await mount("error");

@@ -29,8 +29,8 @@ const DOTS = 4;
 const opener = (event: Event) => event.currentTarget as HTMLElement;
 
 /** A picture of a print, or an icon while there is none. */
-export function printArt(library: PrintLibrary, icon: string, ...addresses: (string | null | undefined)[]): TemplateResult {
-  const url = library.usable(...addresses);
+export function printArt(library: PrintLibrary, icon: string, saved: string | null | undefined): TemplateResult {
+  const url = library.usable(saved);
   return html`<span class="print-art">${url
     ? html`<img src=${url} alt="" loading="lazy" decoding="async" @error=${() => library.failed(url)} />`
     : html`<ha-icon .icon=${icon} aria-hidden="true"></ha-icon>`}</span>`;
@@ -90,7 +90,7 @@ export class PrintsPanel {
     return html`<div class="modal-content">
       ${startable ? this.startRow(printer) : nothing}
       ${reason ? notice({ title: "No print can start now", message: reason, tone: "warning" }) : nothing}
-      ${missing ? notice({ message: `“${this.missing}” is not among the saved prints. Choose another one.` }) : nothing}
+      ${missing ? notice({ message: `“${this.context.printTitle(this.missing)}” is not among the saved prints. Choose another one.` }) : nothing}
       ${error ? asyncState({ state: "error", message: error, onRetry: () => void library.load(), retrying: loading }) : nothing}
       ${list && (list.prints.length || list.timelapses.length)
         ? this.results(list, startable)
@@ -106,7 +106,7 @@ export class PrintsPanel {
   /** A start goes on in Home Assistant whatever page is open; this leads back to it. */
   private startRow(printer: PrinterEntities): TemplateResult | typeof nothing {
     const start = printer.helper?.start;
-    const print = isStarting(start) ? this.context.library.find(start!.path) : null;
+    const print = isStarting(start) ? this.context.library.started() : null;
     return print
       ? navigationRow({
           label: `Starting ${print.title}`,
@@ -155,7 +155,7 @@ export class PrintsPanel {
       <p class="family-visually-hidden" role="status">${found.length} of ${count} ${what} shown</p>
       ${found.length
         // Home Assistant updates the card many times a minute; several hundred tiles are drawn again only when they change.
-        ? guard([list, this.query, filter, startable, this.context.library.broken, JSON.stringify(format)], () =>
+        ? guard([list, this.query, filter, startable, this.context.library.broken, this.context.library.linked, JSON.stringify(format)], () =>
             html`<div class="print-grid">${videos
               ? repeat(found as Timelapse[], ({ id }) => id, (video) => this.videoTile(video))
               : repeat(found as SavedPrint[], ({ path, plate }) => `${plate} ${path}`, (print) => this.printTile(print, list, startable))}</div>`)

@@ -45,6 +45,7 @@ export class BambuPrinterCard extends LitElement {
     config: () => this.config,
     printer: () => this.printer,
     format: () => this.formatContext,
+    printTitle: (task) => this.library.title(task),
     open: (page, opener) => this.openDialog(page, opener ?? this.focusedElement),
     moreInfo: (entityId) => this.moreInfo(entityId),
   };

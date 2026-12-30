@@ -268,7 +268,8 @@ export class PrinterControlPanels {
     const printer = this.context.printer();
     const command = printer && jobCommand(printer, action);
     if (!printer || !command) return;
-    const task = available(printer.task) ? `“${printer.task!.state}”` : "The current print";
+    const title = available(printer.task) && this.context.printTitle(printer.task!.state);
+    const task = title ? `“${title}”` : "The current print";
     this.confirm(action === "stop"
       ? {
           title: "Stop print?",

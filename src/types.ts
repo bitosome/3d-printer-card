@@ -50,6 +50,8 @@ export interface Registry {
 
 export interface HomeAssistant extends Registry {
   states: Record<string, HassEntity>;
+  /** False while the connection is lost, for example because Home Assistant restarts. */
+  connected?: boolean;
   callApi<T>(method: string, path: string, data?: unknown): Promise<T>;
   /** WebSocket read; rejects with `{ code, message }`. */
   callWS?<T>(message: { type: string; [key: string]: unknown }): Promise<T>;

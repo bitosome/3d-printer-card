@@ -3,10 +3,15 @@ import { fetchPrints, supports, type PrintList, type SavedPrint } from "./bambu-
 import { errorText } from "./error-text";
 import { isActiveStatus, printerStatus } from "./model";
 import type { PanelContext } from "./panels";
+import { isAbout, printNamed, taskTitle } from "./prints";
 import { reactive } from "./reactive";
 
-/** Links to pictures are signed for a day and die when Home Assistant restarts. A dead one asks for new ones, but not more often. */
-const RENEW_AFTER_MS = 60 * 60_000;
+const HOUR = 60 * 60_000;
+/** The list's links are good for at least this long, unless Home Assistant restarts. It reports a dead one as a failed login. */
+const LINKS_LIVE_MS = 12 * HOUR;
+const REREAD_AFTER_MS = 10 * HOUR;
+/** A read that failed or did not help is not repeated by itself before this. */
+const RETRY_AFTER_MS = HOUR;
 
 /** The prints Home Assistant has kept, read through Bambu Control. Reading them sends nothing to the printer. */
 export class PrintLibrary implements ReactiveController {
@@ -19,7 +24,10 @@ export class PrintLibrary implements ReactiveController {
   private generation = 0;
   /** What the last automatic read was for. */
   private readFor = "";
+  private triedAt = 0;
   private renewedAt = 0;
+  /** When the list arrived; 0 once its links are known to be dead. */
+  private linkedAt = 0;
 
   constructor(
     private host: ReactiveControllerHost & { isConnected: boolean },
@@ -39,16 +47,30 @@ export class PrintLibrary implements ReactiveController {
     this.list = null;
     this.error = "";
     this.renewedAt = 0;
+    this.linkedAt = 0;
     this.broken = new Set();
   }
 
-  /** Reads the list for the main view: once, after each print, when its file has arrived, and when the printer's side of it changes. */
+  /**
+   * Reads the list for the main view: once, after each print, when the printer's side of it changes,
+   * after a lost connection, and before its links die. Never during a print, which does not show it.
+   */
   settle(): void {
     const printer = this.context.printer();
-    if (!printer?.helper || !supports(printer, "start_print") || isActiveStatus(printerStatus(printer))) return;
+    if (!printer?.helper || !supports(printer, "start_print")) {
+      this.readFor = "";
+      this.linkedAt = 0;
+      return;
+    }
+    if (this.context.hass()?.connected === false || isActiveStatus(printerStatus(printer))) {
+      this.readFor = "";
+      return;
+    }
     const { deviceId, state, nozzles } = printer.helper;
     const key = JSON.stringify([deviceId, state, nozzles, printer.task?.state]);
-    if (key === this.readFor || this.loading) return;
+    const now = Date.now();
+    const old = !!this.list && now - this.linkedAt > REREAD_AFTER_MS && now - this.triedAt > RETRY_AFTER_MS;
+    if ((key === this.readFor && !old) || this.loading) return;
     this.readFor = key;
     void this.load();
   }
@@ -60,10 +82,12 @@ export class PrintLibrary implements ReactiveController {
     const generation = ++this.generation;
     this.loading = true;
     this.error = "";
+    this.triedAt = Date.now();
     try {
       const list = await fetchPrints(hass, helper);
       if (generation !== this.generation) return;
       this.list = list;
+      this.linkedAt = Date.now();
       this.broken = new Set();
     } catch (error) {
       if (generation === this.generation) this.error = errorText(error);
@@ -72,39 +96,44 @@ export class PrintLibrary implements ReactiveController {
     }
   }
 
-  /** The first address that has not failed. */
-  usable(...addresses: (string | null | undefined)[]): string {
-    return addresses.find((address): address is string => !!address && !this.broken.has(address)) ?? "";
+  /** The list's own links can be used. */
+  get linked(): boolean {
+    return Date.now() - this.linkedAt < LINKS_LIVE_MS;
+  }
+
+  /** What can be shown: one of the list's own links, or else the printer's own picture. */
+  usable(saved: string | null | undefined, cover = ""): string {
+    return [this.linked ? saved : "", cover].find((address): address is string => !!address && !this.broken.has(address)) ?? "";
   }
 
   /** `renew`: it is one of the list's own links, so a new list may bring a working one. */
   failed(address: string, renew = true): void {
     this.broken = new Set(this.broken).add(address);
-    if (!renew || this.loading || Date.now() - this.renewedAt < RENEW_AFTER_MS) return;
+    if (!renew || this.loading || Date.now() - this.renewedAt < RETRY_AFTER_MS) return;
     this.renewedAt = Date.now();
     void this.load();
   }
 
-  find(path: string, plate?: number): SavedPrint | null {
-    return this.list?.prints.find((print) => print.path === path && (plate === undefined || print.plate === plate)) ?? null;
+  find({ path, plate }: Pick<SavedPrint, "path" | "plate">): SavedPrint | null {
+    return this.list?.prints.find((print) => print.path === path && print.plate === plate) ?? null;
   }
 
-  /** The newest saved print with the name the printer shows. */
-  named(task: string | null | undefined): SavedPrint | null {
-    const wanted = fileKey(task ?? "");
-    if (!wanted) return null;
+  /** The saved print that Bambu Control starts now, or has started last. */
+  started(): SavedPrint | null {
     const start = this.context.printer()?.helper?.start;
-    if (start?.path && fileKey(start.taskName) === wanted) {
-      const started = this.find(start.path);
-      if (started) return started;
-    }
-    return this.list?.prints.find((print) =>
-      fileKey(baseName(print.path)) === wanted || fileKey(print.title) === wanted) ?? null;
+    return (start?.path && this.list?.prints.find((print) => isAbout(start, print))) || null;
+  }
+
+  /** The saved print behind the name the printer shows. */
+  named(task: string | null | undefined): SavedPrint | null {
+    const start = this.context.printer()?.helper?.start;
+    return (task && start?.taskName === task && this.started()) || printNamed(this.list?.prints ?? [], task ?? "");
+  }
+
+  /** What to call the print behind the name the printer shows; empty without a name. */
+  title(task: string | null | undefined): string {
+    const start = this.context.printer()?.helper?.start;
+    if (task && start?.title && start.taskName === task) return start.title;
+    return this.named(task)?.title || taskTitle(task ?? "");
   }
 }
-
-/** "cache/427584-Name.gcode.3mf" → "Name". */
-const baseName = (path: string) => path.replace(/^.*\/(?:\d+-)?/, "").replace(/(\.gcode)?\.3mf$/i, "");
-
-/** A name without the characters that files cannot have, as the slicer leaves them out. */
-const fileKey = (name: string) => name.replace(/[<>[\]:/\\|?*"]/g, "").trim().toLowerCase();

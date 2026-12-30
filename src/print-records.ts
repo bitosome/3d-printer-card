@@ -27,6 +27,7 @@ import {
 } from "./model";
 import type { PanelContext } from "./panels";
 import { powerChartBuckets, type PowerChartVariant } from "./power-chart";
+import { isCalibration } from "./prints";
 import { reactive } from "./reactive";
 import type {
   HistoryData,
@@ -44,6 +45,8 @@ const OVERVIEW_WINDOW_MS = 24 * 60 * 60 * 1000;
 const LIVE_SAMPLE_MIN_MS = 5_000;
 const LIVE_MAX_GAP_MS = 120_000;
 const REFRESH_INTERVAL_MS = 5 * 60 * 1000;
+/** The recorder writes every five seconds; asked earlier, it does not know the end of the print. */
+const RECORDER_DELAY_MS = 8_000;
 
 export interface RecordsContext extends Pick<PanelContext, "hass" | "config" | "printer" | "format"> {
   historyOpen(): boolean;
@@ -232,12 +235,12 @@ export class PrintRecords implements ReactiveController {
       this.liveStart = null;
       this.live = null;
       this.liveReady = false;
-      this.scheduleOverviewRefresh(2500);
+      this.scheduleOverviewRefresh(RECORDER_DELAY_MS);
     } else if (
       wasActive &&
       (status === "finished" || status === "failed" || status === "idle")
     ) {
-      this.scheduleOverviewRefresh(2500);
+      this.scheduleOverviewRefresh(RECORDER_DELAY_MS);
     }
   }
 
@@ -795,11 +798,12 @@ export class PrintRecords implements ReactiveController {
     }
   }
 
+  /** Calibrations are jobs too, but no prints. */
   lastCompletedSession(): PrintSession | null {
     const sessions = this.overview?.sessions;
     if (!sessions?.length) return null;
     const sorted = [...sessions]
-      .filter((session) => !session.open)
+      .filter((session) => !session.open && !isCalibration(session.task))
       .sort((a, b) => a.start - b.start);
     return sorted[sorted.length - 1] ?? null;
   }

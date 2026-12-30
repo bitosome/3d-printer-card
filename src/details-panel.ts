@@ -133,7 +133,7 @@ export class DetailsPanel {
     const format = this.context.format();
     const printer = this.context.printer() as PrinterEntities;
     const quote = records.currentQuote();
-    const task = printer.task?.state || "—";
+    const task = this.context.printTitle(printer.task?.state) || "—";
     const progress = entityNumber(printer.progress);
     const start = parseTime(printer.start?.state);
     const end = parseTime(printer.end?.state);
@@ -190,7 +190,7 @@ export class DetailsPanel {
       ${error || errors.length ? problems : nothing}
       ${this.group("Print job", [
         this.dataRow("State", statusLabel(printerStatus(printer)), printer.printer.entity_id),
-        this.dataRow("Task", String(task), printer.task?.entity_id),
+        this.dataRow("Task", task, printer.task?.entity_id),
         this.dataRow("Stage", humanize(printer.stage?.state), printer.stage?.entity_id),
         this.dataRow(
           "Progress",

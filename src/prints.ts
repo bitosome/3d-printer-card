@@ -72,6 +72,34 @@ export function plateLabel(print: SavedPrint, prints: readonly SavedPrint[]): st
   return prints.some(({ path, plate }) => path === print.path && plate !== print.plate) ? `Plate ${print.plate}` : "";
 }
 
+/** A name without the characters that files cannot have, as the slicer leaves them out. */
+const nameKey = (name: string) => name.replace(/[<>[\]:/\\|?*"]/g, "").trim().toLowerCase();
+/** "cache/427584-Name.gcode.3mf" → "427584-Name" */
+const fileName = ({ path }: SavedPrint) => path.replace(/^.*\//, "").replace(/(\.gcode)?\.3mf$/i, "");
+/** The size that the Bambu Lab integration puts in front of a file's name. */
+const withoutSize = (name: string) => name.replace(/^\d{5,}-/, "");
+
+/** The saved print with the name that the printer shows: the very file, else the newest of that name, else of that title. */
+export function printNamed(prints: readonly SavedPrint[], task: string): SavedPrint | null {
+  const wanted = nameKey(task);
+  if (!wanted) return null;
+  for (const name of [fileName, (print: SavedPrint) => withoutSize(fileName(print)), ({ title }: SavedPrint) => title]) {
+    const found = prints.find((print) => nameKey(name(print)) === wanted);
+    if (found) return found;
+  }
+  return null;
+}
+
+/** The printer runs a calibration as a job of this name. */
+export const isCalibration = (task: string | null | undefined): boolean => !!task && /auto_cali_for_user/i.test(task);
+
+/** What to call a print that only its name on the printer tells about. */
+export const taskTitle = (task: string): string => isCalibration(task) ? "Calibration" : withoutSize(task.trim());
+
+/** The start is about this plate, or about some plate of this file when it is not told which. */
+export const isAbout = (start: PrintStart, { path, plate }: Pick<SavedPrint, "path" | "plate">): boolean =>
+  start.path === path && (start.plate === null || start.plate === plate);
+
 /** Why it cannot be printed here, whatever the printer does now; the whole reason is on its own page. */
 export const shortProblem = ({ problem }: SavedPrint): string =>
   problem && problem.code !== "not_ready" ? /^.*?[.!?](?=\s|$)/.exec(problem.message)?.[0] ?? problem.message : "";
@@ -155,7 +183,7 @@ export function startPrintCommand(
     },
     allowed,
     // From here on the start has a life of its own in Home Assistant, and `PrintStart` tells it.
-    confirmed: (now) => now.helper?.start.path === print.path && now.helper.start.id !== before,
+    confirmed: (now) => !!now.helper && isAbout(now.helper.start, print) && now.helper.start.id !== before,
   });
 }
 

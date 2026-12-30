@@ -6,7 +6,7 @@ import { fetchPrints } from "../test-build/bambu-control.js";
 import { resolvePrinter } from "../test-build/model.js";
 import {
   ALL, OTHER, TIMELAPSES, findPrints, findTimelapses, fittingTrays, formatGrams, hasBegun, planKey, planWarnings,
-  plateLabel, printFilters, runsWrong, shortProblem, startOutcome, startPrintCommand, startStep,
+  isCalibration, plateLabel, printFilters, printNamed, runsWrong, shortProblem, startOutcome, startPrintCommand, startStep,
 } from "../test-build/prints.js";
 
 const original = hass.states;
@@ -52,6 +52,23 @@ await check("a plate has its name, or its number where the file has several", ()
   assert.equal(plateLabel({ ...second, plate_name: "Lid" }, [first, second]), "Lid");
   assert.equal(formatGrams(29.89, {}), "30 g");
   assert.equal(formatGrams(0.4, {}), "<1 g");
+});
+
+await check("a name finds the very file first, then one of that name, then of that title", () => {
+  const named = (list, task) => printNamed(list, task)?.path ?? null;
+  const file = (path, title) => print(title, ["PLA"], { path });
+  const small = file("cache/111111-Box.gcode.3mf", "Box");
+  const large = file("cache/222222-Box.gcode.3mf", "Box");
+  const box = file("cache/333333-lid.gcode.3mf", "Box");
+  assert.equal(named([large, small], "111111-Box"), small.path, "an older file of the same name");
+  assert.equal(named([large, small], "Box"), large.path, "the newest without a number");
+  assert.equal(named([box, small], "Box"), small.path, "a file's name counts more than another file's title");
+  assert.equal(named([box], "box"), box.path);
+  assert.equal(named([large], "111111-Box"), null, "that file is gone");
+  assert.equal(named([file("cache/444444-A B.gcode.3mf", "A: B")], "A: B"), "cache/444444-A B.gcode.3mf");
+  assert.equal(named([large], " "), null);
+  assert.ok(isCalibration("auto_cali_for_user_param"));
+  assert.ok(!isCalibration("Calibration cube"));
 });
 
 await check("a tile says only why a file never fits, in one sentence", () => {
@@ -129,6 +146,10 @@ await check("the start command carries every choice, and is proven by a new star
   helper.start("checking", { start_id: "s1", path: "cache/other.gcode.3mf" });
   assert.equal(command.confirmed(resolve()), false, "someone else's start");
   helper.start("checking", { start_id: "s2", path: stand.path });
+  assert.equal(command.confirmed(resolve()), true, "a Bambu Control that does not tell the plate");
+  helper.start("checking", { start_id: "s3", path: stand.path, plate: 2 });
+  assert.equal(command.confirmed(resolve()), false, "another plate of this file");
+  helper.start("checking", { start_id: "s4", path: stand.path, plate: 1 });
   assert.equal(command.confirmed(resolve()), true);
   assert.equal(startPrintCommand(scenario("no-helper"), stand, { trays: new Map() }, () => true), null);
 });
