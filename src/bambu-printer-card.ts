@@ -65,7 +65,10 @@ export class BambuPrinterCard extends LitElement {
     leave: (pages) => this.controlPanel.leave(pages),
     feedback: (...sections) => this.controlPanel.feedback(...sections),
   };
-  private filamentPanel: FilamentPanel = new FilamentPanel(this, this.commandContext);
+  private filamentPanel: FilamentPanel = new FilamentPanel(this, {
+    ...this.commandContext,
+    question: () => this.controlPanel.filamentQuestion(),
+  });
   private charts = new FamilyChartController(this);
   private records = new PrintRecords(this, {
     ...this.context,

@@ -244,6 +244,10 @@ export function findHelper(
 export const supports = (printer: PrinterEntities | null, feature: HelperFeature): boolean =>
   !!printer?.helper?.supports.includes(feature);
 
+/** Bambu Control can send this now. While it cannot, the card does what the Bambu Lab integration alone allows. */
+export const helperCan = (printer: PrinterEntities | null, feature: HelperFeature): boolean =>
+  printer?.helper?.state === "ready" && supports(printer, feature);
+
 const NOT_READY: Record<Exclude<HelperState, "ready">, string> = {
   starting: "Bambu Control is still starting. Wait a moment.",
   offline: "The printer is offline.",
@@ -302,9 +306,7 @@ export function helperCommand(printer: PrinterEntities, request: HelperRequest):
     domain: DOMAIN,
     service,
     data: { device_id: deviceId, ...data },
-    allowed: (now) =>
-      now.helper?.state === "ready" && now.helper.deviceId === deviceId && supports(now, feature) &&
-      (allowed?.(now) ?? true),
+    allowed: (now) => now.helper?.deviceId === deviceId && helperCan(now, feature) && (allowed?.(now) ?? true),
   };
 }
 

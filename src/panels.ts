@@ -1,8 +1,8 @@
-import type { TemplateResult, nothing } from "lit";
+import { nothing, type TemplateResult } from "lit";
 import { notice } from "@bitosome/ha-card-ui";
-import type { SavedPrint } from "./bambu-control";
+import { isStarting, type SavedPrint } from "./bambu-control";
 import type { CommandController } from "./command-controller";
-import { awaitingFilamentAnswer, filamentBusy, type PrinterCommand } from "./commands";
+import { awaitingFilamentAnswer, controlState, filamentBusy, type PrinterCommand } from "./commands";
 import { humanize, isIdleStatus, isPrintingStatus, printerStatus, type FormatContext } from "./model";
 import type { PrintLibrary } from "./print-library";
 import type { CardConfig, HomeAssistant, PrinterEntities } from "./types";
@@ -32,6 +32,8 @@ export interface Confirmation {
   icon?: string;
   destructive?: boolean;
   command: PrinterCommand;
+  /** Sent together with it. */
+  more?: PrinterCommand[];
   onSend?: () => void;
   /** Pages to leave after sending; the confirmation itself is one. */
   back?: number;
@@ -45,6 +47,12 @@ export interface CommandContext extends PanelContext {
   leave(pages?: number): void;
   /** What became of the last commands of these sections ("job", "filament", …). */
   feedback(...sections: string[]): TemplateResult | typeof nothing;
+}
+
+/** For the filament pages. */
+export interface FilamentContext extends CommandContext {
+  /** The printer's own question during a filament change. */
+  question(): TemplateResult | typeof nothing;
 }
 
 /** For the pages about saved prints. */
@@ -81,10 +89,20 @@ export function offReason(printer: PrinterEntities): string {
     : "The status entity is not linked to a printer device in Home Assistant, so the card cannot tell which commands belong to it.";
 }
 
+/** On top of a page whose commands are missing: what brings them back. */
+export function offNotice(printer: PrinterEntities): TemplateResult | typeof nothing {
+  const state = controlState(printer);
+  if (state === "ready") return nothing;
+  return state === "offline"
+    ? notice({ message: "The printer is offline. Commands return when it reconnects.", tone: "warning" })
+    : notice({ title: "Printer commands are off", message: offReason(printer), tone: "warning" });
+}
+
 /** Why the printer cannot move or change filament now. */
 export function idleReason(printer: PrinterEntities): string | null {
   const status = printerStatus(printer);
   if (isPrintingStatus(status) || status === "paused") return "Available when no print is running.";
+  if (isStarting(printer.helper?.start)) return "Wait: a print is being started.";
   if (awaitingFilamentAnswer(printer)) return "Answer the printer's filament question first.";
   if (filamentBusy(printer)) return `Wait for the filament change: ${humanize(printer.filamentChange?.state).toLowerCase()}.`;
   return isIdleStatus(status) ? null : "Available when the printer is idle.";

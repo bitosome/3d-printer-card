@@ -7,7 +7,8 @@ import { AMS_DEVICES, PRINTER_DEVICE, filamentCatalogue } from "../preview/print
 
 const original = hass.states;
 const resolve = (states = hass.states, registry = hass, config = cardConfig) => resolvePrinter(states, config, registry);
-const scenario = (name) => { hass.states = original; applyScenario(name); return resolve(); };
+/** Without Bambu Control: what the Bambu Lab integration does alone. heat.test.mjs and bambu-control.test.mjs have the rest. */
+const scenario = (name) => { hass.states = original; applyScenario(name); applyScenario("no-helper"); return resolve(); };
 const patch = (states, id, state, attributes = {}) => ({ ...states, [id]: { ...states[id], state, attributes: { ...states[id]?.attributes, ...attributes } } });
 const pass = (name) => console.log(`PASS: ${name}`);
 
@@ -132,9 +133,9 @@ assert.equal(c.controlState(scenario("lan-off")), "missing");
   assert.equal(c.canLoad(idle, loaded), false);
   assert.equal(c.canLoad(idle, second), true);
   assert.equal(c.canLoad(printing, second), false);
-  assert.equal(c.loadCommand(second, "x").allowed(idle), true);
-  assert.equal(c.unloadCommand(loaded, AMS_DEVICES[0], "x").allowed(idle), true);
-  assert.equal(c.unloadCommand(second, AMS_DEVICES[0], "x").allowed(idle), false);
+  assert.equal(c.loadCommand(idle, second, "x").allowed(idle), true);
+  assert.equal(c.unloadCommand(idle, loaded, "x").allowed(idle), true);
+  assert.equal(c.unloadCommand(idle, second, "x").allowed(idle), false);
   assert.equal(c.canLoad(idle, idle.external[0]), false, "an external spool needs its filament set first");
   assert.equal(c.canEditFilament(idle, loaded), false, "a tagged spool describes itself");
   assert.equal(c.canEditFilament(idle, second), true);
@@ -188,7 +189,7 @@ assert.equal(c.controlState(scenario("lan-off")), "missing");
   const dual = resolve(states, { entities, devices });
   assert.deepEqual(dual.external.map((item) => [item.label, item.nozzle]), [["Left external spool", "left"], ["Right external spool", "right"]]);
   assert.equal(c.canUnload(dual, dual.external[0]), false);
-  assert.equal(c.unloadCommand(dual.external[0], "device_external", "x").allowed(dual), false);
+  assert.equal(c.unloadCommand(dual, dual.external[0], "x").allowed(dual), false);
   assert.equal(c.canUnload(dual, dual.external[1]), true);
   // The right spool's entity can be disabled or renamed; the left one must still be known as left.
   const alone = { ...hass.states, [`${base}_external_spool`]: states[`${base}_external_spool`] };
@@ -267,9 +268,9 @@ assert.equal(c.controlState(scenario("lan-off")), "missing");
   const printer = scenario("idle");
   const tray = printer.ams[0].trays[0];
   const offline = resolve(patch(patch(hass.states, `binary_sensor.${previewPrefix}_online`, "off"), tray.id, "unavailable", { in_extruder: undefined, active: undefined }));
-  assert.equal(c.unloadCommand(tray, AMS_DEVICES[0], "x").confirmed(offline), false);
+  assert.equal(c.unloadCommand(printer, tray, "x").confirmed(offline), false);
   const lost = resolve(patch(hass.states, tray.id, "unavailable", { in_extruder: undefined, active: undefined }));
-  assert.equal(c.unloadCommand(tray, AMS_DEVICES[0], "x").confirmed(lost), false);
+  assert.equal(c.unloadCommand(printer, tray, "x").confirmed(lost), false);
   assert.equal(c.stopDryingCommand(printer.ams[0]).confirmed(gone), false);
   assert.equal(c.filamentAnswerCommand(scenario("question"), "done").confirmed(gone), false);
   pass("a lost connection never confirms a command");
@@ -309,11 +310,11 @@ assert.equal(c.controlState(scenario("lan-off")), "missing");
   const idle = scenario("idle");
   const [first, second] = idle.ams[0].trays;
   const busy = resolve(patch(hass.states, controlId("sensor", "filament_change_status"), "cutting_filament"));
-  for (const command of [c.loadCommand(second, "x"), c.unloadCommand(first, AMS_DEVICES[0], "x")]) {
+  for (const command of [c.loadCommand(idle, second, "x"), c.unloadCommand(idle, first, "x")]) {
     assert.equal(command.confirmed(busy), true);
     assert.equal(command.confirmedLate(busy), false, "much later, activity can be about something else");
   }
-  assert.equal(c.loadCommand(first, "x").confirmedLate(idle), true);
-  assert.equal(c.unloadCommand(second, AMS_DEVICES[0], "x").confirmedLate(idle), true);
+  assert.equal(c.loadCommand(idle, first, "x").confirmedLate(idle), true);
+  assert.equal(c.unloadCommand(idle, second, "x").confirmedLate(idle), true);
   pass("a confirmation is about the same nozzle and the same spool");
 }

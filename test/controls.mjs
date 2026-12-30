@@ -158,23 +158,70 @@ pass("problems show the printer's own words, the most serious first, with help l
 
 // Control page --------------------------------------------------------------
 await mount();
-await open("control");
-assert.equal(title(), "Printer control");
+await click("Print speed: Standard");
 await click("Sport 124%", "dialog");
 assert.deepEqual(calls.at(-1), ["select", "select_option", { entity_id: controlId("select", "printing_speed"), option: "sport" }]);
 assert.equal(named("Sport 124%", "dialog").getAttribute("aria-pressed"), "true");
+named("Close", "dialog")?.click() ?? $('dialog [title="Close"]').click();
+await settle();
+await open("control");
+assert.equal(title(), "Control");
 await click("Increase Bed target", "dialog");
 assert.equal(calls.length, 1, "stepping changes only the draft");
-await click("Set bed target to 65", "dialog");
+await click("Set bed to 65 °C", "dialog");
 assert.deepEqual(calls.at(-1), ["number", "set_value", { entity_id: controlId("number", "bed_target_temperature"), value: 65 }]);
-await click("Turn off left nozzle heating", "dialog");
+const typeInto = async (label, value) => {
+  const field = $(`dialog input[aria-label^="${label}"]`);
+  field.value = value;
+  field.dispatchEvent(new Event("input", { bubbles: true }));
+  field.dispatchEvent(new Event("change", { bubbles: true }));
+  await settle();
+};
+await typeInto("Left nozzle target", "0");
+await click("Set left nozzle to off", "dialog");
 assert.equal(title(), "Turn off left nozzle heating?");
 assert.equal(calls.length, 2, "switching heat off during a print asks first");
 await click("Turn off heating", "dialog");
 assert.deepEqual(calls.at(-1)[2], { entity_id: controlId("number", "nozzle_target_temperature"), value: 0 });
-assert.equal(title(), "Printer control", "confirming returns to the page");
-pass("speed and temperatures send one explicit value; lowering heat mid-print asks first");
+assert.equal(title(), "Control", "confirming returns to the page");
+await click("Turn all heating off", "dialog");
+assert.match(words($("dialog")), /The bed cools down\. A print is in progress/);
+assert.equal(calls.length, 3);
+await click("Turn all off", "dialog");
+assert.deepEqual(calls.at(-1)[2], { entity_id: controlId("number", "bed_target_temperature"), value: 0 });
+assert.ok(!named("Turn all heating off", "dialog"), "nothing is on");
+pass("speed and temperatures send one explicit value; less heat during a print asks first");
 
+{
+  await mount("idle");
+  await open("control");
+  const labels = $$("dialog .heat-row strong").map(words);
+  assert.deepEqual(labels, ["Left nozzle", "Bed", "Chamber"], "the integration sets only the active nozzle");
+  assert.match(words($("dialog")), /Only the active nozzle can be set, now the left nozzle/);
+  assert.ok(!words($("dialog")).includes("Nozzle in use"));
+  assert.ok(!words($("dialog")).includes("Calibrate"));
+  $$("dialog .heat-presets button")[1].click();
+  await settle();
+  assert.deepEqual(calls, [], "a preset only fills in");
+  await click("Set left nozzle to 245 °C, bed to 70 °C", "dialog");
+  assert.deepEqual(calls, [
+    ["number", "set_value", { entity_id: controlId("number", "nozzle_target_temperature"), value: 245 }],
+    ["number", "set_value", { entity_id: controlId("number", "bed_target_temperature"), value: 70 }],
+  ]);
+  $$("dialog .heat-presets button")[2].click();
+  await settle();
+  await click("Set left nozzle to 260 °C, bed to 90 °C, chamber to 60 °C", "dialog");
+  assert.equal(title(), "Change the temperatures?");
+  assert.equal(calls.length, 2);
+  await click("Set temperatures", "dialog");
+  assert.deepEqual(calls.slice(2).map(([, , data]) => data.value), [260, 90, 60], "each once");
+  pass("one Set sends every changed target once, with one question for all of them");
+}
+
+await mount();
+await open("control");
+await click("Fans, sound and camera", "dialog");
+assert.equal(title(), "Fans, sound and camera");
 {
   const slider = $$('dialog input[type="range"]')[0];
   const before = calls.length;
@@ -195,8 +242,10 @@ pass("speed and temperatures send one explicit value; lowering heat mid-print as
   pass("fans, air path, sounds and the buzzer send one command each");
 }
 
+await click("Back", "dialog");
 assert.ok($$("dialog .jog-button").every((button) => button.disabled), "no movement during a print");
-assert.equal(named("Extrude 10 mm of filament", "dialog").disabled, true);
+assert.equal(named("Push filament", "dialog").disabled, true);
+assert.match(words($("dialog")), /Available when no print is running/);
 await mount("idle");
 await open("control");
 await click("Move left 10 mm", "dialog");
@@ -213,15 +262,14 @@ assert.equal(calls.length, beforeHome);
 await click("Home", "dialog");
 assert.deepEqual(calls.at(-1)[2], { device_id: PRINTER_DEVICE, axis: "Home" });
 mode = () => ({ response: { Success: false, Error: "Nozzle temperature too low" } });
-await click("Extrude 10 mm of filament", "dialog");
+await click("Push filament", "dialog");
 assert.deepEqual(calls.at(-1), ["bambu_lab", "extrude_retract", { device_id: PRINTER_DEVICE, type: "Extrude" }]);
-assert.match(words($("dialog .feedback")), /Extrude 10 mm: Nozzle temperature too low/, "a refusal inside a successful response is an error");
+assert.match(words($("dialog .feedback")), /Push filament: Nozzle temperature too low/, "a refusal inside a successful response is an error");
 pass("movement works only when idle, bed steps are capped, and Home asks first");
 
 // Skip objects --------------------------------------------------------------
 await mount();
-await open("control");
-await click("Choose objects to skip", "dialog");
+await click("Skip a part");
 const boxes = () => $$('dialog input[type="checkbox"]');
 boxes()[0].checked = true; boxes()[0].dispatchEvent(new Event("change", { bubbles: true })); await settle();
 boxes()[1].checked = true; boxes()[1].dispatchEvent(new Event("change", { bubbles: true })); await settle();
@@ -231,14 +279,14 @@ assert.match(words($("dialog")), /DeskOrganizer\.stl, Drawer\.stl will stay unfi
 assert.deepEqual(calls, []);
 await click("Skip objects", "dialog");
 assert.deepEqual(calls, [["bambu_lab", "skip_objects", { device_id: PRINTER_DEVICE, objects: "101,102" }]]);
-assert.equal(title(), "Printer control");
-assert.equal(named("Choose objects to skip", "dialog"), undefined, "one object left: nothing more to skip");
+assert.ok(!$("dialog"), "back on the main view");
+assert.equal(named("Skip a part"), undefined, "one object left: nothing more to skip");
 pass("skipping names the objects, asks, and always leaves one");
 
 // AMS -----------------------------------------------------------------------
 await mount("idle");
 await open("ams");
-$$("dialog .tray")[1].click(); await settle();
+$$("dialog .spool-open")[1].click(); await settle();
 assert.equal(title(), "AMS 1 tray 2");
 await click("Set filament", "dialog");
 assert.deepEqual(calls.at(-1), ["bambu_lab", "get_filament_data", { device_id: PRINTER_DEVICE }]);
@@ -252,6 +300,10 @@ await click("Save", "dialog");
 assert.equal(calls.at(-1)[1], "set_filament");
 assert.equal(calls.at(-1)[2].tray_info_idx, "GFG99");
 assert.equal(title(), "AMS 1 tray 2");
+const beforeLoad = calls.length;
+await click("Load", "dialog");
+assert.match(words($("dialog")), /Left nozzle heats up.*It takes a few minutes\. Red PLA from AMS 1 tray 1 comes out first/);
+assert.equal(calls.length, beforeLoad, "loading asks first");
 await click("Load", "dialog");
 assert.deepEqual(calls.at(-1), ["bambu_lab", "load_filament", { entity_id: `sensor.${previewPrefix}_ams_1_tray_2` }]);
 assert.equal(named("Load", "dialog").disabled, true, "the change now runs on the printer");
@@ -260,10 +312,13 @@ pass("a tray loads and an untagged spool gets its filament set");
 
 await mount("idle");
 await open("ams");
-$$("dialog .tray")[0].click(); await settle();
+$$("dialog .spool-open")[0].click(); await settle();
 assert.equal(named("Set filament", "dialog"), undefined, "a tagged spool describes itself");
 await click("Unload", "dialog");
-assert.deepEqual(calls.at(-1), ["bambu_lab", "unload_filament", { device_id: AMS_DEVICES[0] }]);
+assert.equal(title(), "Unload the left nozzle?");
+assert.deepEqual(calls, []);
+await click("Unload", "dialog");
+assert.deepEqual(calls, [["bambu_lab", "unload_filament", { device_id: AMS_DEVICES[0] }]]);
 await mount("idle");
 await open("ams");
 await click("Dry filament in AMS 2", "dialog");
@@ -276,10 +331,17 @@ await click("Start drying", "dialog");
 assert.deepEqual(calls, [["bambu_lab", "start_filament_drying", { device_id: AMS_DEVICES[1], temp: 55, duration: 8, rotate_tray: true }]]);
 await click("Stop drying AMS 2", "dialog");
 assert.deepEqual(calls.at(-1), ["bambu_lab", "stop_filament_drying", { device_id: AMS_DEVICES[1] }]);
+const occupied = controlId("sensor", "ams_1_drying_blocked_by");
 await mount();
 await open("ams");
+assert.equal(named("Dry filament in AMS 1", "dialog").disabled, true);
+assert.match(words($("dialog")), /Cannot dry: a print or another task is running/);
+await mount("idle");
+await open("ams");
 await click("Dry filament in AMS 1", "dialog");
-assert.match(words($("dialog")), /a print or another task is running/);
+hass.states = { ...hass.states, [occupied]: { ...hass.states[occupied], state: "ams_busy", attributes: { reasons: ["ams_busy"] } } };
+push(); await settle();
+assert.match(words($("dialog")), /the AMS is busy/);
 assert.equal(named("Start drying", "dialog").disabled, true);
 pass("unload and drying target the right AMS, and a blocked AMS says why");
 
@@ -294,6 +356,7 @@ assert.equal($(".job-controls"), null);
 await open("control");
 assert.match(words($("dialog")), /Turn on Developer LAN mode/);
 assert.equal($("dialog .jog"), null);
+await click("Fans, sound and camera", "dialog");
 assert.ok(named("Chamber light", "dialog"), "lights work without that mode");
 await mount("printing", { show_controls: false });
 assert.equal($('[data-nav="control"]'), null);
@@ -302,7 +365,8 @@ let info;
 card.addEventListener("hass-more-info", (event) => { info = event.detail.entityId; });
 await open("ams");
 assert.equal(named("Dry filament in AMS 2", "dialog"), undefined);
-$$("dialog .tray")[0].click(); await settle();
+assert.ok(!named("Load AMS 1 tray 2", "dialog"));
+$$("dialog .spool-open")[0].click(); await settle();
 assert.equal(info, `sensor.${previewPrefix}_ams_1_tray_1`);
 assert.deepEqual(calls, []);
 pass("without commands the card explains itself, and show_controls: false keeps it read-only");
@@ -314,20 +378,23 @@ const set = async (id, state, attributes = {}) => {
 };
 await mount();
 await open("control");
-await click("Turn off left nozzle heating", "dialog");
-await click("Cancel", "dialog");
 const nozzleField = () => $('dialog input[aria-label^="Left nozzle target"], dialog input[aria-label^="Right nozzle target"]');
+await click("Turn all heating off", "dialog");
+await click("Cancel", "dialog");
 assert.equal(nozzleField().value, "220", "cancelling leaves the field alone");
 await click("Increase Left nozzle target", "dialog");
 assert.equal(nozzleField().value, "225");
 await set(controlId("sensor", "active_nozzle"), "right");
 assert.equal(nozzleField().value, "220", "a draft for one nozzle never becomes the other's");
+await set(controlId("sensor", "active_nozzle"), "left");
+assert.equal(nozzleField().value, "220", "nor does it come back later");
 assert.deepEqual(calls, []);
 pass("temperature drafts follow what the user confirmed and the nozzle they meant");
 
 {
   await mount();
   await open("control");
+  await click("Fans, sound and camera", "dialog");
   mode = "silent";
   const realTimeout = globalThis.setTimeout;
   let expire;
@@ -364,13 +431,13 @@ pass("temperature drafts follow what the user confirmed and the nozzle they mean
   assert.equal(nozzleField().value, "427", "one degree away is still a change");
   await type("395");
   mode = async (domain, service, data) => { await set(data.entity_id, "395.6"); };
-  await click("Set left nozzle target to 395", "dialog");
+  await click("Set left nozzle to 395 °F", "dialog");
   assert.equal(calls.at(-1)[2].value, 395);
   assert.equal(nozzleField().value, "396");
-  assert.equal(named("Set left nozzle target to 396", "dialog").disabled, true, "sent and reported: no longer a draft");
+  assert.ok(!$("dialog .heat-set"), "sent and reported: no longer a draft");
   await type("900");
   mode = "silent";
-  await click("Set left nozzle target to 900", "dialog");
+  await click("Set left nozzle to 900 °F", "dialog");
   assert.equal(calls.at(-1)[2].value, 608, "an entry beyond the range is limited when sent");
   pass("Fahrenheit targets can be typed, set and confirmed");
 }
@@ -378,7 +445,7 @@ pass("temperature drafts follow what the user confirmed and the nozzle they mean
 await mount("idle");
 await set(`sensor.${previewPrefix}_ams_1_tray_2`, "?", { name: "?", type: "?", empty: false, unknown: true, nozzle_temp_min: 0, nozzle_temp_max: 0, filament_id: "" });
 await open("ams");
-$$("dialog .tray")[1].click(); await settle();
+$$("dialog .spool-open")[1].click(); await settle();
 assert.match(words($("dialog")), /Unknown filament/);
 assert.match(words($("dialog")), /Set the filament first/);
 assert.equal(named("Load", "dialog").disabled, true);
@@ -388,19 +455,21 @@ pass("an unidentified spool offers Set filament");
 await mount("idle");
 mode = "silent";
 await open("ams");
-$$("dialog .tray")[1].click(); await settle();
+$$("dialog .spool-open")[1].click(); await settle();
+await click("Load", "dialog");
 await click("Load", "dialog");
 assert.equal(named("Loading…", "dialog").getAttribute("aria-busy"), "true");
 named("Back", "dialog").click(); await settle();
-$$("dialog .tray")[2].click(); await settle();
+$$("dialog .spool-open")[2].click(); await settle();
 assert.equal(named("Loading…", "dialog"), undefined, "the other tray is not loading");
 assert.equal(named("Load", "dialog").disabled, true);
 pass("only the spool being changed shows progress");
 
 await mount("lan-off");
 await open("ams");
-assert.doesNotMatch(words($("dialog")), /Tap a tray to load/);
-$$("dialog .tray")[1].click(); await settle();
+assert.ok(!named("Load AMS 1 tray 2", "dialog"));
+assert.match(words($("dialog")), /Turn on Developer LAN mode/);
+$$("dialog .spool-open")[1].click(); await settle();
 assert.match(words($("dialog")), /Turn on Developer LAN mode/);
 const registry = hass.entities;
 hass.entities = undefined;

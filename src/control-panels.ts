@@ -1,28 +1,35 @@
 import { html, nothing, type TemplateResult } from "lit";
+import { live } from "lit/directives/live.js";
 import {
   FamilyFlowController,
   actionPill,
   controlRow,
+  navigationRow,
   notice,
   rangeControl,
+  segmentedControl,
   togglePill,
   valueStepper,
 } from "@bitosome/ha-card-ui";
+import { helperReason, supports, type Side } from "./bambu-control";
 import { CommandController, type CommandHost } from "./command-controller";
 import {
+  CALIBRATIONS,
   JOG_STEPS,
   MAX_Z_JOG_MM,
   MIN_EXTRUDE_TEMPERATURE,
   awaitingFilamentAnswer,
+  calibrateCommand,
   canExtrude,
   canMove,
+  canSelectNozzle,
   canSkip,
   controlState,
   extrudeCommand,
   fanCommand,
   fanPercent,
   filamentAnswerCommand,
-  heatingOff,
+  filamentInNozzle,
   homeCommand,
   jobCommand,
   machineCommand,
@@ -32,13 +39,27 @@ import {
   options,
   printObjects,
   reached,
+  selectNozzleCommand,
   skipCommand,
   targetBounds,
   toggleCommand,
   usable,
+  type Calibration,
   type PrinterCommand,
-  type TemperatureTarget,
 } from "./commands";
+import {
+  HEAT_PRESETS,
+  allOff,
+  heatCommands,
+  heatQuestion,
+  heatStep,
+  heatWithin,
+  heaters,
+  presetTargets,
+  type HeatChanges,
+  type Heater,
+  type Zone,
+} from "./heat";
 import {
   available,
   entityNumber,
@@ -53,7 +74,7 @@ import {
 import {
   idleReason,
   noPrinter,
-  offReason,
+  offNotice,
   type Confirmation,
   type ControlPage,
   type PanelContext,
@@ -68,20 +89,33 @@ const SPEED_NOTES: Record<string, string> = {
   ludicrous: "166%",
 };
 
+/** What each calibration is for. */
+const CALIBRATION_TEXTS: Record<Calibration, [label: string, purpose: string]> = {
+  bed_leveling: ["Bed levelling", "Measures the plate, for an even first layer."],
+  vibration: ["Vibration", "Less ripple next to sharp corners. The head shakes and is loud."],
+  motor_noise: ["Motor noise", "Quieter motors."],
+  nozzle_offset: ["Nozzle offset", "Lines up the left and the right nozzle."],
+  high_temperature_bed: ["High-temperature bed", "Measures the plate while it is hot, for materials that need it."],
+};
+
 const wholeWithin = (value: number, min: number, max: number) => Math.min(max, Math.max(min, Math.round(value)));
 
-/** The control, speed and skip pages, the job buttons, and the command queue and confirmation page every panel shares. */
+/** The control pages, the job buttons, and the command queue and confirmation page every panel shares. */
 export class PrinterControlPanels {
   readonly commands: CommandController;
   private confirmation?: Confirmation;
-  /** Numbers being entered, and the ones last sent. */
-  private targets = new Map<TemperatureTarget | "snapshotInterval", number>();
-  private targetsSent = new Map<TemperatureTarget | "snapshotInterval", number>();
+  /** Temperatures being chosen, and the ones last sent. Nothing here heats anything before Set. */
+  private heat = new Map<Zone, number>();
+  private heatSent = new Map<Zone, number>();
+  /** The temperature field with the cursor in it. */
+  private typing?: Zone;
+  private snapshotDraft?: number;
   /** Slider positions while dragging, and the speed last sent. */
   private fans = new Map<string, number>();
   private fansSent = new Map<string, number>();
-  private nozzleSide?: string;
   private jogStep: number = 10;
+  private calibrations = new Set<Calibration>();
+  private plateIsEmpty = false;
   private skipIds = new Set<string>();
 
   constructor(
@@ -103,8 +137,11 @@ export class PrinterControlPanels {
 
   closed(): void {
     this.confirmation = undefined;
-    this.targets.clear();
-    this.targetsSent.clear();
+    this.heat.clear();
+    this.heatSent.clear();
+    this.typing = undefined;
+    this.snapshotDraft = undefined;
+    this.clearCalibration();
     this.fans.clear();
     this.fansSent.clear();
     this.skipIds.clear();
@@ -114,19 +151,20 @@ export class PrinterControlPanels {
     this.commands.settle();
     const printer = this.context.printer();
     if (!printer) return;
-    // A number typed for one nozzle must not become the other nozzle's target.
-    const side = printer.activeNozzle?.state;
-    if (side !== this.nozzleSide) this.targets.delete("nozzleTarget");
-    this.nozzleSide = side;
-    // A draft the printer has reached is no longer a draft. Close enough counts only for a value
-    // that was sent: 427 typed over a reported 428 is a change the user is still making.
-    for (const [key, value] of this.targets) {
-      const entity = printer.controls[key];
-      if (entityNumber(entity) === value || (this.targetsSent.get(key) === value && reached(entity, value))) {
-        this.targets.delete(key);
-        this.targetsSent.delete(key);
+    const rows = heaters(printer);
+    for (const [zone, value] of this.heat) {
+      const row = rows.find((item) => item.zone === zone);
+      // Gone when its nozzle can no longer be set: it must not become the other nozzle's target.
+      // Close enough counts only for a value that was sent: 427 typed over a reported 428 is a
+      // change the user is still making.
+      if (!row || row.target === value || (this.heatSent.get(zone) === value && reached(row.report, value))) {
+        this.heat.delete(zone);
+        this.heatSent.delete(zone);
       }
     }
+    if (entityNumber(printer.controls.snapshotInterval) === this.snapshotDraft) this.snapshotDraft = undefined;
+    // Whatever ran in between may have left something on the plate.
+    if (isActiveStatus(printerStatus(printer))) this.plateIsEmpty = false;
   }
 
   // Overview ----------------------------------------------------------------
@@ -231,7 +269,7 @@ export class PrinterControlPanels {
     const printer = this.context.printer();
     if (!printer) {
       return {
-        title: page === "control" ? "Printer control" : "Printer",
+        title: page === "control" ? "Control" : "Printer",
         content: noPrinter(),
       };
     }
@@ -242,8 +280,12 @@ export class PrinterControlPanels {
         return this.skipView(printer);
       case "speed":
         return this.speedView(printer);
+      case "device":
+        return { title: "Fans, sound and camera", content: this.deviceContent(printer) };
+      case "calibrate":
+        return this.calibrateView(printer);
       default:
-        return { title: "Printer control", content: this.controlContent(printer), wide: true };
+        return { title: "Control", content: this.controlContent(printer), wide: true };
     }
   }
 
@@ -265,7 +307,8 @@ export class PrinterControlPanels {
   private confirmView(printer: PrinterEntities): PanelView {
     const confirmation = this.confirmation;
     if (!confirmation) return { title: "Confirm", content: nothing };
-    const allowed = confirmation.command.allowed(printer);
+    const commands = [confirmation.command, ...(confirmation.more ?? [])];
+    const allowed = commands.every((command) => command.allowed(printer));
     return {
       title: confirmation.title,
       describedBy: "printer-confirm-description",
@@ -284,7 +327,7 @@ export class PrinterControlPanels {
             this.confirmation = undefined;
             this.leave(confirmation.back ?? 1);
             confirmation.onSend?.();
-            void this.commands.send(confirmation.command);
+            for (const command of commands) void this.commands.send(command);
           },
         })}`,
     };
@@ -334,32 +377,37 @@ export class PrinterControlPanels {
   // Control page ------------------------------------------------------------
 
   private controlContent(printer: PrinterEntities): TemplateResult {
-    const state = controlState(printer);
-    const ready = state === "ready";
+    const ready = controlState(printer) === "ready";
+    const { lights, switches, fans } = printer.controls;
+    const calibrating = this.commands.pending("calibrate");
+    const reason = ready && printer.helper ? helperReason(printer.helper) : null;
     return html`<div class="modal-content">
-      ${state === "missing" || state === "blocked"
-        ? notice({
-            title: "Printer commands are off",
-            message: offReason(printer),
-            tone: "warning",
-          })
-        : state === "offline"
-          ? notice({ message: "The printer is offline. Commands return when it reconnects.", tone: "warning" })
-          : nothing}
+      ${offNotice(printer)}
+      ${reason ? notice({ title: "Some commands are off", message: reason, tone: "warning" }) : nothing}
       ${this.filamentQuestion()}
-      ${ready ? this.jobSection(printer) : nothing}
-      ${ready ? this.temperatureSection(printer) : nothing}
-      ${ready ? this.airSection(printer) : nothing}
-      ${this.deviceSection(printer, ready)}
-      ${ready && printer.deviceId ? this.motionSection(printer) : nothing}
-      ${ready ? this.machineSection(printer) : nothing}
+      ${ready
+        ? html`<div class="control-tiles">
+            ${this.heatSection(printer)} ${printer.deviceId ? this.motionSection(printer) : nothing}
+          </div>`
+        : nothing}
+      ${ready || lights.length || switches.length || fans.length
+        ? navigationRow({ label: "Fans, sound and camera", onClick: (event) => this.openPage("device", event) })
+        : nothing}
+      ${ready && CALIBRATIONS.some((name) => supports(printer, `calibrate_${name}`))
+        ? navigationRow({
+            label: "Calibrate", secondary: calibrating ? "Starting…" : undefined, disabled: calibrating,
+            onClick: (event) => {
+              this.clearCalibration();
+              this.openPage("calibrate", event);
+            },
+          })
+        : nothing}
+      ${this.feedback("calibrate")}
     </div>`;
   }
 
-  private speedChoice(printer: PrinterEntities, speed: HassEntity): TemplateResult {
-    return this.choice("Print speed", speed, "job.speed",
-      (option) => optionCommand("job.speed", `${humanize(option)} speed`, "speed", option, printer),
-      (option) => SPEED_NOTES[option]);
+  private openPage(page: ControlPage, event: Event): void {
+    this.context.open(page, event.currentTarget as HTMLElement);
   }
 
   private speedView(printer: PrinterEntities): PanelView {
@@ -368,7 +416,9 @@ export class PrinterControlPanels {
       title: "Print speed",
       content: html`<div class="modal-content">
         ${usable(speed) && controlState(printer) === "ready"
-          ? html`<div class="speed-choice">${this.speedChoice(printer, speed)}</div>
+          ? html`<div class="speed-choice">${this.choice("Print speed", speed, "job.speed",
+                (option) => optionCommand("job.speed", `${humanize(option)} speed`, "speed", option, printer),
+                (option) => SPEED_NOTES[option])}</div>
               <p class="hint">100% is the speed the print was sliced for. Faster is louder and can look rougher.</p>`
           : notice({ message: "Speed can be changed while the printer is printing.", tone: "neutral" })}
         ${this.feedback("job")}
@@ -376,148 +426,161 @@ export class PrinterControlPanels {
     };
   }
 
-  private jobSection(printer: PrinterEntities): TemplateResult | typeof nothing {
-    const status = printerStatus(printer);
-    const { speed } = printer.controls;
-    const job = this.jobRow({ feedback: false });
-    const skippable = canSkip(printer);
-    const speedReady = usable(speed);
-    if (job === nothing && !speed && !this.commands.sectionOutcomes("job").length) return nothing;
-    return this.section("Print", [
-      job,
-      speed
-        ? speedReady
-          ? html`<div class="control-block">
-              <span class="control-label">Speed</span>
-              ${this.speedChoice(printer, speed)}
-            </div>`
-          : html`<p class="control-hint">${isActiveStatus(status)
-              ? "Speed can be changed once the printer is printing."
-              : "Pause, stop and speed appear here while a print is running."}</p>`
-        : nothing,
-      skippable
-        ? controlRow({
-            label: "Skip objects",
-            secondary: "Leave out failed parts and finish the rest",
-            control: actionPill({
-              label: "Choose…", ariaLabel: "Choose objects to skip", hasPopup: "dialog",
-              pending: this.commands.pending("job.skip"), pendingLabel: "Skipping…",
-              disabled: this.commands.pending("job"),
-              onClick: () => this.openSkip(),
-            }),
-          })
-        : nothing,
-      this.feedback("job", "answer"),
-    ]);
+  // Heat --------------------------------------------------------------------
+
+  private degrees(value: number | null, unit: string): string {
+    return `${formatNumber(value, 0, this.context.format())} ${unit}`;
   }
 
-  private reading(entity: HassEntity | null): string {
-    const value = entityNumber(entity);
-    const unit = unitOf(entity) || "°C";
-    return unit === "°C" ? formatTemperature(value, this.context.format()) :
-      value === null ? "—" : `${formatNumber(value, 0, this.context.format())} ${unit}`;
+  /** The drafts that would change something. */
+  private heatChanges(rows: readonly Heater[]): Map<Zone, number> {
+    return new Map(rows.flatMap((row) => {
+      const draft = this.heat.get(row.zone);
+      return draft === undefined || draft === row.target ? [] : [[row.zone, draft] as const];
+    }));
   }
 
-  private targetRow(
-    printer: PrinterEntities,
-    key: TemperatureTarget,
-    label: string,
-    current: HassEntity | null,
-  ): TemplateResult | typeof nothing {
-    const entity = printer.controls[key];
-    if (!entity) return nothing;
-    const id = `temperature.${key}`;
-    const target = entityNumber(entity);
-    const { min, max } = targetBounds(entity);
-    const draft = this.targets.get(key);
-    // Whole degrees, which is what the printer takes; °F readings carry decimals.
-    const shown = Math.round(target ?? 0);
-    const value = draft ?? shown;
-    const pending = this.commands.pending(id);
-    const changed = value !== shown;
-    const heating = !heatingOff(entity, target);
-    const disabled = !usable(entity);
-    const draftTo = (next: number) => {
-      this.targets.set(key, next);
+  private heatSection(printer: PrinterEntities): TemplateResult | typeof nothing {
+    const rows = heaters(printer);
+    if (!rows.length) return nothing;
+    const changes = this.heatChanges(rows);
+    const sending = this.commands.pending("temperature");
+    const on = allOff(rows);
+    const nozzle = rows.find(({ key, selected }) => key === "nozzleTarget" && selected);
+    const shown = ({ zone, target }: Heater) => this.heat.get(zone) ?? target;
+    return html`<section class="group family-surface control-group" aria-labelledby="heat-heading">
+      <div class="group-head">
+        <h3 id="heat-heading">Heat</h3>
+        ${on.size
+          ? actionPill({
+              label: "All off", ariaLabel: "Turn all heating off", hasPopup: "dialog", disabled: sending,
+              onClick: (event?: Event) => this.setHeat(on, event, true),
+            })
+          : nothing}
+      </div>
+      ${nozzle
+        ? html`<div class="heat-presets" role="group" aria-label="Fill in temperatures">
+            ${HEAT_PRESETS.map((preset) => {
+              const targets = presetTargets(rows, preset);
+              return togglePill({
+                label: preset.name,
+                ariaLabel: `${preset.name}: fill in ${rows.filter(({ zone }) => targets.has(zone)).map((row) =>
+                  `${row.label.toLowerCase()} ${this.target(row, targets.get(row.zone)!)}`).join(", ")}`,
+                pressed: rows.every((row) => !targets.has(row.zone) || targets.get(row.zone) === shown(row)),
+                disabled: sending,
+                onClick: () => {
+                  for (const [zone, value] of targets) this.heat.set(zone, value);
+                  this.host.requestUpdate();
+                },
+              });
+            })}
+          </div>`
+        : nothing}
+      ${rows.map((row) => this.heatRow(row, sending))}
+      ${nozzle && nozzle.zone !== "nozzle" && !nozzle.feature
+        ? html`<p class="control-hint">Only the active nozzle can be set, now the ${nozzle.label.toLowerCase()}.</p>`
+        : nothing}
+      ${changes.size
+        ? html`<div class="heat-set">
+            <p class="control-hint">Not sent to the printer yet.</p>
+            ${actionPill({
+              label: "Set", primary: true, pending: sending, pendingLabel: "Setting…",
+              ariaLabel: `Set ${rows.filter(({ zone }) => changes.has(zone)).map((row) =>
+                `${row.label.toLowerCase()} to ${this.target(row, changes.get(row.zone)!)}`).join(", ")}`,
+              onClick: (event?: Event) => this.setHeat(changes, event),
+            })}
+          </div>`
+        : nothing}
+      ${this.feedback("temperature")}
+    </section>`;
+  }
+
+  private target({ off, unit }: Heater, value: number): string {
+    return value <= off ? "off" : this.degrees(value, unit);
+  }
+
+  private heatRow(row: Heater, sending: boolean): TemplateResult {
+    const { zone, label, current, target, off, unit, max } = row;
+    const draft = this.heat.get(zone);
+    const value = draft ?? target ?? off;
+    const setDraft = (next: number) => {
+      this.heat.set(zone, next);
       this.host.requestUpdate();
     };
-    const setDraft = (next: number) => draftTo(wholeWithin(next, min, max));
+    const now = entityNumber(current);
+    const heating = target !== null && target > off;
+    const state = target === null ? "target unavailable"
+      : value !== target ? `target ${this.target(row, target)}`
+        : heating && now !== null && now < target - 3 ? "heating" : "";
+    // "Off" stands where the number would, but not under the cursor.
+    const isOff = value <= off && this.typing !== zone;
     return controlRow({
       label,
-      secondary: html`<span class="reading">Now ${this.reading(current)}</span> · <span class="reading">${
-        heating ? `target ${this.reading(entity)}` : "heating off"}</span>`,
-      className: "target-row",
-      control: html`${valueStepper({
-          label: `${label} target`,
-          value: formatNumber(value, 0, this.context.format()),
-          unit: unitOf(entity) || "°C",
-          canDecrease: value > min,
-          canIncrease: value < max,
-          disabled,
-          pending,
-          onStep: (direction) => setDraft(direction > 0 ? Math.floor(value / 5) * 5 + 5 : Math.ceil(value / 5) * 5 - 5),
-          // Typing is not clamped: the first digit of 392 is below the minimum in °F.
-          field: { value, min, max, step: 1, onInput: draftTo, onChange: setDraft },
-        })}
-        ${actionPill({
-          label: "Set", ariaLabel: `Set ${label.toLowerCase()} target to ${value}`, primary: changed,
-          pending, pendingLabel: "Setting…", disabled: disabled || !changed,
-          onClick: () => this.setTarget(key, label, value),
-        })}
-        ${heating
-          ? actionPill({
-              label: "Off", ariaLabel: `Turn off ${label.toLowerCase()} heating`, disabled: disabled || pending,
-              onClick: () => this.setTarget(key, label, min),
-            })
-          : nothing}`,
+      secondary: `${now === null ? "Temperature unavailable" : `Now ${this.degrees(now, unitOf(current) || "°C")}`}${state ? `, ${state}` : ""}`,
+      className: "heat-row",
+      control: valueStepper({
+        label: `${label} target`,
+        value: String(value),
+        unit: isOff ? "Off" : unit,
+        className: isOff ? "off" : "",
+        canDecrease: value > off,
+        canIncrease: value < max,
+        disabled: target === null,
+        pending: sending && this.heatSent.has(zone),
+        onStep: (direction) => setDraft(heatStep(row, value, direction)),
+        field: {
+          value: isOff ? undefined : value, min: off, max, step: 1,
+          // Typing is not limited: the first digit of 392 is below the minimum in °F.
+          onInput: (next) => {
+            this.typing = zone;
+            setDraft(next);
+          },
+          onChange: (next) => {
+            this.typing = undefined;
+            setDraft(heatWithin(row, next));
+          },
+        },
+      }),
     });
   }
 
-  private setTarget(key: TemperatureTarget, label: string, entered: number): void {
+  private setHeat(wanted: HeatChanges, event?: Event, everything = false): void {
     const printer = this.context.printer();
-    const control = printer?.controls[key];
-    if (!printer || !control) return;
-    const { min, max } = targetBounds(control);
-    const value = wholeWithin(entered, min, max);
-    const command = numberCommand(`temperature.${key}`, `${label} target`, key, value, printer);
+    if (!printer) return;
+    const changes = new Map(wanted);
+    const [command, ...more] = heatCommands(printer, changes);
     if (!command) return;
-    const entity = printer.controls[key];
-    const target = entityNumber(entity) ?? 0;
-    const off = heatingOff(entity, value);
-    // Shown while the command runs; a cancelled confirmation leaves the field alone.
     const onSend = () => {
-      this.targets.set(key, value);
-      this.targetsSent.set(key, value);
+      if (everything) this.heat.clear();
+      this.heatSent.clear();
+      // Shown while the command runs. A cancelled question leaves the fields alone.
+      for (const row of heaters(printer)) {
+        if (!changes.has(row.zone)) continue;
+        const value = heatWithin(row, changes.get(row.zone)!);
+        this.heat.set(row.zone, value);
+        this.heatSent.set(row.zone, value);
+      }
+      this.typing = undefined;
     };
-    if (key !== "chamberTarget" && isActiveStatus(printerStatus(printer)) && value < target) {
-      const unit = unitOf(entity) || "°C";
-      this.confirm({
-        title: off ? `Turn off ${label.toLowerCase()} heating?` : `Lower ${label.toLowerCase()} target?`,
-        body: `A print is in progress. ${!off ? `Going from ${target} to ${value} ${unit}` : "Turning the heating off"} can ${
-          key === "nozzleTarget" ? "stop filament from flowing" : "make the part come loose"} and ruin the print.`,
-        action: off ? "Turn off heating" : `Lower to ${value} ${unit}`,
-        destructive: true,
-        command,
-        onSend,
-      });
+    const question = heatQuestion(printer, changes, everything);
+    if (question) {
+      this.confirm({ ...question, command, more, onSend }, event?.currentTarget as HTMLElement | undefined);
       return;
     }
     onSend();
-    void this.commands.send(command);
+    for (const item of [command, ...more]) void this.commands.send(item);
   }
 
-  private temperatureSection(printer: PrinterEntities): TemplateResult | typeof nothing {
-    const side = printer.activeNozzle && available(printer.activeNozzle) ? printer.activeNozzle.state : null;
-    return this.section("Temperatures", [
-      // The printer only takes a target for the nozzle that is active now.
-      this.targetRow(printer, "nozzleTarget", side ? `${humanize(side)} nozzle` : "Nozzle", printer.nozzle),
-      this.targetRow(printer, "bedTarget", "Bed", printer.bed),
-      this.targetRow(printer, "chamberTarget", "Chamber", printer.chamber),
-      side && printer.controls.nozzleTarget
-        ? html`<p class="control-hint">Only the active nozzle can be set, now the ${side} one.</p>`
-        : nothing,
-      this.feedback("temperature"),
-    ]);
+  // Fans, sound and camera --------------------------------------------------
+
+  private deviceContent(printer: PrinterEntities): TemplateResult {
+    const ready = controlState(printer) === "ready";
+    return html`<div class="modal-content">
+      ${offNotice(printer)}
+      ${ready ? this.airSection(printer) : nothing}
+      ${this.deviceSection(printer, ready)}
+      ${ready ? this.machineSection(printer) : nothing}
+    </div>`;
   }
 
   private airSection(printer: PrinterEntities): TemplateResult | typeof nothing {
@@ -618,17 +681,17 @@ export class PrinterControlPanels {
   private snapshotRow(printer: PrinterEntities, entity: HassEntity): TemplateResult {
     const current = entityNumber(entity) ?? 0;
     const { min, max } = targetBounds(entity);
-    const value = this.targets.get("snapshotInterval") ?? current;
+    const value = this.snapshotDraft ?? current;
     const pending = this.commands.pending("device.snapshot");
     const draftTo = (next: number) => {
-      this.targets.set("snapshotInterval", next);
+      this.snapshotDraft = next;
       this.host.requestUpdate();
     };
     const setDraft = (next: number) => draftTo(wholeWithin(next, min, max));
     return controlRow({
       label: "Print snapshots",
       secondary: current ? `Every ${formatDuration(current * 1000)} while printing` : "Off. Set the seconds between pictures.",
-      className: "target-row",
+      className: "snapshot-row",
       control: html`${valueStepper({
           label: "Print snapshot interval", value: String(value), unit: unitOf(entity) || "s",
           canDecrease: value > min, canIncrease: value < max, disabled: !usable(entity), pending,
@@ -644,12 +707,14 @@ export class PrinterControlPanels {
     });
   }
 
+  // Move --------------------------------------------------------------------
+
   private motionSection(printer: PrinterEntities): TemplateResult {
     const allowed = canMove(printer);
     const busy = this.commands.pending("move");
     const reason = idleReason(printer);
     // A1-type printers move the head in Z; the others move the bed.
-    const headMoves = /^A\d/i.test(printer.model);
+    const vertical = /^A\d/i.test(printer.model) ? "nozzle" : "bed";
     const zStep = Math.min(this.jogStep, MAX_Z_JOG_MM);
     const jog = (axis: "X" | "Y" | "Z", sign: -1 | 1, name: string, icon: string, area: string) => {
       const distance = axis === "Z" ? zStep : this.jogStep;
@@ -668,54 +733,73 @@ export class PrinterControlPanels {
         }}
       ><ha-icon .icon=${icon} aria-hidden="true"></ha-icon></button>`;
     };
-    const vertical = headMoves ? "nozzle" : "bed";
     const extrude = canExtrude(printer);
-    return this.section("Move and extrude", [
-      reason ? html`<p class="control-hint">${reason}</p>` : nothing,
-      html`<div class="control-block">
-        <span class="control-label">Step</span>
-        <div class="choice" role="group" aria-label="Movement step">
-          ${JOG_STEPS.map((step) => togglePill({
-            label: `${step} mm`, pressed: this.jogStep === step, disabled: !allowed,
-            onClick: () => {
-              this.jogStep = step;
-              this.host.requestUpdate();
-            },
-          }))}
-        </div>
+    const side = printer.activeNozzle?.state;
+    const active = side === "left" || side === "right" ? `the ${side} nozzle` : "the nozzle";
+    return html`<section class="group family-surface control-group" aria-labelledby="move-heading">
+      <div class="group-head">
+        <h3 id="move-heading">Move</h3>
+        ${segmentedControl({
+          label: "Movement step", value: String(this.jogStep), disabled: !allowed, className: "pill-choice jog-step",
+          options: JOG_STEPS.map((step, index) => ({
+            value: String(step), label: index === JOG_STEPS.length - 1 ? `${step} mm` : String(step),
+          })),
+          onChange: (value) => {
+            this.jogStep = Number(value);
+            this.host.requestUpdate();
+          },
+        })}
       </div>
+      ${reason ? html`<p class="control-hint">${reason}</p>` : nothing}
       <div class="jog">
         <div class="jog-pad">
-          ${jog("Y", 1, "Move back", "mdi:arrow-up", "back")}
-          ${jog("X", -1, "Move left", "mdi:arrow-left", "left")}
+          ${jog("Y", 1, "Move back", "mdi:chevron-up", "back")}
+          ${jog("X", -1, "Move left", "mdi:chevron-left", "left")}
           <button
-            type="button" class="jog-button" style="grid-area:home" data-jog="home" aria-label="Home all axes" title="Home all axes"
+            type="button" class="jog-button home" style="grid-area:home" data-jog="home" aria-label="Home all axes" title="Home all axes"
             aria-haspopup="dialog" ?disabled=${!allowed || busy}
             @click=${() => this.confirmHome(printer)}
-          ><ha-icon icon="mdi:home" aria-hidden="true"></ha-icon></button>
-          ${jog("X", 1, "Move right", "mdi:arrow-right", "right")}
-          ${jog("Y", -1, "Move forward", "mdi:arrow-down", "front")}
+          ><ha-icon icon="mdi:home-outline" aria-hidden="true"></ha-icon></button>
+          ${jog("X", 1, "Move right", "mdi:chevron-right", "right")}
+          ${jog("Y", -1, "Move forward", "mdi:chevron-down", "front")}
         </div>
         <div class="jog-z" role="group" aria-label=${`Move ${vertical} up or down`}>
-          ${jog("Z", -1, `Move ${vertical} up`, "mdi:arrow-collapse-up", "up")}
-          <span>${humanize(vertical)}<small>${zStep} mm</small></span>
-          ${jog("Z", 1, `Move ${vertical} down`, "mdi:arrow-collapse-down", "down")}
+          ${jog("Z", -1, `Move ${vertical} up`, "mdi:chevron-up", "up")}
+          <span>${humanize(vertical)}${zStep < this.jogStep ? html`<small>${zStep} mm at most</small>` : nothing}</span>
+          ${jog("Z", 1, `Move ${vertical} down`, "mdi:chevron-down", "down")}
         </div>
       </div>
-      <p class="control-hint">Home first if the printer was switched off. ${headMoves ? "" : `Bed steps stop at ${MAX_Z_JOG_MM} mm because up brings the plate to the nozzle.`}</p>`,
-      controlRow({
-        label: "Filament",
-        secondary: extrude || !allowed ? "10 mm through the active nozzle"
-          : `Heat the nozzle to ${MIN_EXTRUDE_TEMPERATURE} °C or more first`,
-        control: html`${(["Extrude", "Retract"] as const).map((type) => actionPill({
-          label: type, ariaLabel: `${type} 10 mm of filament`,
-          pending: this.commands.pending(`move.${type.toLowerCase()}`), pendingLabel: "Sending…",
-          disabled: !extrude || busy,
-          onClick: () => void this.commands.send(extrudeCommand(printer, type)),
-        }))}`,
+      ${allowed ? html`<p class="control-hint">Home first if the printer was switched off.</p>` : nothing}
+      <div class="control-part">
+        ${this.nozzleChoice(printer, side)}
+        <div class="equal-actions">
+          ${([["Extrude", "Push filament"], ["Retract", "Pull back"]] as const).map(([type, label]) => actionPill({
+            label, title: `${label}: 10 mm through ${active}`,
+            pending: this.commands.pending(`move.${type.toLowerCase()}`), pendingLabel: "Sending…",
+            disabled: !extrude || busy,
+            onClick: () => void this.commands.send(extrudeCommand(printer, type)),
+          }))}
+        </div>
+        <p class="control-hint">${extrude || !allowed ? `10 mm through ${active}.`
+          : `Heat ${active} to ${MIN_EXTRUDE_TEMPERATURE} °C or more to move filament.`}</p>
+      </div>
+      ${this.feedback("move")}
+    </section>`;
+  }
+
+  /** Two nozzles, one press: the other one takes over. */
+  private nozzleChoice(printer: PrinterEntities, side: string | undefined): TemplateResult | typeof nothing {
+    if (!supports(printer, "select_nozzle") || !printer.leftNozzle || !printer.rightNozzle) return nothing;
+    const pending = (["left", "right"] as const).find((item) => this.commands.pending(`move.nozzle_${item}`));
+    return controlRow({
+      label: "Nozzle in use",
+      control: segmentedControl({
+        label: "Nozzle in use", value: side as Side, pending, className: "pill-choice",
+        disabled: !canSelectNozzle(printer) || (!pending && this.commands.pending("move")),
+        options: [{ value: "left", label: "Left" }, { value: "right", label: "Right" }],
+        onChange: (next) => void this.commands.send(selectNozzleCommand(printer, next)),
       }),
-      this.feedback("move"),
-    ]) as TemplateResult;
+    });
   }
 
   private confirmHome(printer: PrinterEntities): void {
@@ -755,6 +839,68 @@ export class PrinterControlPanels {
     return buttons.length
       ? this.section("Buzzer and data", [html`<div class="choice">${buttons}</div>`, this.feedback("machine")])
       : nothing;
+  }
+
+  // Calibrate ---------------------------------------------------------------
+
+  private clearCalibration(): void {
+    this.calibrations.clear();
+    this.plateIsEmpty = false;
+  }
+
+  private calibrateView(printer: PrinterEntities): PanelView {
+    const offered = CALIBRATIONS.filter((name) => supports(printer, `calibrate_${name}`));
+    const loaded = filamentInNozzle(printer);
+    const blocked = (name: Calibration) => name === "high_temperature_bed" && loaded;
+    const chosen = offered.filter((name) => this.calibrations.has(name) && !blocked(name));
+    const command = calibrateCommand(printer, chosen, this.plateIsEmpty);
+    const waiting = (printer.helper && helperReason(printer.helper)) ?? idleReason(printer);
+    const missing = waiting ?? (!chosen.length ? "Choose what to calibrate."
+      : !this.plateIsEmpty ? "Look at the plate, then tick the box." : null);
+    const check = (options: { checked: boolean; disabled?: boolean; label: string; note: string; onChange: (on: boolean) => void }) =>
+      html`<label class="family-check">
+        <input type="checkbox" .checked=${live(options.checked)} ?disabled=${options.disabled}
+          @change=${(event: Event) => {
+            options.onChange((event.target as HTMLInputElement).checked);
+            this.host.requestUpdate();
+          }} />
+        <span class="check-copy">${options.label}<small>${options.note}</small></span>
+      </label>`;
+    return {
+      title: "Calibrate",
+      equalFooter: true,
+      content: html`<div class="modal-content">
+        ${waiting ? notice({ message: waiting, tone: "warning" }) : nothing}
+        <section class="group family-surface check-list" role="group" aria-label="What to calibrate">
+          ${offered.map((name) => {
+            const [label, purpose] = CALIBRATION_TEXTS[name];
+            return check({
+              label, checked: chosen.includes(name), disabled: !!waiting || blocked(name),
+              note: blocked(name) ? "Unload the filament from both nozzles first." : purpose,
+              onChange: (on) => on ? this.calibrations.add(name) : this.calibrations.delete(name),
+            });
+          })}
+        </section>
+        <section class="group family-surface check-list">
+          ${check({
+            label: "The build plate is in place and empty", checked: this.plateIsEmpty, disabled: !!waiting,
+            note: "The printer does not look. Anything left on the plate can damage it.",
+            onChange: (on) => { this.plateIsEmpty = on; },
+          })}
+        </section>
+        <p class="hint">The printer runs this as a job: it moves and heats, and cannot print until it is done. Stop is on the main view.</p>
+        ${missing && !waiting ? html`<p class="hint" role="status">${missing}</p>` : nothing}
+      </div>`,
+      footer: html`${actionPill({ label: "Cancel", onClick: () => this.leave() })}
+        ${actionPill({
+          label: "Start", ariaLabel: "Start calibration", primary: true, disabled: !!missing || !command?.allowed(printer),
+          onClick: () => {
+            this.leave();
+            this.clearCalibration();
+            void this.commands.send(command);
+          },
+        })}`,
+    };
   }
 
   // Skip objects ------------------------------------------------------------

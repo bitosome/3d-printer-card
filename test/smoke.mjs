@@ -162,7 +162,7 @@ root?.querySelector('[data-reading="chamber"]')?.click();
 await tick(60);
 check(
   "a temperature tile leads to the page that sets it",
-  root?.querySelector("dialog.family-dialog")?.getAttribute("aria-label") === "Printer control" && !moreInfoEvents.length,
+  root?.querySelector("dialog.family-dialog")?.getAttribute("aria-label") === "Control" && !moreInfoEvents.length,
 );
 root.querySelector('dialog [title="Close"]').click();
 await tick(80);
@@ -182,7 +182,7 @@ check(
   "each nozzle shows its spools as colours with names for screen readers, not eight full trays",
   root?.querySelectorAll('[data-nozzle="left"] .spool-dot').length === 4 &&
     root?.querySelectorAll('[data-nozzle="right"] .spool-dot').length === 4 &&
-    !root?.querySelector(".ams-card") &&
+    !root?.querySelector(".feed") &&
     nozzleText("left").includes("Tray 1 red Bambu PLA Basic"),
   nozzleText("left"),
 );
@@ -195,26 +195,31 @@ const overviewBeforeAms = root.querySelector("main.panel");
 const cameraBeforeAms = root.querySelector("ha-camera-stream");
 amsOpener.click();
 await tick(100);
+const feed = (key) => root?.querySelector(`.feed[data-feed="${key}"]`);
 check(
-  "the AMS modal shows both units and all eight trays",
-  root?.querySelectorAll(".ams-card:not(.external-card)").length === 2 &&
-    root?.querySelectorAll(".ams-card:not(.external-card) .tray").length === 8,
+  "the filament page has a tile per nozzle with the four trays of its AMS",
+  root?.querySelectorAll(".feed").length === 2 &&
+    ["left", "right"].every((side) => feed(side).querySelectorAll(".spool-row .tray-swatch:not(.empty)").length === 4) &&
+    text(feed("left")).includes("From AMS 1 · 25 °C · 32% humidity") && text(feed("right")).includes("From AMS 2"),
+  text(feed("left")),
 );
 check(
-  "an empty external spool is offered so its filament can be set",
-  text(root?.querySelector(".external-card")).includes("Empty"),
+  "an empty external spool is offered in its nozzle's tile so its filament can be set",
+  text(feed("left")).includes("External spool") && !text(feed("right")).includes("External spool"),
 );
+const loadedRow = root?.querySelector(".spool-row.loaded");
 check(
-  "the active tray is highlighted with its filament",
-  text(root?.querySelector(".tray.active")).includes("Bambu PLA Basic") &&
-    text(root?.querySelector(".tray.active")).includes("Active") &&
-    text(root?.querySelector(".tray.active")).includes("97%"),
+  "the filament in the nozzle is marked, in words too",
+  root?.querySelectorAll(".spool-row.loaded").length === 1 && text(loadedRow).includes("Red PLA") &&
+    text(loadedRow).includes("Printing · 97% left") && text(loadedRow).includes("Unload") &&
+    text(feed("right")).includes("Nothing loaded"),
+  text(loadedRow),
 );
-check("AMS keeps the main card and live camera in place", root.querySelector("main.panel") === overviewBeforeAms && root.querySelector("ha-camera-stream") === cameraBeforeAms && !overviewBeforeAms.querySelector(".ams-card") && root.querySelector("dialog")?.getAttribute("aria-label") === "AMS");
+check("AMS keeps the main card and live camera in place", root.querySelector("main.panel") === overviewBeforeAms && root.querySelector("ha-camera-stream") === cameraBeforeAms && !overviewBeforeAms.querySelector(".feed") && root.querySelector("dialog")?.getAttribute("aria-label") === "Filament");
 root.querySelector('dialog [title="Close"]').click(); await tick(80);
 check("AMS close restores its summary opener", root.activeElement === amsOpener);
 root.querySelector('[data-nav="ams"]').click(); await tick(80);
-check("AMS bottom menu opens the same modal", root.querySelector("dialog")?.getAttribute("aria-label") === "AMS" && root.querySelector('[data-nav="ams"]').getAttribute("aria-haspopup") === "dialog");
+check("AMS bottom menu opens the same modal", root.querySelector("dialog")?.getAttribute("aria-label") === "Filament" && root.querySelector('[data-nav="ams"]').getAttribute("aria-haspopup") === "dialog");
 root.querySelector("dialog").dispatchEvent(new Event("cancel", {cancelable:true})); await tick(80);
 check("AMS Escape restores its menu opener", root.activeElement === root.querySelector('[data-nav="ams"]'));
 check("main overview stays visible without a redundant launcher", !!root.querySelector(".readings") && !root.querySelector('[data-nav="overview"]'));

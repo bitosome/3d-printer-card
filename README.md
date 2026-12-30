@@ -19,8 +19,9 @@ printer was contacted.</sub>
   skip a part. When nothing prints, it shows the last print. Tap the picture for a full
   print preview.
 - **Printer control** — pause, resume and stop, print speed, skip objects, nozzle,
-  bed and chamber targets, fans and air path, lights, sounds, snapshot interval,
-  axis moves, homing, extrude and retract. See [Printer controls](#printer-controls).
+  bed and chamber targets with presets, axis moves, homing, pushing and pulling
+  filament, fans and air path, lights, sounds and snapshot interval. See
+  [Printer controls](#printer-controls).
 - **Live camera** — the same Home Assistant camera/WebRTC elements used by the
   custom camera card, with native fullscreen and an immersive in-place fallback, a loading state, a still-image
   fallback and a live/snapshot toggle.
@@ -32,10 +33,11 @@ printer was contacted.</sub>
   end, average tariff, unpriced energy and partial-estimate reasons.
 - **Nozzles and filament** — each nozzle with its temperature, target and the AMS or
   external spool that feeds it: colours, the tray in use, drying time left or humidity.
-  A dedicated page has every unit and tray: colour, material, remaining percentage, active tray, unit
-  temperature/humidity and drying state. Tap a tray to load, unload, read its tag
-  or set its filament; dry filament in an AMS that supports it. External spools
-  appear when loaded, or when their filament can be set.
+  The Filament page has a tile per nozzle with the trays that feed it: colour, material,
+  remaining percentage, the filament in the nozzle, unit temperature, humidity and
+  drying. Load and unload from there; tap a tray to read its tag or set its filament;
+  dry filament in an AMS that supports it. External spools appear when loaded, or when
+  their filament can be set.
 - **Bed and chamber** — temperature and target. A temperature opens the page that sets it,
   or its entity when the card is read-only.
 - **Notices** — print errors in the printer's own words, why a print is paused, HMS
@@ -54,7 +56,9 @@ printer was contacted.</sub>
   switch state and remain available when the printer is offline.
 - **Bambu Control (optional)** — with the `bambu_control` integration installed, the card also
   lists the prints saved in Home Assistant, shows a print being started, and offers the
-  printer's own answers to an error. Without it everything else works the same.
+  printer's own answers to an error. It also sets both nozzles, switches the nozzle in
+  use, unloads the left external spool and runs calibrations. Without it everything else
+  works the same.
 - **Responsive and theme-aware** — one column on phones, the print beside the camera on
   wider cards; light and dark themes; 44px
   touch targets, keyboard focus and reduced-motion support.
@@ -73,18 +77,21 @@ card stays a monitor and says so on the Control page. Lights work either way. Se
 | Where | What |
 | --- | --- |
 | Overview | Pause, Resume, Stop, speed, skip a part, chamber light, answers to the printer's filament question and, with Bambu Control, to its errors |
-| Control | Speed, skip objects, active nozzle, bed and chamber target, fans, air path, lights, camera, prompt sound, snapshot interval, moves, home, extrude/retract, buzzer, refresh |
-| AMS → tray | Load, unload, read tag, set filament and colour (untagged spools) |
-| AMS → unit | Start and stop drying, with temperature, time and spool rotation |
+| Control | Nozzle, bed and chamber targets with PLA, PETG and ASA presets, moves, home, push filament and pull it back and, with Bambu Control, the nozzle in use |
+| Control → Fans, sound and camera | Fans, air path, lights, camera, prompt sound, snapshot interval, buzzer, refresh |
+| Control → Calibrate | With Bambu Control: bed levelling, vibration, motor noise, nozzle offset, high-temperature bed |
+| Filament | Load, unload, start and stop drying, with temperature, time and spool rotation |
+| Filament → tray | Load, unload, read tag, set filament and colour (untagged spools) |
 
 How a command behaves:
 
 - **It asks first** when a mistake costs a print or moves hardware unexpectedly:
-  pause, stop, skip objects, lowering the nozzle or bed target during a print,
-  homing and the fire alarm sound. Cancel has first focus. A confirmation left open
+  pause, stop, skip objects, lowering a target during a print, **All off**, a chamber
+  of 40 °C or more, loading, unloading, homing and the fire alarm sound. A calibration
+  starts only after you confirm that the build plate is empty. Cancel has first focus. A confirmation left open
   stops applying when the print changes.
-- **It is sent once.** The card never retries. Temperatures change only on **Set**,
-  and a fan slider sends one value when released.
+- **It is sent once.** The card never retries. Temperatures and presets only fill in
+  what **Set** then sends, and a fan slider sends one value when released.
 - **It is done when the printer says so.** The button stays busy until the entity
   reports the new state. If that does not happen in time, the card says that the
   printer has not confirmed it. Moves, extrusion and sounds have no reported state,
@@ -295,14 +302,14 @@ rules as the other bitosome cards:
 - a telemetry update never resets focus, scroll or an expanded history record;
 - the activation glow sits under the common tile group, not on each tile;
 - controls are buttons with visible focus and at least a 44px tap target;
-- the AMS summary opens the dedicated AMS page, and the model preview opens a
+- a nozzle's filament opens the Filament page, and the model preview opens a
   full image dialog;
 - the card is contained by `overflow: clip`, so its glow cannot paint over
   neighbouring dashboard cards.
 
-![AMS page and bottom navigation](docs/preview-ams.jpg)
+![Filament page and bottom navigation](docs/preview-ams.jpg)
 
-The bottom navigation mirrors the heat pump card: the overview stays on the main card. **Control**, **AMS**, **History** and **Details** open
+The bottom navigation mirrors the heat pump card: the overview stays on the main card. **Control**, **Filament** and **Details** open
 the shared modal flow with X/Escape dismissal and focus returned to their opener.
 Opening these sections never replaces the overview or remounts its live camera.
 
@@ -316,7 +323,8 @@ summaries and HMS messages behind a read-only disclosure.
 ## Privacy and safety
 
 - The card reads `GET history/period/...` and calls Home Assistant actions
-  (`button`, `number`, `select`, `fan`, `light`, `switch` and `bambu_lab`) only when
+  (`button`, `number`, `select`, `fan`, `light`, `switch`, `bambu_lab` and
+  `bambu_control`) only when
   you press a control. It does not create helpers, use a browser ledger or contact
   any cloud service. Help links open `wiki.bambulab.com` only when you tap them.
 - The camera and image URLs are Home Assistant's authenticated proxy URLs.
@@ -330,11 +338,13 @@ summaries and HMS messages behind a read-only disclosure.
 
 ## Limitations
 
-- The integration sets the target of the **active** nozzle only, so the card does
-  the same on dual-nozzle printers.
+- The integration sets the target of the **active** nozzle only. Without Bambu Control
+  the card does the same on dual-nozzle printers.
 - On dual-nozzle printers the integration unloads any external spool as the right one.
-  The card therefore does not offer Unload for the left external spool; use the
-  printer's screen.
+  Without Bambu Control the card therefore does not offer Unload for the left external
+  spool; use the printer's screen.
+- With Bambu Control, trays behind a filament track switch cannot be loaded from the
+  card: the printer does not say which nozzle they would feed.
 - Lights, most fans and print speed are updated by the integration as soon as Home
   Assistant accepts the command, so for those "done" means accepted, not measured.
 - Controls were built against ha-bambulab 3.0.2 and tested with a simulated

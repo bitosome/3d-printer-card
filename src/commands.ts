@@ -6,6 +6,7 @@
  * against the state at that moment, so a confirmation left open cannot act on a
  * printer that has since moved on.
  */
+import { helperCan, helperCommand, isStarting, supports, type Side } from "./bambu-control.js";
 import {
   asNumber,
   available,
@@ -16,6 +17,7 @@ import {
   printerStatus,
   unitOf as unitText,
 } from "./model.js"; // Extension: this module also runs unbundled in the unit tests.
+import { nozzleLayout, type Nozzle } from "./nozzles.js";
 import type { AmsTray, AmsUnit, ExternalSpool, HassEntity, NamedEntity, PrinterEntities } from "./types";
 
 const INTEGRATION = "bambu_lab";
@@ -87,9 +89,11 @@ export function awaitingFilamentAnswer(printer: PrinterEntities): boolean {
 
 /** Moving the head or the filament is for a printer with nothing else going on. */
 export function canMove(printer: PrinterEntities): boolean {
-  return ready(printer) && !!printer.deviceId && isIdleStatus(printerStatus(printer)) &&
-    !filamentBusy(printer) && !awaitingFilamentAnswer(printer);
+  return !!printer.deviceId && isIdleStatus(printerStatus(printer)) && nothingMoves(printer);
 }
+
+const nothingMoves = (printer: PrinterEntities) => ready(printer) && !filamentBusy(printer) &&
+  !awaitingFilamentAnswer(printer) && !isStarting(printer.helper?.start);
 
 /** The active nozzle in °C, whatever unit Home Assistant displays. */
 export function nozzleCelsius(printer: PrinterEntities): number | null {
@@ -302,7 +306,7 @@ export function homeCommand(printer: PrinterEntities): PrinterCommand | null {
 
 export function extrudeCommand(printer: PrinterEntities, type: "Extrude" | "Retract"): PrinterCommand | null {
   return printer.deviceId
-    ? service(`move.${type.toLowerCase()}`, `${type} 10 mm`, "extrude_retract",
+    ? service(`move.${type.toLowerCase()}`, type === "Extrude" ? "Push filament" : "Pull back", "extrude_retract",
         { device_id: printer.deviceId, type }, { allowed: canExtrude, response: true })
     : null;
 }
@@ -319,25 +323,66 @@ const spoolOf = (printer: PrinterEntities, id: string) => spools(printer).find((
 export const changesFilament = (printer: PrinterEntities) => printer.model !== "X1E";
 const FILAMENT_HINT = "Older printer firmware does not support this from Home Assistant.";
 
+/** The nozzle this spool feeds. Null when it reaches both, or the printer does not say. */
+export function nozzleFedBy(printer: PrinterEntities, spool: Spool): Nozzle | null {
+  return nozzleLayout(printer).nozzles.find(({ units, spools: external }) =>
+    external.some(({ id }) => id === spool.id) || units.some(({ trays }) => trays.some(({ id }) => id === spool.id))) ?? null;
+}
+
+/** The nozzle this spool's filament is in now. */
+export function nozzleHolding(printer: PrinterEntities, spool: Spool): Nozzle | null {
+  return nozzleLayout(printer).nozzles.find(({ loaded }) =>
+    loaded && ("unit" in loaded ? loaded.tray : loaded.spool).id === spool.id) ?? null;
+}
+
+const amsWith = (printer: PrinterEntities, spool: Spool) =>
+  printer.ams.find(({ trays }) => trays.some(({ id }) => id === spool.id));
+const isDrying = (unit: AmsUnit) => `${unit.label} gives and takes no filament while it dries.`;
+
+/** Why this spool cannot be loaded, apart from what the printer is doing. */
+export function loadProblem(printer: PrinterEntities, spool: Spool): string | null {
+  if (spool.empty && "slot" in spool) return "Put a spool in this tray to load it.";
+  if (spool.empty || spool.nozzleMin === null || spool.nozzleMax === null) return "Set the filament first, then load it.";
+  if (!helperCan(printer, "load_filament")) return null;
+  const nozzle = nozzleFedBy(printer, spool);
+  if (!nozzle) return "The printer does not say which nozzle this feeds. Load it at the printer.";
+  // What is in the nozzle now goes back into its own AMS.
+  const drying = [amsWith(printer, spool), nozzle.loaded && "unit" in nozzle.loaded ? nozzle.loaded.unit : undefined]
+    .find((unit) => unit?.drying);
+  return drying ? isDrying(drying) : null;
+}
+
 export function canLoad(printer: PrinterEntities, spool: Spool): boolean {
-  return canMove(printer) && changesFilament(printer) && !spool.empty && !spool.loaded &&
-    spool.nozzleMin !== null && spool.nozzleMax !== null;
+  return canMove(printer) && changesFilament(printer) && !spool.loaded && !loadProblem(printer, spool);
+}
+
+/** The side Bambu Control would empty; null leaves the unload to the integration, which names the AMS. */
+function unloadSide(printer: PrinterEntities, spool: Spool): Side | null {
+  if (!helperCan(printer, "unload_filament")) return null;
+  return (nozzleHolding(printer, spool) ?? nozzleFedBy(printer, spool))?.side ?? null;
 }
 
 /**
- * The integration unloads every external spool as the main (right) one, so on a dual-nozzle
- * printer an unload of the left external spool would reach the wrong nozzle.
+ * Why this loaded spool cannot be unloaded, apart from what the printer is doing. The integration
+ * unloads every external spool as the main (right) one, so on a dual-nozzle printer an unload of
+ * the left external spool would reach the wrong nozzle.
  */
-export function unloadReachesSpool(spool: Spool): boolean {
-  return !("nozzle" in spool && spool.nozzle === "left");
+export function unloadProblem(printer: PrinterEntities, spool: Spool): string | null {
+  if (unloadSide(printer, spool)) {
+    const unit = amsWith(printer, spool);
+    return unit?.drying ? isDrying(unit) : null;
+  }
+  return "nozzle" in spool && spool.nozzle === "left"
+    ? "Unload this spool on the printer's screen. Home Assistant would unload the right nozzle instead."
+    : null;
 }
 
 export function canUnload(printer: PrinterEntities, spool: Spool): boolean {
-  return canMove(printer) && changesFilament(printer) && spool.loaded && unloadReachesSpool(spool);
+  return canMove(printer) && changesFilament(printer) && spool.loaded && !unloadProblem(printer, spool);
 }
 
-export function loadCommand(spool: Spool, label: string): PrinterCommand {
-  return service("filament.load", `Load ${label}`, "load_filament", { entity_id: spool.id }, {
+export function loadCommand(printer: PrinterEntities, spool: Spool, label: string): PrinterCommand | null {
+  const follow: Pick<PrinterCommand, "allowed" | "confirmed" | "confirmedLate"> = {
     allowed: (now) => {
       const current = spoolOf(now, spool.id);
       return !!current && canLoad(now, current) && current.filamentId === spool.filamentId;
@@ -345,25 +390,79 @@ export function loadCommand(spool: Spool, label: string): PrinterCommand {
     // Loading takes minutes. The printer starting to work on it is the confirmation.
     confirmed: (now) => ready(now) && (filamentBusy(now) || !!spoolOf(now, spool.id)?.loaded),
     confirmedLate: (now) => ready(now) && !!spoolOf(now, spool.id)?.loaded,
-    timeoutMs: 45_000,
-    hint: FILAMENT_HINT,
-  });
+  };
+  const name = { id: "filament.load", label: `Load ${label}` };
+  return helperCan(printer, "load_filament")
+    ? helperCommand(printer, { ...name, feature: "load_filament", service: "load_filament", data: { tray: spool.id }, ...follow })
+    : service(name.id, name.label, "load_filament", { entity_id: spool.id }, { ...follow, timeoutMs: 45_000, hint: FILAMENT_HINT });
 }
 
-export function unloadCommand(spool: Spool, deviceId: string, label: string): PrinterCommand {
+export function unloadCommand(printer: PrinterEntities, spool: Spool, label: string): PrinterCommand | null {
+  const side = unloadSide(printer, spool);
   const empty = (now: PrinterEntities) => {
     const current = spoolOf(now, spool.id);
     return ready(now) && !!current?.reported && !current.loaded;
   };
-  return service("filament.unload", `Unload ${label}`, "unload_filament", { device_id: deviceId }, {
+  const follow: Pick<PrinterCommand, "allowed" | "confirmed" | "confirmedLate"> = {
     allowed: (now) => {
       const current = spoolOf(now, spool.id);
-      return !!current && canUnload(now, current);
+      return !!current && canUnload(now, current) && unloadSide(now, current) === side;
     },
     confirmed: (now) => (ready(now) && filamentBusy(now)) || empty(now),
     confirmedLate: empty,
-    timeoutMs: 45_000,
-    hint: FILAMENT_HINT,
+  };
+  const name = { id: "filament.unload", label: `Unload ${label}` };
+  if (side) {
+    return helperCommand(printer, { ...name, feature: "unload_filament", service: "unload_filament", data: { nozzle: side }, ...follow });
+  }
+  const deviceId = "deviceId" in spool ? spool.deviceId : amsWith(printer, spool)?.deviceId;
+  return deviceId
+    ? service(name.id, name.label, "unload_filament", { device_id: deviceId }, { ...follow, timeoutMs: 45_000, hint: FILAMENT_HINT })
+    : null;
+}
+
+/** The nozzle can also change while a print is paused. */
+export function canSelectNozzle(printer: PrinterEntities): boolean {
+  const status = printerStatus(printer);
+  return helperCan(printer, "select_nozzle") && (isIdleStatus(status) || status === "paused") && nothingMoves(printer);
+}
+
+export function selectNozzleCommand(printer: PrinterEntities, side: Side): PrinterCommand | null {
+  return helperCommand(printer, {
+    id: `move.nozzle_${side}`,
+    label: `Use the ${side} nozzle`,
+    feature: "select_nozzle",
+    service: "select_nozzle",
+    data: { nozzle: side },
+    allowed: canSelectNozzle,
+    confirmed: (now) => now.activeNozzle?.state === side,
+    timeoutMs: 80_000,
+  });
+}
+
+export const CALIBRATIONS = ["bed_leveling", "vibration", "motor_noise", "nozzle_offset", "high_temperature_bed"] as const;
+export type Calibration = (typeof CALIBRATIONS)[number];
+
+/** Filament in a nozzle would melt and leak during the high-temperature bed calibration. */
+export function filamentInNozzle(printer: PrinterEntities): boolean {
+  return nozzleLayout(printer).nozzles.some(({ loaded }) => !!loaded) ||
+    [printer.leftFilament, printer.rightFilament].some((sensor) => sensor?.state === "on");
+}
+
+/** Null until something is chosen and someone has said that the plate is empty: the printer does not look. */
+export function calibrateCommand(printer: PrinterEntities, chosen: Calibration[], plateIsEmpty: boolean): PrinterCommand | null {
+  if (!chosen.length || !plateIsEmpty) return null;
+  return helperCommand(printer, {
+    id: "calibrate.start",
+    label: "Calibration",
+    feature: `calibrate_${chosen[0]}`,
+    service: "calibrate",
+    data: { ...Object.fromEntries(chosen.map((name) => [name, true])), plate_is_empty: true },
+    allowed: (now) => canMove(now) && chosen.every((name) => supports(now, `calibrate_${name}`)) &&
+      (!chosen.includes("high_temperature_bed") || !filamentInNozzle(now)),
+    // The printer runs it as a job.
+    confirmed: (now) => isActiveStatus(printerStatus(now)),
+    timeoutMs: 80_000,
   });
 }
 
