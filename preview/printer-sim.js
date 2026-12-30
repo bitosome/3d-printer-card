@@ -30,7 +30,7 @@ export function controlEntities(prefix, entity) {
     ["switch", "prompt_sound", "prompt_sound", "off"],
     ["sensor", "active_nozzle", "active_nozzle", "left"],
     ["sensor", "filament_change_status", "filament_change_status", "idle"],
-    ["sensor", "left_extruder_tray", "left_extruder_tray", "AMS 1 Tray 1"],
+    ["sensor", "left_extruder_tray", "left_extruder_tray", "Bambu PLA Basic", { ams_index: 0, tray_index: 0 }],
     ["sensor", "right_extruder_tray", "right_extruder_tray", "none"],
     ["sensor", "external_storage_free", "external_storage_free", "10.8", { unit_of_measurement: "GiB" }],
     ["sensor", "external_storage_total", "external_storage_total", "59", { unit_of_measurement: "GiB" }],
@@ -93,6 +93,8 @@ export function simulate(hass, prefix, control, domain, service, data) {
   const job = (status) => {
     const running = status === "running";
     const paused = status === "pause";
+    // A job that is over has an end in the past.
+    if (["finish", "failed", "idle"].includes(status)) set(exact("sensor", "end_time"), new Date().toISOString());
     set(exact("sensor", "print_status"), status);
     set(control("button", "pause"), running ? "unknown" : "unavailable");
     set(control("button", "resume"), paused ? "unknown" : "unavailable");

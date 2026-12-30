@@ -1,6 +1,7 @@
 // Synthetic preview state and Recorder history for the Bambu printer card.
 // All values are fictional. No Home Assistant instance or printer is contacted.
 
+import { createHelper, helperEntities, helperId } from "./helper-sim.js";
 import { controlEntities, devices, legacyRegistry, simulate } from "./printer-sim.js";
 
 const now = Date.now();
@@ -11,7 +12,7 @@ const HISTORY_DAYS = 7;
 const rangeStart = now - HISTORY_DAYS * DAY;
 const rangeEnd = now;
 
-const sessions = [
+const SESSIONS = [
   {
     start: now - 3 * DAY,
     end: now - 3 * DAY + 2.5 * HOUR,
@@ -32,6 +33,8 @@ const sessions = [
     open: true,
   },
 ];
+
+let sessions = SESSIONS;
 
 function seeded(time, salt) {
   const value = Math.sin(time / 9_000_000 + salt) * 10_000;
@@ -85,7 +88,7 @@ function buildSeries() {
     status.push({ t: session.start + 10_000, state: "running" });
     task.push({ t: session.start - 60_000, state: session.task });
     if (!session.open) {
-      status.push({ t: session.end, state: "finish" });
+      status.push({ t: session.end, state: session.outcome ?? "finish" });
       status.push({ t: session.end + 60_000, state: "idle" });
     }
   }
@@ -114,7 +117,7 @@ function buildSeries() {
   };
 }
 
-const series = buildSeries();
+let series = buildSeries();
 
 function historySeries(entityId, start, end) {
   const all = series[entityId];
@@ -161,7 +164,15 @@ function tray(unit, slot, name, type, color, remain, active = false) {
   });
 }
 
-const activeSession = sessions[2];
+/** Everything one external spool shows; an empty one has no more than its name. */
+function externalSpool(suffix, name, type, color, remain, loaded = false) {
+  return entity(`sensor.${PREFIX}_externalspool${suffix}_external_spool`, name, {
+    ...tray(1, 1, name, type, color, remain ?? 0, loaded).attributes, slot: 0, tag_uid: "0000000000000000",
+    remain_enabled: remain !== null, friendly_name: "External spool",
+  });
+}
+
+const activeSession = SESSIONS[2];
 const states = {
   "switch.demo_printer_power": entity("switch.demo_printer_power", "on", { friendly_name: "Printer power" }),
   "switch.demo_air_purifier": entity("switch.demo_air_purifier", "off", { friendly_name: "External air purifier" }),
@@ -539,8 +550,9 @@ const states = {
 };
 
 const control = controlEntities(PREFIX, entity);
-const entities = { ...legacyRegistry(states, PREFIX), ...control.entities };
-Object.assign(states, control.states);
+const helperSet = helperEntities(PREFIX, entity);
+const entities = { ...legacyRegistry(states, PREFIX), ...control.entities, ...helperSet.entities };
+Object.assign(states, control.states, helperSet.states);
 
 export const controlId = control.id;
 export const previewPrefix = PREFIX;
@@ -548,6 +560,9 @@ export const previewPrefix = PREFIX;
 /** Simulated round trip of a command, so pending states are visible. */
 const SERVICE_DELAY_MS = 500;
 const ACCESSORIES = ["switch.demo_printer_power", "switch.demo_air_purifier"];
+const changed = () => {
+  if (typeof window !== "undefined") window.dispatchEvent(new Event("printer-preview-state-changed"));
+};
 
 export const hass = {
   states,
@@ -561,9 +576,18 @@ export const hass = {
       throw new Error("Only synthetic entities can be changed in this preview.");
     }
     await new Promise((resolve) => setTimeout(resolve, SERVICE_DELAY_MS));
+    if (domain === "bambu_control") {
+      const response = helper.call(service, data);
+      changed();
+      return { response };
+    }
     const result = simulate(hass, PREFIX, control.id, domain, service, data);
-    if (typeof window !== "undefined") window.dispatchEvent(new Event("printer-preview-state-changed"));
+    changed();
     return result;
+  },
+  async callWS(message) {
+    await new Promise((resolve) => setTimeout(resolve, SERVICE_DELAY_MS / 2));
+    return helper.read(message);
   },
   async callApi(method, path) {
     if (method !== "GET") throw new Error("Unsupported preview API method");
@@ -586,6 +610,11 @@ export const hass = {
   },
 };
 
+const job = (status) => simulate(hass, PREFIX, control.id, "scenario", status);
+/** The simulated Bambu Control, for tests that need a certain start or error. */
+export const helper = createHelper({ hass, prefix: PREFIX, control: control.id, job, changed });
+export const helperEntity = (key) => helperId(PREFIX, key);
+
 export const cardConfig = {
   type: "custom:bambu-printer-card",
   printer_entity: `sensor.${PREFIX}_print_status`,
@@ -604,11 +633,97 @@ export const cardConfig = {
   show_ams: true,
 };
 
-/** Preview and tests: "idle", "paused", "question", "jam", "warnings", "lan-off". Anything else keeps the running print. */
+export const SCENARIOS = [
+  "printing", "ready", "paused", "error", "failed", "offline", "starting", "start-failed", "no-helper", "one-nozzle",
+  "external-spools", "track-switch", "idle", "question", "jam", "warnings", "lan-off",
+];
+
+const yesterdayEvening = () => new Date(new Date(now - DAY).setHours(20, 15, 0, 0)).getTime();
+
+/** Leaves the states of one scenario in `hass.states`. "printing" is what is there from the start. */
 export function applyScenario(name) {
+  sessions = SESSIONS;
+  series = buildSeries();
   const set = (id, state) => {
     if (hass.states[id]) hass.states = { ...hass.states, [id]: { ...hass.states[id], state } };
   };
+  const attributes = (id, value) => {
+    hass.states = { ...hass.states, [id]: { ...hass.states[id], attributes: { ...hass.states[id].attributes, ...value } } };
+  };
+  const drop = (test) => {
+    hass.states = Object.fromEntries(Object.entries(hass.states).filter(([id]) => !test.test(id)));
+  };
+  /** Nothing printed since this print: heaters cold, and the recorder knows its end. */
+  const rest = (status, task, end, outcome) => {
+    job(status);
+    sessions = [SESSIONS[0], { ...SESSIONS[1], task, start: end - 2 * HOUR, end, outcome }];
+    series = buildSeries();
+    set(`sensor.${PREFIX}_task_name`, task);
+    set(`sensor.${PREFIX}_start_time`, iso(end - 2 * HOUR));
+    set(`sensor.${PREFIX}_end_time`, iso(end));
+    set(`sensor.${PREFIX}_remaining_time`, "0");
+    set(`sensor.${PREFIX}_print_weight`, "41.6");
+    set(`sensor.${PREFIX}_current_stage`, "idle");
+    for (const [key, value] of Object.entries({ nozzle: 28, left_nozzle: 28, right_nozzle: 27, bed: 27, chamber: 26 })) {
+      set(`sensor.${PREFIX}_${key}_temperature`, String(value));
+      set(`sensor.${PREFIX}_${key}_target_temperature`, "0");
+    }
+    set("sensor.demo_printer_power", "14");
+    set("sensor.demo_printer_current", "0.09");
+    set(`binary_sensor.${PREFIX}_ams_1_active`, "off");
+    set(control.id("sensor", "left_extruder_tray"), "none");
+    attributes(`sensor.${PREFIX}_ams_1_tray_1`, { active: false, in_extruder: false });
+  };
+  if (["ready", "starting", "start-failed", "one-nozzle", "external-spools"].includes(name)) rest("idle", "Phone stand", yesterdayEvening());
+  if (name === "failed") rest("failed", "Phone stand", now - 25 * 60_000, "failed");
+  if (name === "offline") {
+    rest("offline", "Phone stand", yesterdayEvening());
+    set(helperId(PREFIX, "control"), "offline");
+    hass.states = Object.fromEntries(Object.entries(hass.states).map(([id, value]) =>
+      [id, { ...value, ...(control.states[id] ? { state: "unavailable" } : {}), last_updated: iso(now - 3 * HOUR) }]));
+  }
+  if (name === "ready") {
+    attributes(`binary_sensor.${PREFIX}_hms_errors`, {
+      Count: 2,
+      "1-Code": "HMS_0501_0400_0003_0002", "1-Error": "Threaded rods need lubrication now.",
+      "1-Severity": "common", "1-Wiki": "https://wiki.bambulab.com/en/hms/home",
+      "2-Code": "HMS_0501_0500_0003_0003", "2-Error": "The air filter has reached its suggested service time.",
+      "2-Severity": "common", "2-Wiki": "https://wiki.bambulab.com/en/hms/home",
+    });
+    set(`binary_sensor.${PREFIX}_hms_errors`, "on");
+    const remaining = `sensor.${PREFIX}_ams_1_remaining_drying_time`;
+    hass.states = { ...hass.states, [remaining]: entity(remaining, "3.53", { unit_of_measurement: "h", device_class: "duration" }) };
+    set(`binary_sensor.${PREFIX}_ams_1_drying`, "on");
+  }
+  if (name === "error") {
+    job("pause");
+    helper.report("0500_8051", "The build plate is not the one this print was sliced for.",
+      [{ action: "ignore", at_printer: true }, { action: "retry", at_printer: false }]);
+  }
+  if (name === "starting") {
+    helper.start("uploading", { start_id: "start-demo", path: "cache/204512-Cable clip x12.gcode.3mf", title: "Cable clip x12", task_name: "Cable clip x12", progress: 62 });
+  }
+  if (name === "start-failed") {
+    helper.start("failed", {
+      start_id: "start-demo", path: "cache/204512-Cable clip x12.gcode.3mf", title: "Cable clip x12", task_name: "Cable clip x12",
+      code: "upload_failed", message: "The printer closed the connection while the file was being sent. Nothing was started.",
+    });
+  }
+  if (name === "no-helper") drop(/_bambu_control_/);
+  if (name === "one-nozzle") {
+    drop(/_(left|right)_(nozzle|extruder)|active_nozzle|connected_nozzle|_ams_2_|_chamber_(target_)?temperature/);
+  }
+  if (name === "external-spools") {
+    drop(/_ams_\d_|_active_tray$/);
+    const spools = [
+      externalSpool("", "Generic PETG", "PETG", "#1E88E5", null),
+      externalSpool("2", "Bambu ASA", "ASA", "#242424", 64),
+    ];
+    hass.states = { ...hass.states, ...Object.fromEntries(spools.map((spool) => [spool.entity_id, spool])) };
+  }
+  if (name === "track-switch") {
+    for (const unit of [1, 2]) attributes(control.id("sensor", `ams_${unit}_connected_nozzle`), { track_switch: true });
+  }
   if (name === "idle") simulate(hass, PREFIX, control.id, "scenario", "finish");
   if (name === "paused") simulate(hass, PREFIX, control.id, "scenario", "pause");
   if (name === "question") {

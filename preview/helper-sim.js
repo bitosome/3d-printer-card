@@ -1,0 +1,273 @@
+// Synthetic Bambu Control: sensors, actions and reads as its docs/contract.md describes them.
+// Print names are made up and the pictures are drawn here. No Home Assistant or printer is contacted.
+
+import { PRINTER_DEVICE } from "./printer-sim.js";
+
+const HOUR = 3_600_000;
+const DAY = 24 * HOUR;
+
+const FEATURES = [
+  "start_print", "nozzle_temperature", "bed_temperature", "chamber_temperature", "select_nozzle", "load_filament",
+  "unload_filament", "answer_error", "calibrate_bed_leveling", "calibrate_vibration", "calibrate_motor_noise",
+  "calibrate_nozzle_offset", "calibrate_high_temperature_bed",
+];
+
+/** Entity ids follow the printer's name; the card finds them through the registry only. */
+export const helperId = (prefix, key) => `sensor.workshop_${prefix}_bambu_control_${key}`;
+
+const IDLE_START = { start_id: null, path: null, title: null, task_name: null, progress: null, code: null, message: null, changed_at: null };
+
+export function helperEntities(prefix, entity) {
+  const states = {};
+  const entities = {};
+  const add = (key, state, attributes) => {
+    const id = helperId(prefix, key);
+    states[id] = entity(id, state, attributes);
+    entities[id] = { entity_id: id, device_id: PRINTER_DEVICE, platform: "bambu_control", translation_key: key };
+  };
+  add("control", "ready", {
+    api_version: 1, version: "0.1.0", bambu_lab_version: "3.0.2", supports: FEATURES,
+    limits: { nozzle: 350, bed: 120, chamber: 65 },
+    nozzles: { left: { diameter: 0.4, flow: "standard" }, right: { diameter: 0.4, flow: "high_flow" } },
+  });
+  add("print_start", "idle", IDLE_START);
+  add("printer_error", "none", { message: null, actions: [] });
+  return { states, entities };
+}
+
+// Saved prints ------------------------------------------------------------------
+
+/** A box seen from a corner; the slicer's pictures look alike: the model alone, no background. */
+function box(x, y, width, depth, height, color) {
+  const at = (a, b, c) => `${(60 + (x + a - y - b) * 0.866).toFixed(1)},${(78 + (x + a + y + b) * 0.5 - c).toFixed(1)}`;
+  const face = (points, shade) => `<polygon points="${points.join(" ")}" fill="${color}"/><polygon points="${points.join(" ")}" fill="${shade}"/>`;
+  return face([at(0, depth, 0), at(width, depth, 0), at(width, depth, height), at(0, depth, height)], "rgba(0,0,0,.28)") +
+    face([at(width, 0, 0), at(width, depth, 0), at(width, depth, height), at(width, 0, height)], "rgba(0,0,0,.45)") +
+    face([at(0, 0, height), at(width, 0, height), at(width, depth, height), at(0, depth, height)], "rgba(255,255,255,.12)");
+}
+
+const drawing = (...boxes) => `data:image/svg+xml,${encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">${boxes.join("")}</svg>`)}`;
+
+const saved = (path, title, hoursAgo, seconds, filaments, picture, more = {}) => ({
+  path: `cache/${path}.gcode.3mf`, title, plate_name: null, plate: 1,
+  saved_at: new Date(Date.now() - hoursAgo * HOUR).toISOString(), size: Number(path.split("-")[0]),
+  seconds, grams: filaments.reduce((sum, item) => sum + item.grams, 0),
+  filaments: filaments.map((item, index) => ({ filament: index + 1, nozzle: "left", ...item })),
+  plate_type: "textured_plate", plate_type_name: "Textured PEI plate", objects: 1, picture, problem: null, ...more,
+});
+
+const RED = "#C12E1F";
+const BLUE = "#1E88E5";
+const BLACK = "#242424";
+const WHITE = "#F4F4F4";
+
+const PRINTS = [
+  saved("512800-Desk organizer", "Desk organizer", 1.1, 8820, [{ type: "PLA", color: RED, grams: 84.2 }],
+    drawing(box(-32, -24, 64, 48, 10, RED), box(-32, -24, 20, 48, 34, RED), box(-8, -24, 40, 16, 24, RED)), { objects: 3 }),
+  saved("318220-Phone stand", "Phone stand", 21, 7200, [{ type: "PETG", color: BLUE, grams: 41.6 }],
+    drawing(box(-24, -26, 48, 52, 7, BLUE), box(-24, -26, 48, 9, 46, BLUE), box(-24, 18, 48, 6, 14, BLUE))),
+  saved("204512-Cable clip x12", "Cable clip x12", 46, 2460, [{ type: "PLA", color: WHITE, grams: 9.4, nozzle: "right" }],
+    drawing(...[-32, -15, 2, 19].flatMap((x) => [-22, -5, 12].map((y) => box(x, y, 10, 10, 7, "#D8DCE4")))), { objects: 12 }),
+  saved("143990-Bracket", "Bracket", 74, 9000, [{ type: "ASA", color: BLACK, grams: 63 }],
+    drawing(box(-34, -26, 68, 52, 7, BLACK), box(-34, -26, 68, 7, 40, BLACK), box(-6, -20, 8, 34, 22, BLACK))),
+  saved("986110-Plant pot with a saucer and drainage", "Plant pot with a saucer and drainage", 101, 27_300, [
+    { type: "PETG", color: "#E8A317", grams: 128.5, nozzle: "right" }, { type: "PLA", color: WHITE, grams: 6.1 },
+  ], drawing(box(-38, -38, 76, 76, 5, "#D8DCE4"), box(-26, -26, 52, 52, 44, "#E8A317")), { plate_name: "Large" }),
+  saved("77120-Test cube", "Test cube", 240, 1500, [{ type: "PA-CF", color: BLACK, grams: 11 }],
+    drawing(box(-20, -20, 40, 40, 40, BLACK)),
+    { problem: { code: "nozzle_flow", message: "It was sliced for a high-flow left nozzle. The left nozzle is a standard one." } }),
+  saved("40960-Drawer label", "Drawer label", 260, null, [{ type: "PLA", color: "#7A5C43", grams: 2 }], null, { grams: null }),
+];
+
+const TIMELAPSES = [
+  { id: "timelapse-2", title: "Phone stand", saved_at: PRINTS[1].saved_at, size: 9_400_000, picture: PRINTS[1].picture, url: "/preview/camera.svg" },
+  { id: "timelapse-1", title: "Bracket", saved_at: PRINTS[3].saved_at, size: 12_100_000, picture: PRINTS[3].picture, url: "/preview/camera.svg" },
+];
+
+// Reads and actions -------------------------------------------------------------
+
+/** What `hass.callWS` and `hass.callService` reject with. */
+const refused = (message) => ({ code: "service_validation_error", message: `Validation error: ${message}` });
+const failed = (message) => ({ code: "home_assistant_error", message });
+
+const NOT_READY = {
+  starting: "Home Assistant is still starting", offline: "The printer is offline",
+  signing_required: "Turn on Developer LAN mode on the printer",
+};
+
+/** `job(status)` moves the pretend printer; `changed()` tells the page; `pace` is one step of a start. */
+export function createHelper({ hass, prefix, control, job, changed, pace = 700 }) {
+  const id = (key) => helperId(prefix, key);
+  const state = (entityId) => hass.states[entityId]?.state;
+  const own = (domain, suffix) => `${domain}.${prefix}_${suffix}`;
+  const set = (entityId, value, attributes) => {
+    const old = hass.states[entityId];
+    if (!old) return;
+    hass.states = { ...hass.states, [entityId]: { ...old, state: String(value), attributes: { ...old.attributes, ...attributes }, last_updated: new Date().toISOString() } };
+  };
+  const busy = () => ["running", "pause", "prepare"].includes(state(own("sensor", "print_status")));
+  const starting = () => ["checking", "uploading", "starting"].includes(state(id("print_start")));
+  const start = (value, attributes = {}) => {
+    set(id("print_start"), value, { ...attributes, changed_at: new Date().toISOString() });
+    changed();
+  };
+  const report = (code, message, actions) => set(id("printer_error"), code, { message, actions });
+  let timer;
+
+  const requireReady = () => {
+    const value = state(id("control"));
+    if (value !== "ready") throw refused(NOT_READY[value] ?? "Bambu Control is not ready");
+  };
+  const requireIdle = () => {
+    requireReady();
+    if (busy()) throw refused("A print is running");
+    if (starting()) throw refused("Another print is being started");
+  };
+
+  function trays(nozzle, filament) {
+    return Object.values(hass.states).flatMap((entity) => {
+      const ams = new RegExp(`^sensor\\.${prefix}_ams_(\\d)_tray_(\\d)$`).exec(entity.entity_id);
+      const spool = new RegExp(`^sensor\\.${prefix}_externalspool(2?)_external_spool$`).exec(entity.entity_id);
+      if (!ams && !spool) return [];
+      const reached = ams ? hass.states[control("sensor", `ams_${ams[1]}_connected_nozzle`)] : undefined;
+      const side = ams ? (reached?.attributes.track_switch ? nozzle : reached?.state) : spool[1] ? "right" : "left";
+      if (side && nozzle && side !== nozzle) return [];
+      const { empty, type, name, color, remain, remain_enabled: weighed } = entity.attributes;
+      const drying = ams && state(own("binary_sensor", `ams_${ams[1]}_drying`)) === "on";
+      const reason = empty ? "empty" : drying ? "drying" : !type ? "unknown_material" : type !== filament.type ? "material" : null;
+      return [{
+        entity_id: entity.entity_id, ams: ams ? Number(ams[1]) : null, tray: ams ? Number(ams[2]) : null,
+        external: spool ? side : null, type: type ?? null, name: empty ? null : name, color: color ?? null,
+        remain: weighed ? remain : null, fits: reason === null, reason,
+      }];
+    });
+  }
+
+  function plan(path, plate) {
+    const print = PRINTS.find((item) => item.path === path && item.plate === plate);
+    if (!print) throw { code: "not_found", message: "This print is no longer saved in Home Assistant" };
+    const blocked = [];
+    const warnings = [];
+    const status = state(id("control"));
+    if (status !== "ready") blocked.push({ code: "not_ready", message: `${NOT_READY[status] ?? "Bambu Control is not ready"}.` });
+    if (busy()) blocked.push({ code: "printer_busy", message: "A print is running." });
+    if (starting()) blocked.push({ code: "start_in_progress", message: "Another print is being started." });
+    if (state(id("printer_error")) !== "none") blocked.push({ code: "printer_error", message: "The printer reports an error. Clear it first." });
+    if (print.problem) blocked.push(print.problem);
+    const filaments = print.filaments.map((filament) => {
+      const options = trays(filament.nozzle, filament);
+      const fitting = options.filter((tray) => tray.fits);
+      const same = fitting.find((tray) => tray.color?.toUpperCase() === filament.color.toUpperCase());
+      const chosen = same ?? fitting[0];
+      if (!chosen) blocked.push({ code: "no_tray", message: `No ${filament.type} is loaded for the ${filament.nozzle} nozzle.` });
+      else if (!same) warnings.push({ code: "color_differs", message: `The ${filament.type} has another color than the sliced one.` });
+      if (chosen && chosen.remain === null) warnings.push({ code: "amount_unknown", message: `The amount of ${filament.type} left is not known.` });
+      return { ...filament, suggested: chosen?.entity_id ?? null, trays: options };
+    });
+    if (state(own("binary_sensor", "enclosure_door")) === "on") warnings.push({ code: "door_open", message: "The door is open." });
+    return { print, filaments, blocked, warnings };
+  }
+
+  /** The start as the card sees it: checking, uploading with progress, starting, started. */
+  function begin(data) {
+    const print = PRINTS.find((item) => item.path === data.path && item.plate === data.plate);
+    const startId = `start-${Date.now()}`;
+    const task = print.title.replace(/[<>[\]:/\\|?*"]/g, "");
+    const steps = [
+      () => start("uploading", { progress: 0 }),
+      ...[34, 71, 100].map((progress) => () => start("uploading", { progress })),
+      () => start("starting", { progress: null }),
+      () => {
+        set(own("sensor", "task_name"), task);
+        set(own("sensor", "print_progress"), 0);
+        set(own("sensor", "end_time"), new Date(Date.now() + (print.seconds ?? 3600) * 1000).toISOString());
+        job("running");
+        start("started");
+      },
+    ];
+    start("checking", { ...IDLE_START, start_id: startId, path: print.path, title: print.title, task_name: task });
+    const next = () => {
+      steps.shift()?.();
+      if (steps.length) timer = setTimeout(next, pace);
+    };
+    timer = setTimeout(next, pace);
+    return { start_id: startId };
+  }
+
+  const actions = {
+    start_print(data) {
+      if (data.plate_is_empty !== true) throw refused("Check that the build plate is empty");
+      const { blocked, filaments } = plan(data.path, data.plate);
+      if (blocked.length) throw refused(blocked[0].message.replace(/\.$/, ""));
+      for (const filament of filaments) {
+        const tray = filament.trays.find((item) => item.entity_id === data.trays?.[String(filament.filament)]);
+        if (!tray?.fits) throw refused(`Choose a tray with ${filament.type}`);
+      }
+      return begin(data);
+    },
+    cancel_start(data) {
+      const current = hass.states[id("print_start")];
+      if (current.attributes.start_id !== data.start_id || !["checking", "uploading"].includes(current.state)) {
+        throw refused("It is too late to cancel. Stop the print instead");
+      }
+      clearTimeout(timer);
+      start("cancelled", { progress: null });
+    },
+    set_temperatures(data) {
+      requireReady();
+      for (const [field, suffix] of Object.entries({ left_nozzle: "left_nozzle", right_nozzle: "right_nozzle", bed: "bed", chamber: "chamber" })) {
+        if (data[field] === undefined) continue;
+        set(own("sensor", `${suffix}_target_temperature`), data[field]);
+        if (suffix === `${state(control("sensor", "active_nozzle"))}_nozzle`) set(own("sensor", "nozzle_target_temperature"), data[field]);
+      }
+    },
+    select_nozzle(data) {
+      requireReady();
+      if (state(own("sensor", "print_status")) === "running") throw refused("A print is running");
+      set(control("sensor", "active_nozzle"), data.nozzle);
+    },
+    load_filament(data) {
+      requireIdle();
+      if (hass.states[data.tray]?.attributes.empty) throw refused("This tray is empty");
+      set(control("sensor", "filament_change_status"), "heating_nozzle");
+    },
+    unload_filament(data) {
+      requireIdle();
+      if (state(control("sensor", `${data.nozzle}_extruder_tray`)) === "none") throw refused(`There is no filament in the ${data.nozzle} nozzle`);
+      set(control("sensor", "filament_change_status"), "heating_nozzle");
+    },
+    calibrate(data) {
+      requireIdle();
+      if (data.plate_is_empty !== true) throw refused("Check that the build plate is empty");
+      job("running");
+    },
+    answer_error(data) {
+      requireReady();
+      const current = hass.states[id("printer_error")];
+      if (current.state !== data.code) throw refused("The printer no longer reports this error");
+      const answer = current.attributes.actions.find((item) => item.action === data.action);
+      if (!answer) throw refused("The printer does not offer this answer");
+      if (answer.at_printer && data.at_printer !== true) throw refused("Look at the printer first");
+      // The plate problem stays until someone has changed the plate, so trying again fails here.
+      if (data.action === "retry") throw failed("The printer still sees the wrong plate");
+      report("none", null, []);
+      set(own("binary_sensor", "print_error"), "off", { code: null, error: null });
+      if (["ignore", "resume"].includes(data.action)) job("running");
+    },
+  };
+
+  return {
+    async read(message) {
+      if (message.device_id !== PRINTER_DEVICE) throw { code: "not_found", message: "This is not a printer" };
+      if (message.type === "bambu_control/prints") return { prints: PRINTS, timelapses: TIMELAPSES, skipped: 0 };
+      if (message.type === "bambu_control/plan") return plan(message.path, message.plate);
+      throw { code: "unknown_command", message: "Unknown command." };
+    },
+    call(service, data) {
+      if (!actions[service]) throw refused(`Action bambu_control.${service} not found`);
+      return actions[service](data);
+    },
+    set, start, report,
+  };
+}

@@ -306,13 +306,13 @@
       makeLink("Details", dialogQuery("details"), params.get("dialog") === "details");
       makeLink("Camera", dialogQuery("camera"), params.get("dialog") === "camera");
       makeLink("Control", dialogQuery("control"), params.get("dialog") === "control");
-      for (const scenario of ["printing", "paused", "idle", "question", "jam", "warnings", "lan-off"]) {
+      const { hass, cardConfig, applyScenario, SCENARIOS } = await import("./states.js");
+      for (const scenario of SCENARIOS) {
         const value = new URLSearchParams(params);
         value.set("scenario", scenario);
         makeLink(scenario, value.toString(), (params.get("scenario") || "printing") === scenario);
       }
 
-      const { hass, cardConfig, applyScenario } = await import("./states.js");
       applyScenario(params.get("scenario"));
       await import("../dist/bambu-printer-card.js");
       const card = document.createElement("bambu-printer-card");
