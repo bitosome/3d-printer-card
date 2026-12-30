@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import { hass, cardConfig, helper, previewPrefix, applyScenario } from "../preview/states.js";
 import { PRINTER_DEVICE } from "../preview/printer-sim.js";
 import { fetchPrints } from "../test-build/bambu-control.js";
-import { resolvePrinter } from "../test-build/model.js";
+import { isCalibration, resolvePrinter } from "../test-build/model.js";
 import {
   ALL, OTHER, TIMELAPSES, became, findPrints, findTimelapses, fittingTrays, formatGrams, hasBegun, planKey, planWarnings,
-  isCalibration, plateLabel, printFilters, printNamed, runsWrong, shortProblem, startOutcome, startPrintCommand, startStep,
+  plateLabel, printFilters, printNamed, runsWrong, shortProblem, startOutcome, startPrintCommand, startStep,
 } from "../test-build/prints.js";
 
 const original = hass.states;

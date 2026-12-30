@@ -97,6 +97,17 @@ check("a print error shows the printer's own text", () => {
   assert.deepEqual(both.map((item) => item.message), [JAM, "HMS · Spaghetti."]);
 });
 
+check("a calibration is not called a print when it pauses or fails", () => {
+  const task = problem("auto_cali_for_user_param");
+  const jam = problem("on", { code: "07FE_8003", error: JAM });
+  const titles = (status, rest) => printerNotices(reporting(status, { task, ...rest })).map((item) => item.title);
+  for (const stage of ["paused_user", "paused_user_gcode", "paused_nozzle_clog", "printing"]) {
+    assert.deepEqual(titles("pause", { stage: problem(stage) }), ["Calibration paused"], stage);
+  }
+  assert.deepEqual(titles("pause", { printError: jam }), ["Calibration paused"]);
+  assert.deepEqual(titles("failed", { printError: jam }), ["Calibration failed"]);
+});
+
 check("a cancelled print is not an error", () => {
   for (const code of ["0300_400C", "0500_400E"]) {
     const cancelled = problem("on", { code, error: "The task was canceled." });

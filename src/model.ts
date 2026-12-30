@@ -225,6 +225,9 @@ export function isPrintingStatus(status: PrinterStatus): boolean {
   return status === "printing" || status === "preparing";
 }
 
+/** The printer runs a calibration as a job of this name. */
+export const isCalibration = (task: string | null | undefined): boolean => !!task && /auto_cali_for_user/i.test(task);
+
 /** When the printer last reported anything. */
 export function latestUpdate(printer: PrinterEntities): number | null {
   const times = [printer.printer, printer.progress, printer.nozzle, printer.bed, printer.chamber, printer.power]
@@ -869,9 +872,8 @@ export function maintenanceMessages(printer: PrinterEntities): HmsError[] {
 }
 
 /** Why the print is paused, when no error says so. A real H2D keeps the stage at "printing" during a jam. */
-function pauseNotice(printer: PrinterEntities, serious: boolean): PrinterNotice | null {
+function pauseNotice(printer: PrinterEntities, title: string, serious: boolean): PrinterNotice | null {
   const stage = printer.stage?.state ?? "";
-  const title = "Print paused";
   if (stage === "paused_user") {
     return { title, message: "Paused on the printer, in an app or from Home Assistant.", tone: "neutral" };
   }
@@ -889,6 +891,7 @@ function pauseNotice(printer: PrinterEntities, serious: boolean): PrinterNotice 
 export function printerNotices(printer: PrinterEntities, asked = false): PrinterNotice[] {
   const notices: PrinterNotice[] = [];
   const status = printerStatus(printer);
+  const job = isCalibration(printer.task?.state) ? "Calibration" : "Print";
   const reported = currentError(printer);
   const error = reported && !reported.cancelled && !(asked && reported.question) ? reported : null;
   const same = error?.message.toLowerCase();
@@ -896,7 +899,7 @@ export function printerNotices(printer: PrinterEntities, asked = false): Printer
     severityTone(item.severity) !== "neutral" && item.message.toLowerCase() !== same);
   if (error) {
     notices.push({
-      title: status === "paused" ? "Print paused" : status === "failed" && !onFire(printer) ? "Print failed" : "Printer error",
+      title: status === "paused" ? `${job} paused` : status === "failed" && !onFire(printer) ? `${job} failed` : "Printer error",
       message: onFire(printer) ? `${error.message || "The printer reports a fire."} ${FIRE_ADVICE}` : error.message ||
         `The printer reports ${error.answers ? `error ${error.code}` : "a print error"}. Check the printer display or Bambu Handy.`,
       tone: "error",
@@ -904,7 +907,7 @@ export function printerNotices(printer: PrinterEntities, asked = false): Printer
       ...(error.answers?.length ? { error: { code: error.code, message: error.message, answers: error.answers } } : {}),
     });
   } else if (status === "paused" && !asked) {
-    const pause = pauseNotice(printer, hms.length > 0);
+    const pause = pauseNotice(printer, `${job} paused`, hms.length > 0);
     if (pause) notices.push(pause);
   }
   if (hms.length) {

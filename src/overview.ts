@@ -37,6 +37,7 @@ import {
   formatRelative,
   humanize,
   isActiveStatus,
+  isCalibration,
   isIdleStatus,
   isPrintingStatus,
   latestUpdate,
@@ -57,7 +58,7 @@ import {
 import { nozzleLayout, onTrackSwitch, type Nozzle } from "./nozzles";
 import { noPrinter, showsControls, startsPrints, type DialogPage, type PanelView, type PrintContext } from "./panels";
 import type { PrintRecords } from "./print-records";
-import { isCalibrating, isCalibration, runsWrong, startOutcome, startStep } from "./prints";
+import { isCalibrating, runsWrong, startOutcome, startStep } from "./prints";
 import type { PrintsPanel } from "./prints-panel";
 import { startProgress } from "./start-panel";
 import type { AmsTray, AmsUnit, ExternalSpool, HassEntity, PrinterEntities, PrinterStatus, Quote } from "./types";

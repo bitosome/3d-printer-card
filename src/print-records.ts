@@ -10,6 +10,7 @@ import {
   formatCurrency,
   historyPath,
   isActiveStatus,
+  isCalibration,
   liveQuote,
   parseHistory,
   parseTime,
@@ -27,7 +28,6 @@ import {
 } from "./model";
 import type { PanelContext } from "./panels";
 import { powerChartBuckets, type PowerChartVariant } from "./power-chart";
-import { isCalibration } from "./prints";
 import { reactive } from "./reactive";
 import type {
   HistoryData,

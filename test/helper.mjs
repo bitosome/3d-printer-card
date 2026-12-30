@@ -470,6 +470,17 @@ pass("the size in front of a file's name is never shown");
     set(`sensor.${previewPrefix}_print_status`, "prepare");
   });
   assert.equal(chip(), "Calibrating");
+  // Details speaks of it the same way. The printer never tells when it ends.
+  for (const [status, state, elapsed] of [["running", "Calibrating", "50 min"], ["pause", "Paused", "50 min"], ["finish", "Finished", "Unavailable"]]) {
+    await mount("printing", {}, () => {
+      set(task, "auto_cali_for_user_param");
+      set(`sensor.${previewPrefix}_print_status`, status);
+      set(`sensor.${previewPrefix}_start_time`, new Date(Date.now() - 50 * 60_000).toISOString());
+      set(`sensor.${previewPrefix}_end_time`, "unavailable");
+    });
+    await click("Details", "nav");
+    assert.match(words($("dialog")), new RegExp(`State ?${state} ?Task ?Calibration.*Ends ?Unavailable ?Elapsed ?${elapsed}`));
+  }
 }
 pass("a calibration is called so and is never the last print");
 

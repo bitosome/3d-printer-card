@@ -33,6 +33,7 @@ import {
 } from "./model";
 import { noPrinter, type PanelContext, type PanelView } from "./panels";
 import type { PrintRecords } from "./print-records";
+import { isCalibrating } from "./prints";
 import type { HassEntity, PrinterEntities } from "./types";
 
 export interface DetailsContext extends PanelContext {
@@ -139,10 +140,12 @@ export class DetailsPanel {
     const progress = entityNumber(printer.progress);
     const end = parseTime(printer.end?.state);
     const now = Date.now();
-    const active = isActiveStatus(printerStatus(printer));
-    const elapsed = start
-      ? formatDuration((active ? now : end ?? now) - start)
-      : "—";
+    const status = printerStatus(printer);
+    const state = isCalibrating(printer) && status !== "paused" ? "Calibrating" : statusLabel(status);
+    const active = isActiveStatus(status);
+    // After a calibration the printer does not tell when it ended.
+    const until = active ? now : end;
+    const elapsed = start && until ? formatDuration(until - start) : "—";
     const planned = start && end ? formatDuration(end - start) : null;
     const errors = hmsErrors(printer.hms);
     const error = currentError(printer);
@@ -190,7 +193,7 @@ export class DetailsPanel {
     return html`<div class="modal-content">
       ${error || errors.length ? problems : nothing}
       ${this.group("Print job", [
-        this.dataRow("State", statusLabel(printerStatus(printer)), printer.printer.entity_id),
+        this.dataRow("State", state, printer.printer.entity_id),
         this.dataRow("Task", task, printer.task?.entity_id),
         this.dataRow("Stage", humanize(printer.stage?.state), printer.stage?.entity_id),
         this.dataRow(

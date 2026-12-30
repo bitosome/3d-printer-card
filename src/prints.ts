@@ -10,7 +10,7 @@ import {
   type Timelapse,
 } from "./bambu-control.js";
 import type { PrinterCommand } from "./commands";
-import { formatNumber, formatPercent, isActiveStatus, printerStatus, type FormatContext, type Tone } from "./model.js";
+import { formatNumber, formatPercent, isActiveStatus, isCalibration, printerStatus, type FormatContext, type Tone } from "./model.js";
 import type { AmsTray, ExternalSpool, PrinterEntities } from "./types";
 
 // The list ----------------------------------------------------------------------
@@ -103,9 +103,6 @@ function namesOf(prints: readonly SavedPrint[]): Map<string, SavedPrint> {
 /** The saved print with the name that the printer shows: the very file, else the newest of that name, else of that title. */
 export const printNamed = (prints: readonly SavedPrint[], task: string): SavedPrint | null =>
   namesOf(prints).get(nameKey(task)) ?? null;
-
-/** The printer runs a calibration as a job of this name. */
-export const isCalibration = (task: string | null | undefined): boolean => !!task && /auto_cali_for_user/i.test(task);
 
 /** The printer then says that it prints, and which tray is in use, but nothing is printed. */
 export const isCalibrating = (printer: PrinterEntities): boolean =>
