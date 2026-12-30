@@ -11,6 +11,7 @@
 - While the printer reports a fire, nothing can be resumed, moved or heated from the card. Stop and turning heat off still work.
 - A running calibration is called so, instead of a print. An idle printer that changes filament says so. A print that did not finish is "Stopped" instead of "Failed": the printer reports a Stop and a failure alike, and a real failure has its own notice.
 - Maintenance messages, such as lubrication, are one quiet row instead of a warning.
+- In Details every value stands at the end of its row, also where an arrow follows.
 - Without Bambu Control the card offers no saved prints and works with the Bambu Lab integration as before. With `show_controls: false` saved prints can be looked at, not started.
 - Needs `@bitosome/ha-card-ui` 1.15.0.
 
