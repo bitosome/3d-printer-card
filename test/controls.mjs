@@ -33,10 +33,12 @@ async function callService(domain, service, data, target, notifyOnError, returnR
   return result;
 }
 const settle = async () => { for (let i = 0; i < 4; i++) { await card.updateComplete; await new Promise((resolve) => setTimeout(resolve, 2)); } };
+/** Without Bambu Control, as before it existed; helper.mjs covers the card with it. */
 const mount = async (scenario = "printing", config = {}) => {
   card?.remove();
   hass.states = original;
   applyScenario(scenario);
+  applyScenario("no-helper");
   calls.length = 0;
   mode = "report";
   card = document.createElement("bambu-printer-card");
@@ -123,9 +125,9 @@ pass("a refused command is shown once and never retried");
 await mount("jam");
 {
   const notices = $$(".notices .family-notice");
-  assert.deepEqual(notices.map((node) => node.dataset.tone), ["error", "neutral"]);
+  assert.deepEqual(notices.map((node) => node.dataset.tone), ["error"]);
   assert.match(words(notices[0]), /^Print paused ?Please pull out the filament on the spool holder of the left extruder\./);
-  assert.match(words(notices[1]), /Threaded rods need lubrication now/);
+  assert.match(words($(".maintenance")), /^1 maintenance reminder ?Threaded rods need lubrication now/);
   assert.ok(named("Resume"), "the job controls stay available");
   await click("Details", ".notices");
   assert.match(words($("dialog")), /^.{0,60}Print error ?Error ?Please pull out.*07FE_8003.*HMS messages.*Print job/, "problems come first");
@@ -135,7 +137,9 @@ await mount("warnings");
   const [first, ...others] = $$(".notices .family-notice");
   assert.equal(others.length, 0);
   assert.equal(first.dataset.tone, "warning");
-  assert.match(words(first), /Nozzle camera lens is dirty.*\(\+1 more HMS message\)/);
+  assert.match(words(first), /Nozzle camera lens is dirty/);
+  assert.doesNotMatch(words(first), /more HMS/, "the reminder is counted on its own row");
+  assert.match(words($(".maintenance")), /^1 maintenance reminder/);
   await click("Details", ".notices");
   assert.doesNotMatch(words($("dialog")), /Print error/);
   const links = $$("dialog a.data-row");

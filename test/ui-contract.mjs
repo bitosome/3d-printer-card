@@ -26,6 +26,9 @@ card.hass = {
 };
 document.body.append(card);
 await tick();
+// The chart is on the details page.
+card.flow.open("details");
+await tick();
 const HOUR = 3_600_000;
 const start = Date.UTC(2026, 10, 3, 10);
 const bucket = (points) => Array.from({ length: 12 }, (_, index) => ({

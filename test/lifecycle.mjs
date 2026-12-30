@@ -68,6 +68,14 @@ function fixture() {
   document.body.append(card);
   return { card, calls, serviceCalls, hass };
 }
+/** The history page is one step behind the details. */
+async function openHistory(card) {
+  await eventually(() => !!card.shadowRoot?.querySelector('[data-nav="details"]'), "details launcher");
+  card.shadowRoot.querySelector('[data-nav="details"]').click();
+  const row = () => [...card.shadowRoot.querySelectorAll("dialog .family-navigation-row")].find((node) => text(node).startsWith("Print history"));
+  await eventually(() => !!row(), "history launcher");
+  row().click();
+}
 let failures = 0;
 async function test(name, callback) {
   const f = fixture();
@@ -99,13 +107,12 @@ await test("pending overview resumes after same-instance reconnect", async ({ ca
 
 await test("pending history is retryable after reconnect", async ({ card, calls }) => {
   calls[0].resolve(history("Overview fixture"));
-  await eventually(() => !!card.shadowRoot?.querySelector('[data-nav="history"]'), "history launcher");
-  card.shadowRoot.querySelector('[data-nav="history"]').click();
+  await openHistory(card);
   await eventually(() => calls.length === 2, "history request");
   card.remove();
   document.body.append(card);
   await pause();
-  card.shadowRoot.querySelector('[data-nav="history"]').click();
+  await openHistory(card);
   // A reconnect may refresh overview as well; the history request has a 7-day range.
   await eventually(() => calls.slice(2).some((call) => call.path === calls[1].path || Date.parse(decodeURIComponent(call.path.split("/")[2].split("?")[0])) < now - 6 * 86_400_000), "history can load again after interrupted request");
   calls[1].reject(new Error("Obsolete history failure"));
@@ -130,21 +137,22 @@ await test("configuration change ignores old overview failure", async ({ card, c
   calls[0].reject(new Error("Obsolete overview failure"));
   await pause();
   assert.ok(!text(card.shadowRoot).includes("Obsolete overview failure"));
-  assert.ok(card.shadowRoot?.querySelector('[aria-label="Loading power history"]'), "old finally must not clear the replacement loading state");
+  card.shadowRoot.querySelector('[data-nav="details"]').click();
+  await card.updateComplete;
+  assert.ok(card.shadowRoot?.querySelector('dialog [aria-label="Loading power history"]'), "old finally must not clear the replacement loading state");
   calls[1].resolve(history("Latest print"));
   await eventually(() => text(card.shadowRoot?.querySelector(".hero-task")) === "Latest print", "replacement resolves normally");
 });
 
 await test("replaced configuration keeps a new history flow safe from old failure", async ({ card, calls }) => {
   calls[0].resolve(history("Original overview"));
-  await eventually(() => !!card.shadowRoot?.querySelector('[data-nav="history"]'), "history launcher");
-  card.shadowRoot.querySelector('[data-nav="history"]').click();
+  await openHistory(card);
   await eventually(() => calls.length === 2, "original history request");
   card.setConfig({ ...config, name: "Replacement history configuration" });
   await eventually(() => calls.length === 3, "replacement overview request");
   calls[2].resolve(history("Replacement overview"));
   await pause();
-  card.shadowRoot.querySelector('[data-nav="history"]').click();
+  await openHistory(card);
   await eventually(() => calls.length === 4, "replacement history request");
   calls[1].reject(new Error("Obsolete history error"));
   await pause();

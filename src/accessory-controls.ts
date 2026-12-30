@@ -14,10 +14,11 @@ import {
   tileGlow,
   tileStyles,
 } from "@bitosome/ha-card-ui";
+import { errorText } from "./error-text.js";
 import type { HomeAssistant, PrinterStatus } from "./types";
 
 type Accessory = "printer" | "purifier" | "light";
-const ACCESSORIES = ["printer", "purifier", "light"] as const;
+const ACCESSORIES = ["printer", "light", "purifier"] as const;
 type SwitchState = "on" | "off" | "unavailable";
 interface Request {
   entityId: string;
@@ -32,9 +33,9 @@ export class PrinterAccessoryControls extends LitElement {
   static styles = [familyStyles, componentStyles, dialogStyles, glowStyles, tileStyles, css`
     :host { display: block; color: var(--primary-text-color); }
     :host([hidden]), :host(:not([configured])) { display: none; }
-    .controls { display: flex; flex-wrap: wrap; gap: var(--family-grid-gap); }
+    .controls { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--family-grid-gap); }
     /* No z-index here: a stacking context would lift this tile's glow over the next one. */
-    .family-tile-wrap { flex: 1 1 140px; min-width: 0; }
+    .family-tile-wrap { min-width: 0; }
     .errors { display: grid; gap: 8px; }
     .errors:not(:empty) { margin-top: 8px; }
     .family-notice { margin: 0; }
@@ -46,6 +47,8 @@ export class PrinterAccessoryControls extends LitElement {
   @property({ attribute: false }) printerPowerEntity?: string;
   @property({ attribute: false }) airPurifierEntity?: string;
   @property({ attribute: false }) lightEntity?: string;
+  /** Watts now, shown on the power tile while it is on. */
+  @property({ attribute: false }) powerReading?: string;
   @property({ attribute: false }) printerStatus?: PrinterStatus;
   @property({ type: Boolean, reflect: true }) configured = false;
   @state() private pending: Partial<Record<Accessory, Request>> = {};
@@ -92,6 +95,11 @@ export class PrinterAccessoryControls extends LitElement {
 
   private label(kind: Accessory): string {
     return kind === "printer" ? "Printer power" : kind === "light" ? "Chamber light" : "Air purifier";
+  }
+
+  /** Three tiles share a phone's width; the full name stays in the spoken one. */
+  private shortLabel(kind: Accessory): string {
+    return kind === "printer" ? "Power" : kind === "light" ? "Light" : "Purifier";
   }
 
   private clearRequest(kind: Accessory): void {
@@ -160,10 +168,7 @@ export class PrinterAccessoryControls extends LitElement {
     } catch (error) {
       if (!this.isConnected || this.pending[kind] !== request) return;
       this.clearRequest(kind);
-      const message = error instanceof Error ? error.message :
-        typeof error === "object" && error && "message" in error ? String(error.message) :
-        "The request could not be completed.";
-      this.errors = { ...this.errors, [kind]: `${this.label(kind)}: ${message}` };
+      this.errors = { ...this.errors, [kind]: `${this.label(kind)}: ${errorText(error)}` };
     }
   }
 
@@ -174,10 +179,11 @@ export class PrinterAccessoryControls extends LitElement {
     const pending = this.pending[kind];
     const unavailable = value === "unavailable";
     const label = this.label(kind);
-    const state = unavailable ? "Unavailable" : value === "on" ? "On" : "Off";
-    const action = unavailable ? `${label}: unavailable` :
-      `${label}: ${state.toLowerCase()}. Turn ${value === "on" ? "off" : "on"}${kind === "printer" && value === "on" ? "; confirmation required" : ""}`;
     const on = value === "on";
+    const state = unavailable ? "Unavailable" : on ? "On" : "Off";
+    const reading = kind === "printer" && on && this.powerReading ? `, ${this.powerReading}` : "";
+    const action = unavailable ? `${label}: unavailable` :
+      `${label}: ${state.toLowerCase()}${reading}. Turn ${on ? "off" : "on"}${kind === "printer" && on ? "; confirmation required" : ""}`;
     const glow = buildGlow(
       {
         weak: "color-mix(in srgb, var(--switch-on-color, #ffc107) 16%, transparent)",
@@ -192,7 +198,7 @@ export class PrinterAccessoryControls extends LitElement {
       type="button"
       data-accessory=${kind}
       role=${unavailable ? "button" : "switch"}
-      aria-checked=${unavailable ? nothing : String(value === "on")}
+      aria-checked=${unavailable ? nothing : String(on)}
       aria-label=${action}
       aria-busy=${String(!!pending)}
       title=${action}
@@ -200,10 +206,10 @@ export class PrinterAccessoryControls extends LitElement {
       @click=${(event: Event) => this.toggle(kind, event.currentTarget as HTMLElement)}
     >
       ${deviceTile({
-        name: label,
-        icon: kind === "printer" ? "mdi:power" : kind === "light" ? "mdi:lightbulb-outline" : "mdi:air-purifier",
+        name: this.shortLabel(kind),
+        icon: kind === "printer" ? "mdi:power" : kind === "light" ? "mdi:lightbulb-outline" : "mdi:air-filter",
         on,
-        state: pending ? "Updating…" : undefined,
+        state: pending ? "Updating…" : kind === "printer" && on ? this.powerReading : undefined,
         pending: !!pending,
         unavailable,
       })}

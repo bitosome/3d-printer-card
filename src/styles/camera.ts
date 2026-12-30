@@ -5,16 +5,19 @@ export const cameraSheet = css`
   .camera-tile {
     position: relative;
     z-index: 1;
-    padding: 8px;
-    border-radius: var(--tile-border-radius, 16px);
+    display: grid;
+    align-items: center;
     min-width: 0;
+    border-radius: var(--tile-border-radius, 16px);
+    overflow: hidden;
+    /* Beside a taller print tile, the room above and below the picture. */
+    background: black;
   }
   .camera-frame {
     position: relative;
     aspect-ratio: 16 / 9;
     width: 100%;
     overflow: hidden;
-    border-radius: 12px;
     background: black;
     color: white;
   }
@@ -23,7 +26,6 @@ export const cameraSheet = css`
     height: 100vh;
     height: 100dvh;
     aspect-ratio: auto;
-    border-radius: 0;
   }
   .camera-viewport,
   .camera-media {

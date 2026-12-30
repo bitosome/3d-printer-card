@@ -9,16 +9,9 @@ import { customElement, property, state } from "lit/decorators.js";
 import {
   FamilyChartController,
   FamilyFlowController,
-  UI_ICONS,
-  UNAVAILABLE_TEXT,
-  buildGlow,
   designTokens,
-  levelMeter,
-  notice,
   renderFamilyDialog,
   showEntityMoreInfo,
-  stateChip,
-  tileGlow,
 } from "@bitosome/ha-card-ui";
 import "./accessory-controls";
 import { CameraView } from "./camera-view";
@@ -26,80 +19,18 @@ import { PrinterControlPanels } from "./control-panels";
 import { DetailsPanel } from "./details-panel";
 import { FilamentPanel } from "./filament-panel";
 import { HistoryPanel } from "./history-panel";
-import { noPrinter, showsControls, type DialogPage, type PanelContext, type PanelView } from "./panels";
+import { OverviewPanel } from "./overview";
+import { showsControls, type CommandContext, type DialogPage, type PanelContext, type PanelView, type PrintContext } from "./panels";
 import { powerChartId } from "./power-chart";
+import { PrintLibrary } from "./print-library";
 import { PrintRecords } from "./print-records";
+import { PrintsPanel } from "./prints-panel";
+import { StartPanel } from "./start-panel";
 import { cardStyles } from "./styles";
-import {
-  asNumber,
-  available,
-  currentAmps,
-  entityNumber,
-  formatCurrent,
-  formatDateTime,
-  formatDuration,
-  formatEnergy,
-  formatEta,
-  formatNumber,
-  formatPercent,
-  formatPrice,
-  formatReadyAt,
-  formatRelative,
-  formatTemperature,
-  formatTime,
-  formatVoltage,
-  isActiveStatus,
-  isPrintingStatus,
-  localeContext,
-  parseTime,
-  percent,
-  powerWatts,
-  pricePerKwh,
-  printEndTime,
-  printerNotices,
-  printerStatus,
-  remainingMs,
-  resolveCurrency,
-  resolvePrinter,
-  statusGlow,
-  statusLabel,
-  statusTone,
-  swatchStyle,
-  unitOf,
-  validateConfig,
-  type Tone,
-} from "./model";
-import type {
-  AmsUnit,
-  CardConfig,
-  ExternalSpool,
-  HomeAssistant,
-  PrinterEntities,
-  PrinterStatus,
-  Quote,
-} from "./types";
+import { formatPower, localeContext, powerWatts, printerStatus, resolveCurrency, resolvePrinter, validateConfig } from "./model";
+import type { CardConfig, HomeAssistant, PrinterEntities } from "./types";
 
 const CARD_TAG = "bambu-printer-card";
-
-function heroAccent(status: PrinterStatus): string {
-  switch (status) {
-    case "paused":
-      return "var(--family-warning)";
-    case "finished":
-      return "var(--family-success)";
-    case "failed":
-      return "var(--family-error)";
-    default:
-      return "var(--family-active)";
-  }
-}
-
-function coverageNote(quote: Quote | null): string {
-  if (!quote) return "";
-  if (quote.gaps) return " · partial";
-  if (quote.unpricedEnergy > 0) return " · unpriced period";
-  return "";
-}
 
 @customElement(CARD_TAG)
 export class BambuPrinterCard extends LitElement {
@@ -108,7 +39,6 @@ export class BambuPrinterCard extends LitElement {
   @property({ attribute: false }) hass?: HomeAssistant;
   @state() private config?: CardConfig;
   @state() private printer: PrinterEntities | null = null;
-  @state() private imageFailed = false;
 
   private context: PanelContext = {
     hass: () => this.hass,
@@ -124,16 +54,18 @@ export class BambuPrinterCard extends LitElement {
     onClose: () => {
       this.controlPanel.closed();
       this.filamentPanel.closed();
+      this.startPanel.closed();
     },
   });
   private controlPanel: PrinterControlPanels = new PrinterControlPanels(this, this.flow, this.context);
-  private filamentPanel: FilamentPanel = new FilamentPanel(this, {
+  private commandContext: CommandContext = {
     ...this.context,
     commands: this.controlPanel.commands,
     confirm: (confirmation, opener) => this.controlPanel.confirm(confirmation, opener),
     leave: (pages) => this.controlPanel.leave(pages),
     feedback: (...sections) => this.controlPanel.feedback(...sections),
-  });
+  };
+  private filamentPanel: FilamentPanel = new FilamentPanel(this, this.commandContext);
   private charts = new FamilyChartController(this);
   private records = new PrintRecords(this, {
     ...this.context,
@@ -141,9 +73,29 @@ export class BambuPrinterCard extends LitElement {
     // A pointer pass or key press picked a past bucket; fresh data follows now again.
     loaded: (chart) => this.charts.select(powerChartId(chart), undefined),
   });
+  private library = new PrintLibrary(this, this.context);
+  private printContext: PrintContext = {
+    ...this.commandContext,
+    library: this.library,
+    choosePrint: (print, opener) => {
+      this.startPanel.choose(print);
+      this.openDialog("start", opener ?? this.focusedElement);
+    },
+  };
+  private printsPanel = new PrintsPanel(this, this.printContext);
+  private startPanel: StartPanel = new StartPanel(this, this.printContext);
   private historyPanel = new HistoryPanel({ ...this.context, records: this.records, charts: this.charts });
-  private detailsPanel = new DetailsPanel({ ...this.context, records: this.records });
-  private lastCoverUrl = "";
+  private detailsPanel = new DetailsPanel({
+    ...this.context,
+    records: this.records,
+    powerChart: () => this.historyPanel.powerTile(),
+  });
+  private overview = new OverviewPanel(this, {
+    ...this.printContext,
+    records: this.records,
+    controls: this.controlPanel,
+    camera: () => this.camera.render(),
+  });
 
   setConfig(config: CardConfig): void {
     const next = validateConfig(config);
@@ -155,9 +107,9 @@ export class BambuPrinterCard extends LitElement {
     this.filamentPanel.reset();
     this.camera.reset();
     this.records.reset();
+    this.library.reset();
+    this.overview.reset();
     this.printer = null;
-    this.lastCoverUrl = "";
-    this.imageFailed = false;
     if (this.hass && this.isConnected) this.handleHass();
     this.requestUpdate();
   }
@@ -211,14 +163,6 @@ export class BambuPrinterCard extends LitElement {
     );
   }
 
-  private get status(): PrinterStatus {
-    return printerStatus(this.printer);
-  }
-
-  private get showControls(): boolean {
-    return showsControls(this.config);
-  }
-
   private get focusedElement(): HTMLElement | undefined {
     const element = this.shadowRoot?.activeElement;
     return element instanceof HTMLElement ? element : undefined;
@@ -239,22 +183,9 @@ export class BambuPrinterCard extends LitElement {
     }
     this.printer = next;
     this.controlPanel.settle();
-    this.resetImageFailure(next);
     void this.camera.ensure();
     this.records.settle();
-  }
-
-  private resetImageFailure(printer: PrinterEntities): void {
-    const url = this.coverUrl(printer);
-    if (url && url !== this.lastCoverUrl) {
-      this.lastCoverUrl = url;
-      if (this.imageFailed) this.imageFailed = false;
-    }
-  }
-
-  private coverUrl(printer = this.printer): string {
-    const value = printer?.coverImage?.attributes?.entity_picture;
-    return typeof value === "string" ? value : "";
+    this.library.settle();
   }
 
   // -------------------------------------------------------------------------
@@ -265,9 +196,8 @@ export class BambuPrinterCard extends LitElement {
     if (this.flow.current === page) return;
     if (this.flow.active) this.flow.push(page);
     else this.flow.open(page, opener);
-    if (page === "history") {
-      void this.records.loadHistory();
-    }
+    if (page === "history") void this.records.loadHistory();
+    if (page === "prints") void this.library.load();
   }
 
   private moreInfo(entityId?: string | null): void {
@@ -286,7 +216,11 @@ export class BambuPrinterCard extends LitElement {
       case "details":
         return this.detailsPanel.view();
       case "preview":
-        return { title: "Print preview", content: this.printer ? this.renderPreview() : noPrinter(), wide: true };
+        return this.overview.previewView();
+      case "prints":
+        return this.printsPanel.view();
+      case "start":
+        return this.startPanel.view();
       case "ams":
       case "tray":
       case "drying":
@@ -318,136 +252,13 @@ export class BambuPrinterCard extends LitElement {
       <ha-card>
         <div class="outer">
           <div class="root family-tile-group">
-            ${this.renderHeader()} ${this.renderNotices()}
+            ${this.overview.header()} ${this.overview.notices()}
             ${this.renderBody()}
           </div>
         </div>
       </ha-card>
       ${this.renderDialog()}
     `;
-  }
-
-  private renderNav(): TemplateResult | typeof nothing {
-    if (!this.printer) return nothing;
-    const items: {
-      page: "control" | "ams" | "history" | "details";
-      label: string;
-      icon: string;
-    }[] = [
-      { page: "control", label: "Control", icon: "mdi:tune-variant" },
-      { page: "ams", label: "AMS", icon: "mdi:palette-swatch-outline" },
-      { page: "history", label: "History", icon: UI_ICONS.history },
-      { page: "details", label: "Details", icon: UI_ICONS.details },
-    ];
-    const visible = items.filter((item) =>
-      item.page === "ams" ? this.config?.show_ams !== false :
-      item.page === "control" ? this.showControls : true);
-    return html`<nav
-      class="family-navigation"
-      aria-label="Printer sections"
-      style=${`--family-nav-columns:${visible.length}`}
-    >
-      ${visible.map(
-        (item) => html`<button
-          type="button"
-          data-nav=${item.page}
-          aria-haspopup="dialog"
-          @click=${(event: MouseEvent) =>
-            this.openDialog(item.page, event.currentTarget as HTMLElement)}
-        >
-          <ha-icon .icon=${item.icon} aria-hidden="true"></ha-icon>${item.label}
-        </button>`,
-      )}
-    </nav>`;
-  }
-
-  private latestUpdate(printer: PrinterEntities): number | null {
-    let latest: number | null = null;
-    for (const entity of [
-      printer.power,
-      printer.progress,
-      printer.nozzle,
-      printer.bed,
-      printer.chamber,
-      printer.printer,
-    ]) {
-      const value = parseTime(entity?.last_updated);
-      if (value !== null && (latest === null || value > latest)) latest = value;
-    }
-    return latest;
-  }
-
-  private renderHeader(): TemplateResult {
-    const printer = this.printer;
-    const status = this.status;
-    const name = printer?.name || this.config?.name || "3D printer";
-    const lastUpdated = printer ? this.latestUpdate(printer) : null;
-    const subtitle = printer
-      ? `Bambu Lab${lastUpdated ? " · updated " + formatRelative(lastUpdated) : ""}`
-      : "Bambu Lab printer";
-    const tone: Tone = printer
-      ? statusTone(status)
-      : this.hass?.states[this.config?.printer_entity ?? ""]
-        ? "error"
-        : "neutral";
-    return html`<header class="family-header">
-      <div class="family-brand">
-        <ha-icon icon="mdi:printer-3d-nozzle" aria-hidden="true"></ha-icon>
-      </div>
-      <div class="family-identity">
-        <div class="family-title-row">
-          <h1 class="family-title">${name}</h1>
-          ${stateChip({
-            label: printer ? statusLabel(status) : this.config?.printer_entity ? "Unavailable" : "Setup",
-            tone,
-          })}
-        </div>
-        <div class="family-subtitle">${subtitle}</div>
-      </div>
-    </header>`;
-  }
-
-  private renderNotices(): TemplateResult | typeof nothing {
-    if (!this.printer) return nothing;
-    const printer = this.printer;
-    const status = this.status;
-    const notices: TemplateResult[] = [];
-    const online = printer.online;
-    const offline =
-      status === "offline" ||
-      status === "unavailable" ||
-      (online && online.state === "off");
-    if (offline) {
-      notices.push(
-        notice({
-          message:
-            status === "unavailable"
-              ? "The printer is unavailable or offline. Readings may be stale and cost tracking is paused."
-              : "The printer is offline. Readings may be stale and cost tracking is paused.",
-          tone: "warning",
-        }),
-      );
-    }
-    const question = this.showControls ? this.controlPanel.filamentQuestion() : nothing;
-    if (question !== nothing) notices.push(question as TemplateResult);
-    for (const { details, ...item } of printerNotices(printer, question !== nothing)) {
-      notices.push(
-        notice({
-          ...item,
-          ...(details ? { action: { label: "Details", onClick: () => this.openDialog("details") } } : {}),
-        }),
-      );
-    }
-    if (printer.door?.state === "on" && isPrintingStatus(status)) {
-      notices.push(
-        notice({
-          message: "The enclosure door is open while printing.",
-          tone: "warning",
-        }),
-      );
-    }
-    if (!notices.length) return nothing;
-    return html`<div class="notices">${notices}</div>`;
   }
 
   private renderBody(): TemplateResult {
@@ -472,30 +283,21 @@ export class BambuPrinterCard extends LitElement {
             true,
           )}`;
     }
-    return html`<main class="panel" aria-label="overview panel">
-        ${this.renderOverviewPage()}
-      </main>
-      ${this.renderNav()}`;
+    return this.overview.body(this.renderAccessories());
   }
 
   private renderAccessories(): TemplateResult {
+    const power = powerWatts(this.printer?.power ?? null);
     return html`<printer-accessory-controls
       .hass=${this.hass}
       .printerPowerEntity=${this.config?.printer_power_entity}
       .airPurifierEntity=${this.config?.air_purifier_entity}
-      .lightEntity=${this.showControls
+      .powerReading=${power === null ? undefined : formatPower(power, this.formatContext)}
+      .lightEntity=${showsControls(this.config)
         ? this.printer?.controls.lights.find((light) => light.key === "chamber_light")?.entity.entity_id
         : undefined}
-      .printerStatus=${this.status}
+      .printerStatus=${printerStatus(this.printer)}
     ></printer-accessory-controls>`;
-  }
-
-  private renderOverviewPage(): TemplateResult {
-    return html`
-      ${this.renderOverviewGrid()} ${this.showControls ? this.controlPanel.jobRow() : nothing}
-      ${this.renderAccessories()} ${this.renderMetrics()}
-      ${this.renderTelemetry()} ${this.historyPanel.powerTile()} ${this.renderAmsSummary()}
-    `;
   }
 
   private renderSetup(
@@ -516,598 +318,6 @@ export class BambuPrinterCard extends LitElement {
       </p>
     </section>`;
   }
-
-  private renderOverviewGrid(): TemplateResult {
-    const camera = this.printer?.camera;
-    const showCamera = !!this.config?.show_camera && !!camera;
-    return html`<div class="overview-grid">
-      ${this.renderHero()} ${showCamera ? this.camera.render() : nothing}
-    </div>`;
-  }
-
-  private renderHero(): TemplateResult {
-    const printer = this.printer as PrinterEntities;
-    const status = this.status;
-    const active = isActiveStatus(status);
-    const last = this.records.lastCompletedSession();
-    const hasLast = !active && !!last;
-    const progress = active
-      ? percent(entityNumber(printer.progress))
-      : hasLast && last?.status === "finished"
-        ? 100
-        : 0;
-    const quote = this.records.currentQuote();
-    const task = active
-      ? String(printer.task?.state || last?.task || "Current print")
-      : hasLast
-        ? String(last?.task || "Print")
-        : "";
-    const eyebrow = active
-      ? status === "printing"
-        ? "Now printing"
-        : status === "preparing"
-          ? "Preparing"
-          : "Paused"
-      : status === "finished" && hasLast
-        ? "Last print finished"
-        : hasLast
-          ? "Last print"
-          : status === "offline" || status === "unavailable"
-            ? "Printer offline"
-            : "Ready to print";
-    const now = Date.now();
-    const readyAt = printEndTime(status, printer.end, printer.remaining, now);
-    const ready = formatReadyAt(readyAt, now, this.formatContext);
-    const eta = active
-      ? `${formatEta(remainingMs(printer.remaining))} left`
-      : hasLast && last
-        ? `Finished ${formatTime(last.end, this.formatContext)}`
-        : status === "offline" || status === "unavailable"
-          ? "Last known readings"
-          : "Waiting for a print";
-    const meta = active
-      ? [
-          printer.currentLayer && printer.totalLayers
-            ? `Layer ${printer.currentLayer.state} / ${printer.totalLayers.state}`
-            : null,
-          printer.printWeight && available(printer.printWeight)
-            ? `${formatNumber(entityNumber(printer.printWeight), 1, this.formatContext)} g`
-            : null,
-          printer.printLength && available(printer.printLength)
-            ? `${formatNumber(entityNumber(printer.printLength), 1, this.formatContext)} m`
-            : null,
-          printer.speedProfile && available(printer.speedProfile)
-            ? String(printer.speedProfile.state)
-            : null,
-        ].filter((value): value is string => !!value)
-      : hasLast && last
-        ? [
-            formatDuration(last.end - last.start),
-            quote ? formatEnergy(quote.energy, this.formatContext) : null,
-            last.partialEnd ? "connection lost" : null,
-          ].filter((value): value is string => !!value)
-        : [
-            status === "offline" || status === "unavailable"
-              ? "Offline"
-              : "Online",
-            printer.serial || null,
-          ].filter((value): value is string => !!value);
-    const costLabel = active
-      ? "Electricity cost · this print"
-      : hasLast
-        ? "Electricity cost · last print"
-        : "Electricity cost";
-    const costValue = !this.records.costConfigured
-      ? "Not tracked"
-      : quote
-        ? quote.energy <= 0 && quote.gaps
-          ? "No estimate"
-          : quote.pricedEnergy <= 0 && quote.unpricedEnergy > 0
-            ? "Unpriced"
-            : this.records.cost(quote.cost)
-        : active
-          ? "Estimating…"
-          : hasLast
-            ? "No estimate"
-            : "—";
-    const costNote = !this.records.costConfigured
-      ? "Add a power and price sensor in the editor."
-      : quote
-        ? `${formatEnergy(quote.energy, this.formatContext)} · ${
-            quote.averagePrice !== null
-              ? `avg ${formatPrice(quote.averagePrice, this.formatContext)} ${this.records.priceUnit}`
-              : "no priced energy"
-          }${coverageNote(quote)}`
-        : active
-          ? "Reading recorder history for this print."
-          : "Open history to see earlier prints.";
-    const glowInfo = statusGlow(status);
-    const glow = buildGlow(
-      {
-        weak: `color-mix(in srgb, ${glowInfo.color} 7%, transparent)`,
-        strong: `color-mix(in srgb, ${glowInfo.color} 13%, transparent)`,
-      },
-      glowInfo.mode,
-      glowInfo.active,
-    );
-    const cover = this.coverUrl(printer);
-    return html`<div class="hero-wrap family-tile-wrap">
-      ${tileGlow(glow)}
-      <section
-        class="hero family-surface family-tile-face"
-        style=${`--hero-accent:${heroAccent(status)}`}
-        aria-label=${`${eyebrow}: ${task || "no active print"}`}
-      >
-        <div class="hero-top">
-          <div class="hero-copy">
-            <span class="eyebrow">${eyebrow}</span>
-            <h2 class="hero-task ${task ? "" : "muted"}">
-              ${task || "No active print"}
-            </h2>
-            ${active || hasLast
-              ? html`<div class="hero-progress-row">
-                    <strong class="hero-percent">
-                      ${formatNumber(progress, 0, this.formatContext)}<small>%</small>
-                    </strong>
-                    <span class="hero-eta">
-                      <span class="hero-remaining">${eta}</span>
-                      ${readyAt !== null && ready
-                        ? html`<time
-                            class="hero-ready"
-                            datetime=${new Date(readyAt).toISOString()}
-                            title=${`Estimated ready ${formatDateTime(readyAt, this.formatContext)}`}
-                            >${ready}</time
-                          >`
-                        : nothing}
-                    </span>
-                  </div>
-                  ${levelMeter({
-                    value: progress,
-                    label: "Print progress",
-                    role: "progressbar",
-                    className: "progress-meter",
-                  })}`
-              : nothing}
-            <div class="hero-meta">
-              ${meta.length
-                ? meta.map((value) => html`<span>${value}</span>`)
-                : html`<span>${eta}</span>`}
-            </div>
-          </div>
-          ${cover && !this.imageFailed
-            ? html`<button
-                class="hero-art"
-                type="button"
-                title="Open print preview"
-                aria-label="Open print preview"
-                aria-haspopup="dialog"
-                @click=${(event: MouseEvent) =>
-                  this.openDialog("preview", event.currentTarget as HTMLElement)}
-              >
-                <img
-                  src=${cover}
-                  alt=""
-                  loading="lazy"
-                  @error=${() => {
-                    this.imageFailed = true;
-                  }}
-                />
-                <span class="hero-art-expand" aria-hidden="true">
-                  <ha-icon icon="mdi:arrow-expand" aria-hidden="true"></ha-icon>
-                </span>
-              </button>`
-            : html`<div class="hero-art" aria-hidden="true">
-                <ha-icon icon="mdi:printer-3d-nozzle-outline"></ha-icon>
-              </div>`}
-        </div>
-        <div class="cost-panel">
-          <button
-            class="cost-button"
-            type="button"
-            aria-haspopup="dialog"
-            aria-label=${`Electricity cost: ${costValue}. ${costNote} Open print cost history.`}
-            @click=${(event: MouseEvent) =>
-              this.openDialog("history", event.currentTarget as HTMLElement)}
-          >
-            <span class="cost-icon"
-              ><ha-icon icon="mdi:flash-outline" aria-hidden="true"></ha-icon
-            ></span>
-            <span class="cost-copy">
-              <span class="cost-label">${costLabel}</span>
-              <strong class="cost-value ${quote ? "" : "muted"}"
-                >${costValue}</strong
-              >
-              <span class="cost-note">${costNote}</span>
-            </span>
-            <ha-icon
-              class="cost-chevron"
-              .icon=${UI_ICONS.next}
-              aria-hidden="true"
-            ></ha-icon>
-          </button>
-        </div>
-      </section>
-    </div>`;
-  }
-
-  private metric(
-    label: string,
-    icon: string,
-    value: string,
-    unit: string,
-    sub: string,
-    unavailable = false,
-    entityId?: string | null,
-  ): TemplateResult {
-    const content = html`<span class="family-metric-top"
-        ><ha-icon .icon=${icon} aria-hidden="true"></ha-icon
-        ><span class="family-metric-label">${label}</span></span
-      >
-      <span class="family-metric-value ${unavailable ? "missing family-unavailable" : ""}"
-        >${unavailable ? UNAVAILABLE_TEXT : value}${!unavailable && unit
-          ? html`<small>${unit}</small>`
-          : nothing}</span
-      >
-      ${sub && !unavailable ? html`<span class="metric-sub">${sub}</span>` : nothing}`;
-    const interactive = !!entityId && !!this.hass?.states[entityId];
-    return interactive
-      ? html`<button
-          class="metric family-metric family-surface"
-          type="button"
-          data-metric=${label.toLowerCase()}
-          aria-haspopup="dialog"
-          aria-label=${`${label}: ${unavailable ? "unavailable" : `${value} ${unit}`}. Open entity details`}
-          @click=${() => this.moreInfo(entityId)}
-        >
-          ${content}
-        </button>`
-      : html`<div
-          class="metric family-metric family-surface"
-          data-metric=${label.toLowerCase()}
-        >
-          ${content}
-        </div>`;
-  }
-
-  private temperatureMetric(
-    label: string,
-    icon: string,
-    valueEntity: PrinterEntities["bed"],
-    targetEntity: PrinterEntities["bedTarget"],
-    digits = 0,
-  ): TemplateResult {
-    const value = entityNumber(valueEntity);
-    const target = entityNumber(targetEntity);
-    const unit = unitOf(valueEntity) || "°C";
-    const unavailable = !available(valueEntity) || value === null;
-    return this.metric(
-      label,
-      icon,
-      unavailable ? "—" : formatNumber(value, digits, this.formatContext),
-      unavailable ? "" : unit,
-      unavailable
-        ? "Unavailable"
-        : target === null
-          ? targetEntity ? "Target unavailable" : ""
-          : target > 0
-            ? `Target ${formatNumber(target, digits, this.formatContext)} ${unitOf(targetEntity) || unit}`
-            : "No target",
-      unavailable,
-      valueEntity?.entity_id,
-    );
-  }
-
-  private renderMetrics(): TemplateResult {
-    const printer = this.printer as PrinterEntities;
-    const metrics: TemplateResult[] = [];
-    metrics.push(
-      this.temperatureMetric(
-        "Bed",
-        "mdi:radiator",
-        printer.bed,
-        printer.bedTarget,
-      ),
-    );
-    const nozzle = printer.nozzle ?? printer.leftNozzle;
-    const nozzleTarget = printer.nozzleTarget ?? printer.leftNozzleTarget;
-    if (nozzle || printer.leftNozzle || printer.rightNozzle) {
-      metrics.push(
-        this.temperatureMetric(
-          "Nozzle",
-          "mdi:printer-3d-nozzle-heat",
-          nozzle,
-          nozzleTarget,
-          0,
-        ),
-      );
-    }
-    if (printer.chamber) {
-      metrics.push(
-        this.temperatureMetric(
-          "Chamber",
-          "mdi:thermometer-lines",
-          printer.chamber,
-          printer.chamberTarget,
-          0,
-        ),
-      );
-    }
-    if (printer.power) {
-      const power = powerWatts(printer.power);
-      metrics.push(
-        this.metric(
-          "Power",
-          "mdi:flash",
-          power === null ? "—" : formatNumber(power, 0, this.formatContext),
-          power === null ? "" : "W",
-          power === null
-            ? "Unavailable"
-            : isPrintingStatus(this.status)
-              ? "Printing load"
-              : "Printer load",
-          power === null,
-          printer.power.entity_id,
-        ),
-      );
-    } else if (printer.price) {
-      const price = pricePerKwh(printer.price);
-      metrics.push(
-        this.metric(
-          "Price",
-          "mdi:currency-eur",
-          price === null ? "—" : formatPrice(price, this.formatContext),
-          price === null ? "" : this.records.priceUnit,
-          "Electricity price",
-          price === null,
-          printer.price.entity_id,
-        ),
-      );
-    }
-    return html`<div class="metrics family-metrics">${metrics}</div>`;
-  }
-
-  private telemetryCell(
-    key: string,
-    label: string,
-    value: string,
-    options: { entityId?: string | null; onClick?: () => void } = {},
-  ): TemplateResult {
-    const content = html`<span class="telemetry-label family-telemetry-label">${label}</span>
-      <span class="telemetry-value family-telemetry-value">${value}</span>`;
-    if (options.entityId && this.hass?.states[options.entityId]) {
-      return html`<button
-        class="telemetry-cell family-telemetry-cell"
-        type="button"
-        data-telemetry=${key}
-        aria-haspopup="dialog"
-        aria-label=${`${label}: ${value}. Open entity details`}
-        @click=${() => this.moreInfo(options.entityId)}
-      >
-        ${content}
-      </button>`;
-    }
-    if (options.onClick) {
-      return html`<button
-        class="telemetry-cell family-telemetry-cell"
-        type="button"
-        data-telemetry=${key}
-        aria-haspopup="dialog"
-        aria-label=${`${label}: ${value}. Open print history`}
-        @click=${options.onClick}
-      >
-        ${content}
-      </button>`;
-    }
-    return html`<div class="telemetry-cell family-telemetry-cell" data-telemetry=${key}>${content}</div>`;
-  }
-
-  private renderTelemetry(): TemplateResult | typeof nothing {
-    const printer = this.printer as PrinterEntities;
-    const cells: TemplateResult[] = [];
-    if (printer.current) {
-      cells.push(
-        this.telemetryCell(
-          "current",
-          "Current",
-          formatCurrent(currentAmps(printer.current), this.formatContext),
-          { entityId: printer.current.entity_id },
-        ),
-      );
-    }
-    if (printer.voltage) {
-      cells.push(
-        this.telemetryCell(
-          "voltage",
-          "Voltage",
-          formatVoltage(asNumber(printer.voltage.state), this.formatContext),
-          { entityId: printer.voltage.entity_id },
-        ),
-      );
-    }
-    if (printer.price) {
-      cells.push(
-        this.telemetryCell(
-          "price",
-          "Electricity price",
-          `${formatPrice(pricePerKwh(printer.price), this.formatContext)} ${this.records.priceUnit}`,
-          { entityId: printer.price.entity_id },
-        ),
-      );
-    }
-    const quote = this.records.currentQuote();
-    if (quote) {
-      cells.push(
-        this.telemetryCell(
-          "energy",
-          isActiveStatus(this.status) ? "Energy · this print" : "Energy · last print",
-          formatEnergy(quote.energy, this.formatContext),
-          { onClick: () => this.openDialog("history") },
-        ),
-      );
-    }
-    if (!cells.length) return nothing;
-    return html`<div class="telemetry family-telemetry family-surface">${cells}</div>`;
-  }
-
-  private amsSummaryTile(unit: AmsUnit): TemplateResult {
-    const focus =
-      unit.trays.find((tray) => tray.active) ??
-      [...unit.trays]
-        .filter((tray) => !tray.empty)
-        .sort((a, b) => (b.remain ?? -1) - (a.remain ?? -1))[0] ??
-      null;
-    const loaded = unit.trays.filter((tray) => !tray.empty).length;
-    const environment = [
-      unit.temperature
-        ? formatTemperature(entityNumber(unit.temperature), this.formatContext)
-        : null,
-      unit.humidity ? formatPercent(entityNumber(unit.humidity), this.formatContext) : null,
-    ]
-      .filter((value): value is string => !!value)
-      .join(" · ");
-    const remain = remainText(focus, this.formatContext);
-    const meta = focus
-      ? [focus.type || null, remain, focus.active ? "Active" : null]
-          .filter((value): value is string => !!value)
-          .join(" · ")
-      : "No active tray";
-    return html`<button
-      class="ams-summary-tile family-surface"
-      type="button"
-      aria-label=${`Open ${unit.label} details`}
-      aria-haspopup="dialog"
-      @click=${(event: MouseEvent) => this.openDialog("ams", event.currentTarget as HTMLElement)}
-    >
-      <span class="ams-summary-head">
-        <span class="ams-name">${unit.label}</span>
-        ${unit.active
-          ? stateChip({ label: "Active", tone: "accent", className: "ams-state" })
-          : nothing}
-        ${environment ? html`<span class="ams-env">${environment}</span>` : nothing}
-      </span>
-      <span class="ams-summary-tray">
-        <span
-          class="tray-swatch ${focus?.colors.length ? "" : "none"}"
-          style=${swatchStyle(focus?.colors ?? [])}
-          aria-hidden="true"
-        ></span>
-        <span class="ams-summary-copy">
-          <strong>${focus ? focus.name : "No filament loaded"}</strong>
-          <small>${meta}</small>
-        </span>
-      </span>
-      <span class="ams-summary-dots" aria-hidden="true">
-        ${unit.trays.map(
-          (tray) => html`<span
-            class="ams-dot ${tray.active ? "active" : ""} ${tray.empty
-              ? "empty"
-              : ""} ${tray.colors.length ? "" : "none"}"
-            style=${swatchStyle(tray.colors)}
-            title=${tray.name}
-          ></span>`,
-        )}
-        <span class="ams-summary-loaded">${loaded}/${unit.trays.length} loaded</span>
-      </span>
-    </button>`;
-  }
-
-  private externalSummaryTile(spools: ExternalSpool[]): TemplateResult {
-    const focus =
-      spools.find((spool) => spool.active) ??
-      [...spools]
-        .filter((spool) => !spool.empty)
-        .sort((a, b) => (b.remain ?? -1) - (a.remain ?? -1))[0] ??
-      spools[0];
-    const loaded = spools.filter((spool) => !spool.empty).length;
-    return html`<button
-      class="ams-summary-tile family-surface"
-      type="button"
-      aria-label="Open external spool details"
-      aria-haspopup="dialog"
-      @click=${(event: MouseEvent) => this.openDialog("ams", event.currentTarget as HTMLElement)}
-    >
-      <span class="ams-summary-head">
-        <span class="ams-name">External</span>
-        ${focus?.active
-          ? stateChip({ label: "Active", tone: "accent", className: "ams-state" })
-          : nothing}
-        <span class="ams-env">${loaded}/${spools.length} loaded</span>
-      </span>
-      <span class="ams-summary-tray">
-        <span
-          class="tray-swatch ${focus?.colors.length ? "" : "none"}"
-          style=${swatchStyle(focus?.colors ?? [])}
-          aria-hidden="true"
-        ></span>
-        <span class="ams-summary-copy">
-          <strong>${focus && !focus.empty ? focus.name : "No filament loaded"}</strong>
-          <small>${focus && !focus.empty
-            ? [focus.type || null, remainText(focus, this.formatContext), focus.active ? "Active" : null]
-              .filter((value): value is string => !!value)
-              .join(" · ")
-            : "External spool"}</small>
-        </span>
-      </span>
-    </button>`;
-  }
-
-  private renderAmsSummary(): TemplateResult | typeof nothing {
-    if (!this.config?.show_ams || !this.printer) return nothing;
-    const units = this.printer.ams;
-    const external = this.printer.external.filter(
-      (spool) => !spool.empty || spool.active,
-    );
-    if (!units.length && !external.length) return nothing;
-    return html`<section class="ams-summary">
-      <div class="section-title">
-        <h2>AMS</h2>
-        <button
-          class="ams-all"
-          type="button"
-          aria-haspopup="dialog"
-      @click=${(event: MouseEvent) => this.openDialog("ams", event.currentTarget as HTMLElement)}
-        >
-          All trays<ha-icon .icon=${UI_ICONS.next} aria-hidden="true"></ha-icon>
-        </button>
-      </div>
-      <div class="ams-summary-grid">
-        ${units.map((unit) => this.amsSummaryTile(unit))}
-        ${external.length ? this.externalSummaryTile(external) : nothing}
-      </div>
-    </section>`;
-  }
-
-  private renderPreview(): TemplateResult {
-    const cover = this.coverUrl();
-    const task = this.printer?.task?.state;
-    return html`<div class="preview-dialog">
-      ${cover && !this.imageFailed
-        ? html`<img
-            class="preview-large"
-            src=${cover}
-            alt="Print preview"
-            @error=${() => {
-              this.imageFailed = true;
-            }}
-          />`
-        : html`<div class="empty-state">
-            <strong>Print preview unavailable</strong>
-            <span>The Bambu cover image is not available for this print.</span>
-          </div>`}
-      <p class="preview-caption">
-        ${task || "Print preview"}
-      </p>
-    </div>`;
-  }
-}
-
-/** Remaining filament as a locale percentage; disabled or unknown (-1) readings are omitted. */
-function remainText(
-  spool: { remain: number | null; remainEnabled: boolean } | null | undefined,
-  context: ReturnType<typeof localeContext>,
-): string | null {
-  if (!spool || !spool.remainEnabled || spool.remain === null || spool.remain < 0) return null;
-  return `${formatNumber(Math.min(100, spool.remain), 0, context)}%`;
 }
 
 declare global {

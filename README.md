@@ -14,45 +14,49 @@ printer was contacted.</sub>
 
 ## What you get
 
-- **Printing now / last print** — task name, progress, time left and ready time, layers, filament
-  weight and length, speed profile and the current print's cover image. Tap the
-  cover image for a full print preview.
+- **Printing now / last print** — one tile with the name, picture, progress, time left,
+  layers, weight and cost of the print, and its buttons: pause or resume, stop, speed and
+  skip a part. When nothing prints, it shows the last print. Tap the picture for a full
+  print preview.
 - **Printer control** — pause, resume and stop, print speed, skip objects, nozzle,
   bed and chamber targets, fans and air path, lights, sounds, snapshot interval,
   axis moves, homing, extrude and retract. See [Printer controls](#printer-controls).
 - **Live camera** — the same Home Assistant camera/WebRTC elements used by the
   custom camera card, with native fullscreen and an immersive in-place fallback, a loading state, a still-image
   fallback and a live/snapshot toggle.
-- **Print cost** — current or last print electricity estimate, energy used and
-  weighted average tariff. Tap it for the full print history.
+- **Print cost** — electricity estimate of the current or last print. Tap it for the full
+  print history; Details adds the energy used and the average tariff.
 - **Print history** — per-print cost and energy, total and average cost for the
   selected Recorder window, and a 24-hour power/current chart with the same
   data the old ApexCharts card showed. Each record expands to show its start,
   end, average tariff, unpriced energy and partial-estimate reasons.
-- **AMS** — a compact AMS summary on the overview (active tray, remaining
-  filament, colours, loaded count) and a dedicated AMS modal with every unit and
-  tray: colour, material, remaining percentage, active tray, unit
+- **Nozzles and filament** — each nozzle with its temperature, target and the AMS or
+  external spool that feeds it: colours, the tray in use, drying time left or humidity.
+  A dedicated page has every unit and tray: colour, material, remaining percentage, active tray, unit
   temperature/humidity and drying state. Tap a tray to load, unload, read its tag
   or set its filament; dry filament in an AMS that supports it. External spools
   appear when loaded, or when their filament can be set.
-- **Telemetry** — bed, nozzle and chamber temperatures with targets; smart-plug
-  power, current and voltage; electricity price and print energy. Each tile
-  opens its native Home Assistant entity details.
+- **Bed and chamber** — temperature and target. A temperature opens the page that sets it,
+  or its entity when the card is read-only.
 - **Notices** — print errors in the printer's own words, why a print is paused, HMS
   messages with the most serious first, missing or faulty storage, offline/unavailable
   telemetry, an open enclosure door while printing, and the printer's own question
   during a filament change ("Is filament coming out of the nozzle?") with its answers.
-- **Bottom navigation** — Control, AMS, History and Details, matching the heat pump
-  card's navigation pattern. Each opens the shared modal flow over the overview; the print history has per-print records and the 24-hour chart.
+  Maintenance messages, such as lubrication, are one quiet row instead.
+- **Bottom navigation** — Control, Filament and Details, and Prints with Bambu Control. Each
+  opens a dialog over the overview.
 - **Details** — a read-only dialog with print job, temperatures, fans, power and
-  cost, machine, AMS and HMS data. Current problems come first; HMS messages link to
+  cost with the 24-hour chart, print history, machine, AMS and HMS data. Current problems come first; HMS messages link to
   Bambu Lab's help page. Other rows open Home Assistant's native more-info.
 - **External switches** — optional compact printer-power and air-purifier
   controls. Printer power-off always requires confirmation, with a reminder
   when a print is active or paused. Controls show Home Assistant's reported
   switch state and remain available when the printer is offline.
-- **Responsive and theme-aware** — one column on phones, two AMS cards side by
-  side and four metrics across on wider cards; light and dark themes; 44px
+- **Bambu Control (optional)** — with the `bambu_control` integration installed, the card also
+  lists the prints saved in Home Assistant, shows a print being started, and offers the
+  printer's own answers to an error. Without it everything else works the same.
+- **Responsive and theme-aware** — one column on phones, the print beside the camera on
+  wider cards; light and dark themes; 44px
   touch targets, keyboard focus and reduced-motion support.
 
 Optional external switches use Home Assistant's `switch.turn_on` and
@@ -68,7 +72,7 @@ card stays a monitor and says so on the Control page. Lights work either way. Se
 
 | Where | What |
 | --- | --- |
-| Overview | Pause, Resume, Stop, chamber light, answers to the printer's filament question |
+| Overview | Pause, Resume, Stop, speed, skip a part, chamber light, answers to the printer's filament question and, with Bambu Control, to its errors |
 | Control | Speed, skip objects, active nozzle, bed and chamber target, fans, air path, lights, camera, prompt sound, snapshot interval, moves, home, extrude/retract, buzzer, refresh |
 | AMS → tray | Load, unload, read tag, set filament and colour (untagged spools) |
 | AMS → unit | Start and stop drying, with temperature, time and spool rotation |

@@ -1,18 +1,18 @@
 import { css } from "lit";
 
-/** The overview: job tile with cost, metrics, telemetry, switches and the AMS summary. */
+/** The main view: the print, the nozzles with what feeds them, bed and chamber. */
 export const overviewSheet = css`
-  /* Job tile and cost --------------------------------------------------- */
-  .overview-grid {
+  /* Work in progress is blue, like its glow and progress bar. */
+  .family-chip.in-progress {
+    --family-tone: var(--family-active);
+  }
+
+  /* The print ----------------------------------------------------------- */
+  .overview-grid,
+  .readings {
     display: grid;
     gap: var(--tile-gap);
     min-width: 0;
-  }
-  @container (min-width: 560px) {
-    .overview-grid {
-      grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
-      align-items: stretch;
-    }
   }
   .hero-wrap {
     min-width: 0;
@@ -22,39 +22,33 @@ export const overviewSheet = css`
     min-width: 0;
   }
   .hero {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 0;
-    padding: 20px;
+    display: grid;
+    gap: 12px;
+    align-content: space-between;
     height: 100%;
-    border-radius: var(--tile-border-radius, 16px);
+    padding: 12px;
+  }
+  .hero.on,
+  .nozzle.on {
+    --secondary-text-color: var(--family-muted-active);
+    background: var(--tile-face-active);
   }
   .hero-top {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    display: flex;
+    align-items: center;
     gap: 10px;
-    align-items: start;
     min-width: 0;
   }
   .hero-copy {
+    flex: 1;
+    display: grid;
+    gap: 2px;
     min-width: 0;
   }
-  .eyebrow {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    color: var(--secondary-text-color);
-    font-size: 11.5px;
-    font-weight: 650;
-    line-height: 1.3;
-  }
   .hero-task {
-    margin: 5px 0 0;
-    font-size: 21px;
-    font-weight: 700;
-    letter-spacing: -0.03em;
+    margin: 0;
+    font-size: 16px;
+    font-weight: 650;
     line-height: 1.25;
     overflow-wrap: anywhere;
     display: -webkit-box;
@@ -64,408 +58,251 @@ export const overviewSheet = css`
   }
   .hero-task.muted {
     color: var(--secondary-text-color);
-    font-weight: 600;
-    font-size: 18px;
+  }
+  .eyebrow,
+  .hero-note,
+  .hero-facts,
+  .hero-meta,
+  .hero-remaining {
+    color: var(--secondary-text-color);
+    font-size: 12px;
+    line-height: 1.4;
+    font-variant-numeric: tabular-nums;
   }
   .hero-progress-row {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    gap: 8px;
-    margin-top: 12px;
+    flex-wrap: wrap;
+    gap: 0 8px;
   }
   .hero-percent {
-    font-size: clamp(38px, 10cqw, 46px);
-    line-height: 1;
-    font-weight: 550;
-    letter-spacing: -0.055em;
+    font-size: 30px;
+    font-weight: 650;
+    line-height: 1.15;
     font-variant-numeric: tabular-nums;
     color: color-mix(in srgb, var(--hero-accent, var(--family-active)) 65%, var(--primary-text-color));
   }
   .hero-percent small {
-    font-size: 16px;
-    font-weight: 600;
-    letter-spacing: 0;
-    margin-left: 1px;
-    color: var(--secondary-text-color);
-  }
-  .hero-eta {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 2px;
-    min-width: 0;
-    color: var(--secondary-text-color);
-    font-size: 11.5px;
-    line-height: 1.35;
-    text-align: right;
-    font-variant-numeric: tabular-nums;
-    overflow-wrap: anywhere;
-  }
-  .hero-ready {
-    color: var(--primary-text-color);
-    font-size: 12px;
-    font-weight: 600;
+    font-size: 13px;
+    font-weight: 500;
   }
   .progress-meter {
-    margin-top: 9px;
+    height: 7px;
     --family-level-color: var(--hero-accent, var(--family-active));
   }
   .hero-meta {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    gap: 4px 12px;
-    margin-top: 9px;
-    color: var(--secondary-text-color);
-    font-size: 11.5px;
-    line-height: 1.45;
-    font-variant-numeric: tabular-nums;
+    justify-content: space-between;
+    gap: 2px 12px;
   }
-  .hero-meta span {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    min-width: 0;
-    overflow-wrap: anywhere;
+  .hero-facts > *:not(:last-child)::after {
+    content: " · ";
+  }
+  .hero-actions {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .hero .job-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .hero .job-controls > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .hero .family-action {
+    padding-inline: 8px;
+    font-size: 14px;
+  }
+  .hero .family-action ha-icon {
+    width: 20px;
+    height: 20px;
+    --mdc-icon-size: 20px;
+    flex-basis: 20px;
+  }
+  /* Reads as text in its line; the touch area is larger than the words. */
+  .cost-button {
+    position: relative;
+    padding: 0;
+    background: none;
+    font-variant-numeric: tabular-nums;
+    text-align: start;
+  }
+  .cost-button::after {
+    content: "";
+    position: absolute;
+    inset: -14px -8px;
   }
   .hero-art {
-    position: relative;
-    width: 84px;
-    height: 84px;
-    flex: 0 0 84px;
-    border-radius: 14px;
-    overflow: hidden;
-    background: color-mix(
-      in srgb,
-      var(--primary-text-color) 5%,
-      transparent
-    );
-    border: 1px solid
-      color-mix(in srgb, var(--primary-text-color) 8%, transparent);
+    flex: 0 0 76px;
     display: grid;
     place-items: center;
-    color: var(--secondary-text-color);
+    width: 76px;
+    height: 76px;
+    padding: 0;
+    border-radius: 12px;
+    overflow: hidden;
+    /* Light in both themes: slicer pictures are transparent, and dark filament must stay visible. */
+    background: linear-gradient(160deg, #b7bdd6, #8088a8);
+    color: #3b415a;
   }
   .hero-art img {
+    display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
-    display: block;
     transition: transform 0.2s ease;
   }
-  button.hero-art {
-    padding: 0;
-    cursor: pointer;
-  }
-  .hero-art-expand {
-    position: absolute;
-    right: 5px;
-    bottom: 5px;
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    display: grid;
-    place-items: center;
-    color: #fff;
-    background: rgba(5, 8, 12, 0.58);
-    backdrop-filter: blur(4px);
-  }
-  .hero-art-expand ha-icon {
-    width: 13px;
-    height: 13px;
-    --mdc-icon-size: 13px;
-    opacity: 1;
+  .hero-art ha-icon {
+    width: 28px;
+    height: 28px;
+    --mdc-icon-size: 28px;
   }
   @media (hover: hover) {
     button.hero-art:hover img {
       transform: scale(1.04);
     }
+    .cost-button:hover {
+      color: var(--primary-text-color);
+    }
   }
-  .hero-art > ha-icon {
-    width: 28px;
-    height: 28px;
-    --mdc-icon-size: 28px;
-    opacity: 0.65;
-  }
-  .cost-panel {
-    margin-top: auto;
-    padding-top: 14px;
-  }
-  .cost-button {
+
+  /* Nozzles, bed and chamber -------------------------------------------- */
+  .tile-pairs {
     display: grid;
-    grid-template-columns: 34px minmax(0, 1fr) 18px;
-    align-items: center;
-    gap: 10px;
-    width: 100%;
-    min-height: 58px;
-    padding: 10px;
-    border-radius: 13px;
-    background: color-mix(
-      in srgb,
-      var(--primary-text-color) 4%,
-      transparent
-    );
-    text-align: start;
-  }
-  @media (hover: hover) {
-  .cost-button:hover {
-    background: color-mix(
-      in srgb,
-      var(--primary-text-color) 7%,
-      transparent
-    );
-  }
-  }
-  .cost-icon {
-    width: 34px;
-    height: 34px;
-    border-radius: 50%;
-    display: grid;
-    place-items: center;
-    color: var(--family-active);
-    background: color-mix(
-      in srgb,
-      var(--family-active) 12%,
-      transparent
-    );
-  }
-  .cost-icon ha-icon {
-    width: 19px;
-    height: 19px;
-    --mdc-icon-size: 19px;
-  }
-  .cost-copy {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--tile-gap);
     min-width: 0;
-    display: grid;
-    gap: 1px;
   }
-  .cost-label {
+  .tile-pairs > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .nozzle {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-width: 0;
+  }
+  .tile-part {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    width: 100%;
+    min-width: 0;
+    padding: 12px;
+    border-radius: var(--tile-border-radius, 16px);
+    background: none;
+    text-align: start;
     font-size: 12px;
-    color: var(--family-muted-active);
-    line-height: 1.3;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    line-height: 1.4;
   }
-  .cost-value {
-    font-size: 17px;
+  button.tile-part:focus-visible {
+    outline-offset: -3px;
+  }
+  .nozzle > .tile-part:first-child {
+    gap: 4px;
+  }
+  .nozzle > .tile-part:not(:last-child) {
+    padding-bottom: 9px;
+  }
+  .tile-part + .tile-part {
+    position: relative;
+    flex: 1;
+    padding-top: 10px;
+  }
+  .tile-part + .tile-part::before {
+    content: "";
+    position: absolute;
+    inset: 0 12px auto;
+    border-top: 1px solid var(--divider-color);
+  }
+  .tile-title {
+    font-size: 14px;
     font-weight: 650;
-    letter-spacing: -0.02em;
+    line-height: 1.3;
+  }
+  .nozzle-temperature {
+    font-size: 23px;
+    font-weight: 650;
     line-height: 1.25;
     font-variant-numeric: tabular-nums;
   }
-  .cost-value.muted {
+  .nozzle-temperature small {
+    margin-inline-start: 5px;
     font-size: 13px;
-    font-weight: 600;
-    color: var(--family-muted-active);
-    letter-spacing: 0;
+    font-weight: 500;
+    color: var(--secondary-text-color);
   }
-  .cost-note {
-    font-size: 12px;
-    color: var(--family-muted-active);
-    line-height: 1.35;
+  .nozzle-temperature.family-unavailable {
+    font-size: 14px;
+  }
+  .tile-note,
+  .source-name {
+    color: var(--secondary-text-color);
     overflow-wrap: anywhere;
   }
-  .cost-chevron {
-    width: 18px;
-    height: 18px;
-    --mdc-icon-size: 18px;
-    color: var(--secondary-text-color);
-    opacity: 0.7;
-  }
-
-  /* Metrics ------------------------------------------------------------- */
-  .metrics {
-    --family-metric-columns: 2;
-  }
-  @container (min-width: 560px) {
-    .metrics {
-      --family-metric-columns: 4;
-    }
-  }
-  /* Shared metric geometry, with one printer-specific target/hint row. */
-  .metric { text-align: start; }
-  .metric-sub {
-    font-size: 12px;
-    line-height: 1.35;
-    color: var(--secondary-text-color);
-    font-variant-numeric: tabular-nums;
-    overflow-wrap: anywhere;
-  }
-
-  /* Telemetry ----------------------------------------------------------- */
-  .telemetry { --family-telemetry-columns: 2; }
-  .telemetry-cell:nth-child(2n) { border-inline-end: 0; }
-  @container (min-width: 560px) {
-    .telemetry { --family-telemetry-columns: 4; }
-    .telemetry-cell:nth-child(2) { border-inline-end: 1px solid var(--divider-color); }
-  }
-
-  /* AMS summary --------------------------------------------------------- */
-  .ams-summary {
-    display: grid;
-    gap: 8px;
-    min-width: 0;
-  }
-  .ams-all {
-    display: inline-flex;
-    align-items: center;
-    gap: 2px;
-    min-height: 44px;
-    padding: 8px 6px 8px 10px;
-    border-radius: 9px;
-    background: transparent;
-    color: var(--family-accent-text);
-    font-size: 11.5px;
-    font-weight: 600;
-  }
-  .ams-all ha-icon {
-    width: 18px;
-    height: 18px;
-    --mdc-icon-size: 18px;
-  }
-  .ams-summary-grid {
-    display: grid;
-    gap: 8px;
-    min-width: 0;
-  }
-  @container (min-width: 560px) {
-    .ams-summary-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-  .ams-summary-tile {
-    position: relative;
-    z-index: 1;
+  .source {
     display: grid;
     gap: 7px;
-    min-height: 92px;
-    padding: 12px;
-    border: 0;
-    border-radius: var(--tile-border-radius, 14px);
-    text-align: start;
-    color: inherit;
-    cursor: pointer;
+    min-width: 0;
+  }
+  .source-name {
+    font-weight: 600;
+  }
+  .spool-dots {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+  .spool-dot {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary-text-color) 25%, transparent);
+    background-color: color-mix(in srgb, var(--primary-text-color) 12%, transparent);
+  }
+  .spool-dot.none {
+    background-image: repeating-linear-gradient(45deg, transparent 0 3px, rgba(127, 127, 127, 0.3) 3px 5px);
+  }
+  .spool-dot.empty {
+    background-color: transparent;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary-text-color) 20%, transparent);
+  }
+  .spool-dot.active {
+    outline: 2px solid var(--family-active);
+    outline-offset: 2px;
   }
   @media (hover: hover) {
-    .ams-summary-tile:hover {
+    button.tile-part:hover,
+    .readings .family-device-face:hover {
       --secondary-text-color: var(--family-muted-active);
-      background: color-mix(
-        in srgb,
-        var(--primary-text-color) 5%,
-        var(--family-tile)
-      );
+      background: color-mix(in srgb, var(--primary-text-color) 4%, var(--family-tile));
     }
-  }
-  .ams-summary-head {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 5px 8px;
-    min-width: 0;
-  }
-  .ams-summary-head .ams-name {
-    font-size: 12.5px;
-  }
-  .ams-summary-tray {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-  }
-  .ams-summary-tray .tray-swatch {
-    width: 24px;
-    height: 24px;
-    flex: 0 0 24px;
-    border-radius: 7px;
-  }
-  .ams-summary-copy {
-    display: grid;
-    gap: 1px;
-    min-width: 0;
-  }
-  .ams-summary-copy strong {
-    font-size: 11.5px;
-    font-weight: 600;
-    line-height: 1.3;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .ams-summary-copy small {
-    color: var(--secondary-text-color);
-    font-size: 11px;
-    line-height: 1.35;
-    font-variant-numeric: tabular-nums;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .ams-summary-dots {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    min-width: 0;
-  }
-  .ams-dot {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    border: 1px solid rgba(0, 0, 0, 0.2);
-    background-color: color-mix(
-      in srgb,
-      var(--primary-text-color) 12%,
-      transparent
-    );
-    flex: 0 0 10px;
-  }
-  .ams-dot.none {
-    background-image: repeating-linear-gradient(
-      45deg,
-      transparent 0 2px,
-      rgba(127, 127, 127, 0.3) 2px 4px
-    );
-  }
-  .ams-dot.active {
-    outline: 2px solid var(--family-active);
-    outline-offset: 1px;
-  }
-  .ams-dot.empty {
-    opacity: 0.35;
-  }
-  .ams-summary-loaded {
-    margin-left: auto;
-    color: var(--secondary-text-color);
-    font-size: 11px;
-    line-height: 1.3;
-    white-space: nowrap;
+    .nozzle.on button.tile-part:hover,
+    .readings .family-device-face.on:hover {
+      background: color-mix(in srgb, var(--primary-text-color) 4%, var(--tile-face-active));
+    }
   }
 
-  @container (max-width: 420px) {
-    .hero {
-      padding: 16px;
+  /* Wide: the print beside the camera, and the readings in one row. */
+  @container (min-width: 560px) {
+    .overview-grid.with-camera {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    .hero-art {
-      width: 68px;
-      height: 68px;
-      flex-basis: 68px;
+    .readings:has(.nozzles):has(.heat) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
-    .cost-label {
-      white-space: normal;
+    .readings:has(.heat) .nozzles {
+      grid-column: span 2;
     }
-  }
-  @container (max-width: 340px) {
-    .hero-art {
-      width: 56px;
-      height: 56px;
-      flex-basis: 56px;
+    .readings:has(.nozzles) .heat {
+      grid-template-columns: minmax(0, 1fr);
     }
-    .hero-task {
-      font-size: 19px;
-    }
-    .hero-percent {
-      font-size: 38px;
+    .readings .heat > :last-child:nth-child(odd) {
+      grid-column: auto;
     }
   }
 `;

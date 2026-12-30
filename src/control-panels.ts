@@ -70,7 +70,7 @@ const SPEED_NOTES: Record<string, string> = {
 
 const wholeWithin = (value: number, min: number, max: number) => Math.min(max, Math.max(min, Math.round(value)));
 
-/** The control and skip pages, the job buttons, and the command queue and confirmation page every panel shares. */
+/** The control, speed and skip pages, the job buttons, and the command queue and confirmation page every panel shares. */
 export class PrinterControlPanels {
   readonly commands: CommandController;
   private confirmation?: Confirmation;
@@ -147,7 +147,8 @@ export class PrinterControlPanels {
     });
   }
 
-  jobRow(options: { feedback?: boolean } = {}): TemplateResult | typeof nothing {
+  /** Pause or Resume, and Stop. `more` adds the speed and skipping a part, each with a page of its own. */
+  jobRow(options: { feedback?: boolean; more?: boolean } = {}): TemplateResult | typeof nothing {
     const printer = this.context.printer();
     if (!printer) return nothing;
     const { controls } = printer;
@@ -179,8 +180,31 @@ export class PrinterControlPanels {
           disabled: this.commands.pending("job.stop") || !usable(controls.stop),
           onClick: (event?: Event) => this.confirmJob("stop", event),
         })}
+        ${options.more && controls.speed
+          ? actionPill({
+              label: usable(controls.speed) ? humanize(controls.speed.state) : "Speed",
+              ariaLabel: usable(controls.speed) ? `Print speed: ${humanize(controls.speed.state)}` : "Print speed",
+              icon: "mdi:speedometer", hasPopup: "dialog",
+              pending: this.commands.pending("job.speed"), pendingLabel: "Changing…",
+              disabled: !usable(controls.speed),
+              onClick: (event?: Event) => this.context.open("speed", event?.currentTarget as HTMLElement | undefined),
+            })
+          : nothing}
+        ${options.more && canSkip(printer)
+          ? actionPill({
+              label: "Skip a part", icon: "mdi:layers-remove", hasPopup: "dialog",
+              pending: this.commands.pending("job.skip"), pendingLabel: "Skipping…",
+              disabled: busy,
+              onClick: (event?: Event) => this.openSkip(event),
+            })
+          : nothing}
       </div>
       ${feedback}`;
+  }
+
+  private openSkip(event?: Event): void {
+    this.skipIds.clear();
+    this.context.open("skip", event?.currentTarget as HTMLElement | undefined);
   }
 
   private confirmJob(action: "pause" | "stop", event?: Event): void {
@@ -216,6 +240,8 @@ export class PrinterControlPanels {
         return this.confirmView(printer);
       case "skip":
         return this.skipView(printer);
+      case "speed":
+        return this.speedView(printer);
       default:
         return { title: "Printer control", content: this.controlContent(printer), wide: true };
     }
@@ -330,6 +356,26 @@ export class PrinterControlPanels {
     </div>`;
   }
 
+  private speedChoice(printer: PrinterEntities, speed: HassEntity): TemplateResult {
+    return this.choice("Print speed", speed, "job.speed",
+      (option) => optionCommand("job.speed", `${humanize(option)} speed`, "speed", option, printer),
+      (option) => SPEED_NOTES[option]);
+  }
+
+  private speedView(printer: PrinterEntities): PanelView {
+    const { speed } = printer.controls;
+    return {
+      title: "Print speed",
+      content: html`<div class="modal-content">
+        ${usable(speed) && controlState(printer) === "ready"
+          ? html`<div class="speed-choice">${this.speedChoice(printer, speed)}</div>
+              <p class="hint">100% is the speed the print was sliced for. Faster is louder and can look rougher.</p>`
+          : notice({ message: "Speed can be changed while the printer is printing.", tone: "neutral" })}
+        ${this.feedback("job")}
+      </div>`,
+    };
+  }
+
   private jobSection(printer: PrinterEntities): TemplateResult | typeof nothing {
     const status = printerStatus(printer);
     const { speed } = printer.controls;
@@ -343,9 +389,7 @@ export class PrinterControlPanels {
         ? speedReady
           ? html`<div class="control-block">
               <span class="control-label">Speed</span>
-              ${this.choice("Print speed", speed, "job.speed",
-                (option) => optionCommand("job.speed", `${humanize(option)} speed`, "speed", option, printer),
-                (option) => SPEED_NOTES[option])}
+              ${this.speedChoice(printer, speed)}
             </div>`
           : html`<p class="control-hint">${isActiveStatus(status)
               ? "Speed can be changed once the printer is printing."
@@ -359,10 +403,7 @@ export class PrinterControlPanels {
               label: "Choose…", ariaLabel: "Choose objects to skip", hasPopup: "dialog",
               pending: this.commands.pending("job.skip"), pendingLabel: "Skipping…",
               disabled: this.commands.pending("job"),
-              onClick: () => {
-                this.skipIds.clear();
-                this.context.open("skip");
-              },
+              onClick: () => this.openSkip(),
             }),
           })
         : nothing,

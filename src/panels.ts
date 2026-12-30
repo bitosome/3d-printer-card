@@ -1,14 +1,18 @@
 import type { TemplateResult, nothing } from "lit";
 import { notice } from "@bitosome/ha-card-ui";
+import type { SavedPrint } from "./bambu-control";
 import type { CommandController } from "./command-controller";
 import { awaitingFilamentAnswer, filamentBusy, type PrinterCommand } from "./commands";
 import { humanize, isIdleStatus, isPrintingStatus, printerStatus, type FormatContext } from "./model";
+import type { PrintLibrary } from "./print-library";
 import type { CardConfig, HomeAssistant, PrinterEntities } from "./types";
 
-export type ControlPage = "control" | "confirm" | "skip";
+export type ControlPage = "control" | "speed" | "skip" | "device" | "calibrate" | "confirm";
 export type FilamentPage = "ams" | "tray" | "drying" | "filament";
+/** Prints saved in Home Assistant, and starting one of them. Only with Bambu Control. */
+export type PrintPage = "prints" | "start";
 /** Every page of the card's one dialog. */
-export type DialogPage = "history" | "details" | "preview" | ControlPage | FilamentPage;
+export type DialogPage = "history" | "details" | "preview" | ControlPage | FilamentPage | PrintPage;
 
 /** What a panel may read and do: closures, so a panel never touches the card itself. */
 export interface PanelContext {
@@ -41,6 +45,13 @@ export interface CommandContext extends PanelContext {
   leave(pages?: number): void;
   /** What became of the last commands of these sections ("job", "filament", …). */
   feedback(...sections: string[]): TemplateResult | typeof nothing;
+}
+
+/** For the pages about saved prints. */
+export interface PrintContext extends CommandContext {
+  library: PrintLibrary;
+  /** Opens the start page for this print. It starts nothing. */
+  choosePrint(print: SavedPrint, opener?: HTMLElement): void;
 }
 
 /** One dialog page, as `renderFamilyDialog` wants it. */

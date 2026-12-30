@@ -1,9 +1,11 @@
 import { html, nothing, type TemplateResult } from "lit";
-import { UI_ICONS, UNAVAILABLE_TEXT, actionPill } from "@bitosome/ha-card-ui";
+import { UI_ICONS, UNAVAILABLE_TEXT, navigationRow } from "@bitosome/ha-card-ui";
+import { helperReason } from "./bambu-control";
 import {
   asNumber,
   available,
   currentAmps,
+  currentError,
   energyKwh,
   entityNumber,
   formatCurrent,
@@ -14,15 +16,16 @@ import {
   formatPercent,
   formatPower,
   formatPrice,
+  formatRelative,
   formatTemperature,
   formatVoltage,
   hmsErrors,
   humanize,
   isActiveStatus,
+  latestUpdate,
   parseTime,
   powerWatts,
   pricePerKwh,
-  printError,
   printerStatus,
   severityLabel,
   statusLabel,
@@ -34,6 +37,8 @@ import type { HassEntity, PrinterEntities } from "./types";
 
 export interface DetailsContext extends PanelContext {
   records: PrintRecords;
+  /** The last 24 hours of power, or nothing without a meter. */
+  powerChart(): TemplateResult | typeof nothing;
 }
 
 /** The details page: every reading of the printer, grouped, current problems first. */
@@ -139,7 +144,7 @@ export class DetailsPanel {
       : "—";
     const planned = start && end ? formatDuration(end - start) : null;
     const errors = hmsErrors(printer.hms);
-    const error = printError(printer.printError);
+    const error = currentError(printer);
     const rawObjects = printer.printableObjects?.attributes?.objects;
     const objectNames =
       rawObjects && typeof rawObjects === "object"
@@ -182,14 +187,6 @@ export class DetailsPanel {
         { collapsed: errors.length === 0 },
       )}`;
     return html`<div class="modal-content">
-      <div class="dialog-intro">
-
-        ${actionPill({
-          label: "View print history",
-          icon: UI_ICONS.history,
-          onClick: () => this.context.open("history"),
-        })}
-      </div>
       ${error || errors.length ? problems : nothing}
       ${this.group("Print job", [
         this.dataRow("State", statusLabel(printerStatus(printer)), printer.printer.entity_id),
@@ -310,7 +307,15 @@ export class DetailsPanel {
           printer.energy?.entity_id,
         ),
       ])}
+      ${this.context.powerChart()}
+      ${navigationRow({
+        label: "Print history",
+        secondary: "Time and electricity cost of each print",
+        icon: UI_ICONS.history,
+        onClick: () => this.context.open("history"),
+      })}
       ${this.group("Machine", [
+        this.dataRow("Updated", formatRelative(latestUpdate(printer), now), printer.printer.entity_id),
         this.dataRow("Online", printer.online?.state ?? "—", printer.online?.entity_id),
         this.optionalRow("Active nozzle", printer.activeNozzle),
         this.optionalRow("Left nozzle filament", printer.leftTray, this.extruderText(printer.leftTray, printer.leftFilament)),
@@ -323,7 +328,8 @@ export class DetailsPanel {
         this.dataRow("Wi-Fi signal", printer.wifi ? `${printer.wifi.state} ${unitOf(printer.wifi)}` : "—", printer.wifi?.entity_id),
         this.dataRow("IP address", printer.ip?.state ?? "—", printer.ip?.entity_id),
         this.dataRow("Serial", printer.serial ?? "—", printer.printer.entity_id),
-        this.dataRow("MQTT mode", humanize(printer.mqttMode?.state), printer.mqttMode?.entity_id),
+        this.dataRow("Connection", printer.mqttMode?.state === "bambu_cloud" ? "Bambu Lab cloud" : humanize(printer.mqttMode?.state), printer.mqttMode?.entity_id),
+        printer.helper ? this.dataRow("Bambu Control", helperReason(printer.helper) ?? "Ready") : nothing,
         this.dataRow("SD card", humanize(printer.sdCard?.state), printer.sdCard?.entity_id),
         this.optionalRow("Storage", printer.storageFree, this.storageText(printer)),
         this.optionalRow("Last timelapse", printer.lastTimelapse, printer.lastTimelapse?.state),

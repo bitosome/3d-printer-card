@@ -93,23 +93,23 @@ check(
 );
 check(
   "hero exposes live print metrics",
-  text(root?.querySelector(".hero-meta")).includes("Layer 78 / 210") &&
+  text(root?.querySelector(".hero-meta")).includes("Layer 78 of 210") &&
     text(root?.querySelector(".hero-meta")).includes("84.2 g"),
 );
-const metricText = [...(root?.querySelectorAll(".metric") || [])].map(text).join(" | ");
+const nozzleText = (side) => text(root?.querySelector(`[data-nozzle="${side}"]`));
 check(
-  "metrics show bed, nozzle, chamber and power",
-  metricText.includes("Bed") &&
-    metricText.includes("220") &&
-    metricText.includes("Chamber") &&
-    metricText.includes("312"),
-  metricText,
+  "each nozzle shows its temperature, target and what feeds it",
+  nozzleText("left").includes("220°C") && nozzleText("left").includes("Target 220 °C") && nozzleText("left").includes("AMS 1") &&
+    nozzleText("right").includes("38°C") && nozzleText("right").includes("Not used") && nozzleText("right").includes("AMS 2"),
+  `${nozzleText("left")} | ${nozzleText("right")}`,
 );
+const powerTile = root?.querySelector("printer-accessory-controls")?.shadowRoot?.querySelector('[data-accessory="printer"]');
 check(
-  "telemetry shows power cost inputs",
-  text(root?.querySelector(".telemetry")).includes("1.36 A") &&
-    text(root?.querySelector(".telemetry")).includes("0.162") &&
-    text(root?.querySelector(".telemetry")).includes("kWh"),
+  "bed, chamber and the power in use are on the overview",
+  text(root?.querySelector('[data-reading="bed"]')).includes("60 °C · target 60") &&
+    text(root?.querySelector('[data-reading="chamber"]')).includes("31 °C · off") &&
+    text(powerTile).includes("312 W"),
+  text(powerTile),
 );
 check(
   "camera tile renders the stream/snapshot surface",
@@ -158,27 +158,39 @@ const moreInfoEvents = [];
 card.addEventListener("hass-more-info", (event) => {
   moreInfoEvents.push(event.detail?.entityId);
 });
-root?.querySelector('[data-metric="chamber"]')?.click();
+root?.querySelector('[data-reading="chamber"]')?.click();
 await tick(60);
 check(
-  "a temperature tile opens native entity details, not the full card dialog",
-  moreInfoEvents.includes("sensor.h2d_demo_chamber_temperature") &&
-    !root?.querySelector("dialog.family-dialog"),
+  "a temperature tile leads to the page that sets it",
+  root?.querySelector("dialog.family-dialog")?.getAttribute("aria-label") === "Printer control" && !moreInfoEvents.length,
 );
-root?.querySelector('[data-telemetry="current"]')?.click();
-await tick(40);
+root.querySelector('dialog [title="Close"]').click();
+await tick(80);
+card.setConfig({ ...cardConfig, show_controls: false });
+await tick(1400);
+root?.querySelector('[data-reading="chamber"]')?.click();
+await tick(60);
 check(
-  "telemetry cells open their own entity details",
-  moreInfoEvents.includes("sensor.demo_printer_current"),
+  "on a card without controls it opens native entity details",
+  moreInfoEvents.includes("sensor.h2d_demo_chamber_temperature") &&
+    !root?.querySelector("dialog.family-dialog") && !root?.querySelector('[data-nav="control"], .job-controls'),
 );
+card.setConfig(cardConfig);
+await tick(1400);
 
 check(
-  "overview shows a compact AMS summary, not eight full trays",
-  root?.querySelectorAll(".ams-summary-tile").length === 2 &&
+  "each nozzle shows its spools as colours with names for screen readers, not eight full trays",
+  root?.querySelectorAll('[data-nozzle="left"] .spool-dot').length === 4 &&
+    root?.querySelectorAll('[data-nozzle="right"] .spool-dot').length === 4 &&
     !root?.querySelector(".ams-card") &&
-    text(root?.querySelector(".ams-summary-tile")).includes("Bambu PLA Basic"),
+    nozzleText("left").includes("Tray 1 red Bambu PLA Basic"),
+  nozzleText("left"),
 );
-const amsOpener = root.querySelector(".ams-summary-tile");
+check(
+  "the tray in use is marked and said in words",
+  root?.querySelectorAll(".spool-dot.active").length === 1 && nozzleText("left").includes("Printing from tray 1"),
+);
+const amsOpener = root.querySelector('[data-nozzle="left"] .sources');
 const overviewBeforeAms = root.querySelector("main.panel");
 const cameraBeforeAms = root.querySelector("ha-camera-stream");
 amsOpener.click();
@@ -205,8 +217,8 @@ root.querySelector('[data-nav="ams"]').click(); await tick(80);
 check("AMS bottom menu opens the same modal", root.querySelector("dialog")?.getAttribute("aria-label") === "AMS" && root.querySelector('[data-nav="ams"]').getAttribute("aria-haspopup") === "dialog");
 root.querySelector("dialog").dispatchEvent(new Event("cancel", {cancelable:true})); await tick(80);
 check("AMS Escape restores its menu opener", root.activeElement === root.querySelector('[data-nav="ams"]'));
-check("main overview stays visible without a redundant launcher", !!root.querySelector(".metrics") && !root.querySelector('[data-nav="overview"]'));
-check("bottom menu exposes only Control, AMS, History and Details dialogs", [...root.querySelectorAll("[data-nav]")].map(button => button.dataset.nav).join() === "control,ams,history,details" && [...root.querySelectorAll("[data-nav]")].every(button => button.getAttribute("aria-haspopup") === "dialog"));
+check("main overview stays visible without a redundant launcher", !!root.querySelector(".readings") && !root.querySelector('[data-nav="overview"]'));
+check("bottom menu exposes only Prints, Control, Filament and Details dialogs", [...root.querySelectorAll("[data-nav]")].map(button => button.dataset.nav).join() === "prints,control,ams,details" && [...root.querySelectorAll("[data-nav]")].every(button => button.getAttribute("aria-haspopup") === "dialog"));
 
 // Clickable model preview ------------------------------------------------
 root?.querySelector("button.hero-art")?.click();
@@ -226,12 +238,6 @@ check(
   "current print cost is estimated from recorder power",
   /€\s?0\.\d\d/.test(costText) && costText.startsWith("≈"),
   costText,
-);
-check(
-  "24 h chart renders power and current",
-  !!root?.querySelector(".chart-panel svg.family-chart") &&
-    root.querySelectorAll('.chart-panel .family-chart-line[data-series="power"]').length > 0 &&
-    root.querySelectorAll('.chart-panel .family-chart-line[data-series="current"]').length > 0,
 );
 check("no printer or HA service was called", serviceCalls.length === 0);
 
@@ -316,8 +322,24 @@ const detailsText = text(dialog);
 check("details dialog opens", !!dialog && dialog.open === true);
 check(
   "details provide print history without technical filler",
-  detailsText.includes("Printer details") && detailsText.includes("View print history"),
+  detailsText.includes("Printer details") && !!dialog.querySelector(".family-navigation-row") && detailsText.includes("Print history"),
 );
+check(
+  "24 h chart renders power and current",
+  !!dialog?.querySelector(".chart-panel svg.family-chart") &&
+    dialog.querySelectorAll('.chart-panel .family-chart-line[data-series="power"]').length > 0 &&
+    dialog.querySelectorAll('.chart-panel .family-chart-line[data-series="current"]').length > 0,
+);
+check(
+  "details keep the measured current and the tariff behind the cost",
+  detailsText.includes("1.36 A") && detailsText.includes("0.162") && detailsText.includes("kWh"),
+);
+[...dialog.querySelectorAll(".data-row")].find((row) => text(row).startsWith("Current") && text(row).includes("A"))?.click();
+await tick(40);
+check("a row of the details opens its own entity", moreInfoEvents.includes("sensor.demo_printer_current"));
+root?.querySelector('[data-nav="details"]')?.click();
+await tick(200);
+dialog = root?.querySelector("dialog.family-dialog");
 check(
   "details show print job, elapsed time and formatted material data",
   detailsText.includes("Print job") &&
@@ -343,7 +365,8 @@ const spoolText = async (remain) => {
   card.hass = { ...hass, states: { ...hass.states, [spoolId]: { ...hass.states[spoolId], state: "Generic PLA",
     attributes: { name: "Generic PLA", type: "PLA", remain, color: "#FF0000FF" } } } };
   await tick(80);
-  return text([...root.querySelectorAll(".ams-summary-tile")].at(-1)?.querySelector(".ams-summary-copy small"));
+  return text([...root.querySelectorAll('[data-nozzle="left"] .source')].find((source) => text(source).startsWith("External spool"))
+    ?.querySelector(".tile-note"));
 };
 const spool45 = await spoolText(45);
 const spoolUnknown = await spoolText(-1);
@@ -352,10 +375,6 @@ check(
   "external spool summary formats remaining filament like AMS trays",
   spool45 === "PLA · 45%" && spoolUnknown === "PLA" && spoolZero === "PLA · 0%",
   JSON.stringify([spool45, spoolUnknown, spoolZero]),
-);
-check(
-  "AMS state uses the shared chip",
-  [...root.querySelectorAll(".ams-summary-tile .family-chip.ams-state")].some((chip) => text(chip) === "Active"),
 );
 card.hass = hass;
 await tick(80);
