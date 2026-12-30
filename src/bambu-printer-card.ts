@@ -11,8 +11,6 @@ import { repeat } from "lit/directives/repeat.js";
 import {
   FamilyChartController,
   FamilyFlowController,
-  MediaZoomController,
-  MediaFullscreenFallbackController,
   NOT_CONFIGURED_TEXT,
   UI_ICONS,
   UNAVAILABLE_TEXT,
@@ -24,22 +22,15 @@ import {
   chartSkeleton,
   chartState,
   designTokens,
-  createMediaFullscreenAPI,
-  ensureCameraStreamElements,
-  isMediaFullscreen,
   levelMeter,
-  mediaButton,
-  mediaControls,
-  mediaMessage,
-  mediaZoomReset,
   notice,
   renderFamilyDialog,
   showEntityMoreInfo,
   stateChip,
   tileGlow,
-  toggleMediaFullscreen,
 } from "@bitosome/ha-card-ui";
 import "./accessory-controls";
+import { CameraView } from "./camera-view";
 import { controlState } from "./commands";
 import { PrinterControlPanels } from "./control-panels";
 import type { ControlPage, DialogPage, PanelContext } from "./panels";
@@ -145,26 +136,8 @@ export class BambuPrinterCard extends LitElement {
   @property({ attribute: false }) hass?: HomeAssistant;
   @state() private config?: CardConfig;
   @state() private printer: PrinterEntities | null = null;
-  @state() private cameraReady = false;
-  @state() private cameraLive = true;
-  @state() private cameraFullscreen = false;
-  @state() private cameraLoadError = false;
-  @state() private cameraExpanding = false;
   @state() private imageFailed = false;
 
-  private cameraZoom = new MediaZoomController(this, {
-    enabled: () => this.cameraFullscreen,
-  });
-  private cameraFallback = new MediaFullscreenFallbackController(this, {
-    onChange: (active) => {
-      this.cameraFullscreen = active;
-      this.cameraZoom.reset();
-    },
-  });
-  private flow: FamilyFlowController<DialogPage> = new FamilyFlowController<DialogPage>(this, {
-    guard: () => this.panels.guard(),
-    onClose: () => this.panels.closed(),
-  });
   private context: PanelContext = {
     hass: () => this.hass,
     config: () => this.config,
@@ -173,6 +146,11 @@ export class BambuPrinterCard extends LitElement {
     open: (page, opener) => this.openDialog(page, opener ?? this.focusedElement),
     moreInfo: (entityId) => this.moreInfo(entityId),
   };
+  private camera = new CameraView(this, { ...this.context, flow: () => this.flow });
+  private flow: FamilyFlowController<DialogPage> = new FamilyFlowController<DialogPage>(this, {
+    guard: () => this.panels.guard(),
+    onClose: () => this.panels.closed(),
+  });
   private panels = new PrinterControlPanels(this, this.flow, this.context);
   private charts = new FamilyChartController(this);
   private records = new PrintRecords(this, {
@@ -181,13 +159,7 @@ export class BambuPrinterCard extends LitElement {
     // A pointer pass or key press picked a past bucket; fresh data follows now again.
     loaded: (chart) => this.charts.select(powerChartId(chart), undefined),
   });
-  private cameraExpansion = 0;
-  /** Native fullscreen this card entered, tracked so exit works inside nested shadow roots. */
-  private cameraNativeFullscreen = false;
   private lastCoverUrl = "";
-  private cameraLoadStarted = false;
-  private cameraLoadKey = "";
-  private cameraGeneration = 0;
 
   setConfig(config: CardConfig): void {
     const next = validateConfig(config);
@@ -196,19 +168,11 @@ export class BambuPrinterCard extends LitElement {
     if (previous === JSON.stringify(next)) return;
     this.flow.forceClose(false);
     this.panels.reset();
-    this.closeCamera();
+    this.camera.reset();
     this.records.reset();
     this.printer = null;
     this.lastCoverUrl = "";
     this.imageFailed = false;
-    this.cameraGeneration++;
-    this.cameraLoadStarted = false;
-    this.cameraReady = false;
-    this.cameraLoadError = false;
-    this.cameraExpanding = false;
-    this.cameraExpansion++;
-    this.cameraZoom.reset();
-    this.cameraLive = true;
     if (this.hass && this.isConnected) this.handleHass();
     this.requestUpdate();
   }
@@ -237,26 +201,11 @@ export class BambuPrinterCard extends LitElement {
 
   connectedCallback(): void {
     super.connectedCallback();
-    document.addEventListener("fullscreenchange", this.onFullscreenChange);
-    document.addEventListener("webkitfullscreenchange", this.onFullscreenChange);
     this.handleHass();
   }
 
   firstUpdated(): void {
-    void this.ensureCameraElements();
-  }
-
-  disconnectedCallback(): void {
-    document.removeEventListener("fullscreenchange", this.onFullscreenChange);
-    document.removeEventListener("webkitfullscreenchange", this.onFullscreenChange);
-    this.closeCamera();
-    this.cameraExpansion++;
-    this.cameraExpanding = false;
-    this.cameraZoom.reset();
-    this.cameraFullscreen = false;
-    this.cameraGeneration++;
-    this.cameraLoadStarted = false;
-    super.disconnectedCallback();
+    void this.camera.ensure();
   }
 
   protected updated(changed: PropertyValues): void {
@@ -298,12 +247,7 @@ export class BambuPrinterCard extends LitElement {
       return;
     }
     const next = resolvePrinter(this.hass.states, this.config, this.hass);
-    if (next?.camera?.entity_id !== this.printer?.camera?.entity_id) {
-      this.closeCamera();
-      this.cameraGeneration++;
-      this.cameraLoadStarted = false;
-      this.cameraReady = false;
-    }
+    if (next?.camera?.entity_id !== this.printer?.camera?.entity_id) this.camera.restart();
     if (!next) {
       if (this.printer) this.records.forget();
       this.printer = null;
@@ -312,7 +256,7 @@ export class BambuPrinterCard extends LitElement {
     this.printer = next;
     this.panels.settle();
     this.resetImageFailure(next);
-    this.ensureCameraElements();
+    void this.camera.ensure();
     this.records.settle();
   }
 
@@ -327,104 +271,6 @@ export class BambuPrinterCard extends LitElement {
   private coverUrl(printer = this.printer): string {
     const value = printer?.coverImage?.attributes?.entity_picture;
     return typeof value === "string" ? value : "";
-  }
-
-  // -------------------------------------------------------------------------
-  // Camera
-  // -------------------------------------------------------------------------
-
-  private get cameraUsesWebRtc(): boolean {
-    const type = this.printer?.camera?.attributes?.frontend_stream_type;
-    return typeof type === "string" && type.toLowerCase() === "web_rtc";
-  }
-
-  private async ensureCameraElements(): Promise<void> {
-    if (
-      !this.config?.show_camera ||
-      !this.printer?.camera
-    ) {
-      return;
-    }
-    const cameraId = this.printer.camera.entity_id;
-    const tag = this.cameraUsesWebRtc
-      ? "ha-web-rtc-player"
-      : "ha-camera-stream";
-    const key = `${cameraId}:${tag}`;
-    if (this.cameraLoadStarted && this.cameraLoadKey === key) return;
-    if (this.cameraLoadKey !== key) this.cameraZoom.reset();
-    this.cameraLoadKey = key;
-    this.cameraLoadStarted = true;
-    this.cameraReady = false;
-    const generation = ++this.cameraGeneration;
-    this.cameraLoadError = false;
-    try {
-      await ensureCameraStreamElements(cameraId, tag);
-      if (generation === this.cameraGeneration && this.isConnected) this.cameraReady = true;
-    } catch {
-      if (generation === this.cameraGeneration && this.isConnected) this.cameraLoadError = true;
-    }
-  }
-
-  private retryCamera = (): void => {
-    this.cameraLoadStarted = false;
-    void this.ensureCameraElements();
-  };
-
-  private closeCamera(): void {
-    this.cameraExpansion++;
-    this.cameraExpanding = false;
-    this.cameraFallback.close(false);
-    this.cameraZoom.reset();
-    const frame = this.shadowRoot?.querySelector(".camera-frame");
-    const api = createMediaFullscreenAPI(document);
-    if ((frame && isMediaFullscreen(api, frame)) || (this.cameraNativeFullscreen && api.isFullscreen)) {
-      void api.exit().catch(() => undefined);
-    }
-    this.cameraNativeFullscreen = false;
-  }
-
-  private onFullscreenChange = (): void => {
-    const frame = this.shadowRoot?.querySelector(".camera-frame");
-    const api = createMediaFullscreenAPI(document);
-    if (!api.isFullscreen) this.cameraNativeFullscreen = false;
-    const active =
-      this.cameraFallback.active ||
-      this.cameraNativeFullscreen ||
-      (!!frame && isMediaFullscreen(api, frame));
-    if (active !== this.cameraFullscreen) this.cameraZoom.reset();
-    this.cameraFullscreen = active;
-  };
-
-  private async expandCamera(opener: HTMLElement): Promise<void> {
-    if (this.cameraExpanding) return;
-    if (this.cameraFallback.active) {
-      this.cameraFallback.close();
-      return;
-    }
-    const generation = this.flow.generation;
-    const expansion = ++this.cameraExpansion;
-    const frame = this.shadowRoot?.querySelector<HTMLElement>(".camera-frame");
-    if (!frame) return;
-    this.cameraExpanding = true;
-    const api = createMediaFullscreenAPI(document);
-    if (this.cameraFullscreen && api.isFullscreen) {
-      // The frame owns native fullscreen; exit directly so the button always
-      // collapses, even where the browser reports only an outer shadow host.
-      await api.exit().catch(() => undefined);
-      if (expansion === this.cameraExpansion) this.cameraExpanding = false;
-      this.onFullscreenChange();
-      return;
-    }
-    const wasFullscreen = api.isFullscreen;
-    const handled = await toggleMediaFullscreen(api, frame);
-    if (expansion === this.cameraExpansion) this.cameraExpanding = false;
-    if (!this.isConnected || expansion !== this.cameraExpansion || generation !== this.flow.generation) {
-      if (isMediaFullscreen(api, frame)) await api.exit().catch(() => undefined);
-      return;
-    }
-    if (!wasFullscreen && api.isFullscreen) this.cameraNativeFullscreen = true;
-    this.onFullscreenChange();
-    if (!handled && !api.isFullscreen && !this.flow.active) this.cameraFallback.open(frame, opener);
   }
 
   // -------------------------------------------------------------------------
@@ -747,7 +593,7 @@ export class BambuPrinterCard extends LitElement {
     const camera = this.printer?.camera;
     const showCamera = !!this.config?.show_camera && !!camera;
     return html`<div class="overview-grid">
-      ${this.renderHero()} ${showCamera ? this.renderCamera() : nothing}
+      ${this.renderHero()} ${showCamera ? this.camera.render() : nothing}
     </div>`;
   }
 
@@ -954,106 +800,6 @@ export class BambuPrinterCard extends LitElement {
         </div>
       </section>
     </div>`;
-  }
-
-  private renderCamera(): TemplateResult {
-    const camera = this.printer?.camera;
-    if (!camera) return html``;
-    const picture =
-      typeof camera.attributes?.entity_picture === "string"
-        ? camera.attributes.entity_picture
-        : "";
-    const webRtc = this.cameraUsesWebRtc;
-    const live =
-      this.cameraLive && this.cameraReady && available(camera);
-    const loading =
-      this.cameraLive && !this.cameraReady && !this.cameraLoadError && available(camera);
-    const fullscreen = this.cameraFullscreen;
-    const toggleLive = (): void => {
-      this.cameraLive = !this.cameraLive;
-      this.cameraZoom.reset();
-      if (this.cameraLive && this.cameraLoadError) this.retryCamera();
-    };
-    // Same view controls as Camera Card: the label names the next action and
-    // the primary fill marks fullscreen as on.
-    const controls = [
-      this.cameraLoadError && this.cameraLive
-        ? mediaButton({
-            icon: "mdi:reload",
-            label: "Retry live stream",
-            onClick: this.retryCamera,
-          })
-        : nothing,
-      picture || live
-        ? mediaButton({
-            icon: this.cameraLive ? "mdi:image-outline" : "mdi:video-outline",
-            label: this.cameraLive ? "Show snapshot" : "Show live stream",
-            onClick: toggleLive,
-          })
-        : nothing,
-      mediaButton({
-        icon: "mdi:fullscreen",
-        activeIcon: "mdi:fullscreen-exit",
-        active: fullscreen,
-        label: fullscreen ? "Exit fullscreen" : "Enter fullscreen",
-        disabled: this.cameraExpanding,
-        onClick: (event: Event) =>
-          void this.expandCamera(event.currentTarget as HTMLElement),
-      }),
-    ];
-    return html`<section
-      class="camera-tile family-surface"
-      aria-label="Printer camera"
-    >
-      <div class="camera-frame ${fullscreen ? "family-media-fullscreen" : ""}">
-        <div class="camera-viewport"
-          @touchstart=${this.cameraZoom.touchStart}
-          @touchmove=${this.cameraZoom.touchMove}
-          @touchend=${this.cameraZoom.touchEnd}
-          @touchcancel=${this.cameraZoom.touchEnd}
-          @click=${{ handleEvent: (event: Event) => this.cameraZoom.consumeClick(event), capture: true }}
-        >
-          <div class="camera-media" style=${`transform:${this.cameraZoom.transform}`}>
-            ${live
-              ? webRtc
-                ? html`<ha-web-rtc-player
-                    .hass=${this.hass}
-                    .entityid=${camera.entity_id}
-                    .controls=${false}
-                    .muted=${true}
-                    autoplay
-                    playsinline
-                  ></ha-web-rtc-player>`
-                : html`<ha-camera-stream
-                    .hass=${this.hass}
-                    .stateObj=${camera}
-                    .controls=${false}
-                    .muted=${true}
-                  ></ha-camera-stream>`
-              : picture
-                ? html`<img
-                    class="camera-image"
-                    src=${picture}
-                    alt="Printer camera snapshot"
-                  />`
-                : nothing}
-          </div>
-          ${!live && !picture
-            ? mediaMessage(loading ? "Loading camera…" : "Camera unavailable", {
-                icon: loading ? "mdi:camera-outline" : "mdi:camera-off-outline",
-              })
-            : nothing}
-        </div>
-        ${mediaControls(controls)}
-        ${fullscreen
-          ? mediaZoomReset({
-              hass: this.hass,
-              scale: this.cameraZoom.state.scale,
-              onClick: () => this.cameraZoom.reset(),
-            })
-          : nothing}
-      </div>
-    </section>`;
   }
 
   private metric(

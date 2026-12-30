@@ -99,7 +99,7 @@ opener.click(); await settle();
 const cameraEntityId = cardConfig.camera_entity;
 const withoutCamera = { ...fixtureHass.states }; delete withoutCamera[cameraEntityId];
 card.hass = { ...card.hass, states: withoutCamera }; await settle();
-assert.equal(card.cameraFallback.active, false);
+assert.equal(card.camera.fallback.active, false);
 assert.notEqual(document.documentElement.style.overflow, "hidden");
 card.hass = { ...card.hass, states: fixtureHass.states }; await settle();
 assert.ok(root.querySelector("ha-camera-stream"));

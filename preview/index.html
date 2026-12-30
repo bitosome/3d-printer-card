@@ -337,7 +337,7 @@
       } else if (dialog === "camera") {
         // Exercise the mobile top-layer fallback without relying on the
         // desktop browser's native fullscreen support.
-        card.cameraFallback.open(card.shadowRoot.querySelector(".camera-frame"), card.shadowRoot.querySelector('[aria-label="Enter fullscreen"]'));
+        card.camera.fallback.open(card.shadowRoot.querySelector(".camera-frame"), card.shadowRoot.querySelector('[aria-label="Enter fullscreen"]'));
       }
       // ?click=Label|Label opens deeper pages for a screenshot, by accessible name or text.
       for (const label of (params.get("click") || "").split("|").filter(Boolean)) {
