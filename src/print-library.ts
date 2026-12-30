@@ -140,8 +140,8 @@ export class PrintLibrary implements ReactiveController {
 
   /** What to call the print behind the name the printer shows; empty without a name. */
   title(task: string | null | undefined): string {
-    const start = this.context.printer()?.helper?.start;
-    if (task && start?.title && start.taskName === task) return start.title;
-    return this.file(task)?.title || taskTitle(task ?? "");
+    const helper = this.context.printer()?.helper;
+    if (task && helper?.start.title && helper.start.taskName === task) return helper.start.title;
+    return this.file(task)?.title || taskTitle(task ?? "", !!helper);
   }
 }

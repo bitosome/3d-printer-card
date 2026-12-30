@@ -78,6 +78,8 @@ const nameKey = (name: string) => name.replace(/[<>[\]:/\\|?*"]/g, "").trim().to
 const fileName = ({ path }: SavedPrint) => path.replace(/^.*\//, "").replace(/(\.gcode)?\.3mf$/i, "");
 /** The size that the Bambu Lab integration puts in front of a file's name. */
 const withoutSize = (name: string) => name.replace(/^\d{5,}-/, "");
+/** "20261230-Vase" */
+const DATED = /^(19|20)\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])-/;
 
 /** Every row of the history asks for a name at every update, so the names of a list are read once. */
 const names = new WeakMap<readonly SavedPrint[], Map<string, SavedPrint>>();
@@ -103,8 +105,12 @@ export const printNamed = (prints: readonly SavedPrint[], task: string): SavedPr
 /** The printer runs a calibration as a job of this name. */
 export const isCalibration = (task: string | null | undefined): boolean => !!task && /auto_cali_for_user/i.test(task);
 
-/** What to call a print that only its name on the printer tells about. */
-export const taskTitle = (task: string): string => isCalibration(task) ? "Calibration" : withoutSize(task.trim());
+/** What to call a print that only its name on the printer tells about. `sized`: Bambu Control may have named it after its file. */
+export function taskTitle(task: string, sized: boolean): string {
+  if (isCalibration(task)) return "Calibration";
+  const name = task.trim();
+  return sized && !DATED.test(name) ? withoutSize(name) : name;
+}
 
 /** The start is about this plate, or about some plate of this file when it is not told which. */
 export const isAbout = (start: PrintStart, { path, plate }: Pick<SavedPrint, "path" | "plate">): boolean =>

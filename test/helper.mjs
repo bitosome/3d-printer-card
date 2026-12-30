@@ -313,8 +313,23 @@ pass("the cover changes with the print, and shows nothing while the printer has 
   const names = $$("dialog .record-copy strong").map(words);
   assert.deepEqual([names[0], names.at(-1)], ["Desk organizer", "Calibration"]);
   await close();
-  await mount("printing", {}, () => set(task, "2026-Calendar"));
-  assert.equal(words($(".hero-task")), "2026-Calendar", "a short number belongs to the name");
+  // A short number and a date belong to the name, and without Bambu Control nothing puts a size in front.
+  for (const [name, shown, helped] of [
+    ["2026-Calendar", "2026-Calendar", true], ["20261230-Vase", "20261230-Vase", true], ["20269930-Vase", "Vase", true],
+    ["20261230-Vase", "20261230-Vase", false], ["4567890-spool holder", "4567890-spool holder", false],
+  ]) {
+    await mount("printing", {}, () => {
+      if (!helped) applyScenario("no-helper");
+      set(task, name);
+    });
+    assert.equal(words($(".hero-task")), shown, `${name}, ${helped ? "with" : "without"} Bambu Control`);
+    $(".cost-button").click();
+    await settle(12);
+    card.records.history = { ...card.records.history, sessions: card.records.history.sessions.map((session) => ({ ...session, task: name })) };
+    await settle();
+    assert.equal(words($("dialog .record-copy strong")), shown, "the history says the same");
+    await close();
+  }
 }
 pass("the size in front of a file's name is never shown");
 
