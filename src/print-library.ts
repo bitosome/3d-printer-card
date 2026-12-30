@@ -124,16 +124,24 @@ export class PrintLibrary implements ReactiveController {
     return (start?.path && this.list?.prints.find((print) => isAbout(start, print))) || null;
   }
 
-  /** The saved print behind the name the printer shows. */
-  named(task: string | null | undefined): SavedPrint | null {
+  /** The saved file behind the name the printer shows, as one of its plates. */
+  file(task: string | null | undefined): SavedPrint | null {
     const start = this.context.printer()?.helper?.start;
     return (task && start?.taskName === task && this.started()) || printNamed(this.list?.prints ?? [], task ?? "");
+  }
+
+  /** The saved print behind the name the printer shows; null too when the file has several plates and nobody says which it was. */
+  named(task: string | null | undefined): SavedPrint | null {
+    const print = this.file(task);
+    const start = this.context.printer()?.helper?.start;
+    if (!print || (start?.taskName === task && start?.plate === print.plate)) return print;
+    return this.list!.prints.some(({ path, plate }) => path === print.path && plate !== print.plate) ? null : print;
   }
 
   /** What to call the print behind the name the printer shows; empty without a name. */
   title(task: string | null | undefined): string {
     const start = this.context.printer()?.helper?.start;
     if (task && start?.title && start.taskName === task) return start.title;
-    return this.named(task)?.title || taskTitle(task ?? "");
+    return this.file(task)?.title || taskTitle(task ?? "");
   }
 }

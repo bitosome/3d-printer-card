@@ -77,6 +77,8 @@ export function startProgress(printer: PrinterEntities, context: PrintContext): 
       : nothing}`;
 }
 
+const LOOK_AGAIN_MS = 5_000;
+
 /** The page of one saved print: what it needs, the trays it prints from, and its start. */
 export class StartPanel {
   /** Routes carry no parameters, so the page remembers which print it is about. */
@@ -87,6 +89,7 @@ export class StartPanel {
   private generation = 0;
   /** The state of the printer that the plan, or the wait for it, belongs to. */
   private plannedFor = "";
+  private plannedAt = 0;
   /** The last start that was over before this page had anything to do with it. */
   private earlierStart = "";
 
@@ -142,7 +145,13 @@ export class StartPanel {
     }
     if (!startsPrints(printer, this.context.config()) || this.underWay(printer)) return;
     const key = planKey(printer);
-    if (key !== this.plannedFor) void this.load(printer, key);
+    if (key !== this.plannedFor || this.contradicted(printer)) void this.load(printer, key);
+  }
+
+  /** A plan made in a short gap of the connection says that the printer is away, and the control sensor may never notice the gap. */
+  private contradicted(printer: PrinterEntities): boolean {
+    return !this.loading && printer.helper?.state === "ready" && Date.now() - this.plannedAt > LOOK_AGAIN_MS &&
+      !!this.plan?.blocked.some(({ code }) => code === "not_ready");
   }
 
   /** The printer's last start is about this plate, and happened on this page or was under way when it opened. */
@@ -161,6 +170,7 @@ export class StartPanel {
     if (!hass || !printer.helper || !print) return;
     const generation = ++this.generation;
     this.plannedFor = key;
+    this.plannedAt = Date.now();
     this.loading = true;
     this.error = "";
     // Whatever has changed, a print may have come and gone since someone looked at the plate.

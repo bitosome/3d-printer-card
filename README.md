@@ -122,7 +122,7 @@ time, weight and material. Search by name, plate or material, or narrow the list
 material or to timelapses. Reading the list sends nothing to the printer. A file that cannot
 be printed on this printer, for example because it was sliced for another nozzle, stays in the
 list and says why. **Print again** on the main view opens the page of the last print; when its
-file is not saved, it opens the list.
+file is not saved, or has several plates and nobody knows which one it was, it opens the list.
 
 **Start print** shows, before anything is sent:
 

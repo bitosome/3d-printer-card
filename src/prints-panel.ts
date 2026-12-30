@@ -57,7 +57,7 @@ export class PrintsPanel {
     this.missing = "";
   }
 
-  /** The page opens because this print is not in the list. */
+  /** The page opens because this print is not in the list, or not known by its plate. */
   lookFor(task: string): void {
     this.missing = task;
   }
@@ -87,10 +87,11 @@ export class PrintsPanel {
     const startable = startsPrints(printer, this.context.config());
     const reason = startable && printer.helper ? helperReason(printer.helper) : null;
     const missing = this.missing && list && !loading && !library.named(this.missing);
+    const why = library.file(this.missing) ? "has several plates. Choose one." : "is not among the saved prints. Choose another one.";
     return html`<div class="modal-content">
       ${startable ? this.startRow(printer) : nothing}
       ${reason ? notice({ title: "No print can start now", message: reason, tone: "warning" }) : nothing}
-      ${missing ? notice({ message: `“${this.context.printTitle(this.missing)}” is not among the saved prints. Choose another one.` }) : nothing}
+      ${missing ? notice({ message: `“${this.context.printTitle(this.missing)}” ${why}` }) : nothing}
       ${error ? asyncState({ state: "error", message: error, onRetry: () => void library.load(), retrying: loading }) : nothing}
       ${list && (list.prints.length || list.timelapses.length)
         ? this.results(list, startable)

@@ -522,6 +522,60 @@ pass("wrong trays are told while the print still runs");
   assert.equal(title(), "Starting print");
   assert.equal($("dialog .print-art img").getAttribute("src"), lid);
   pass("a start is about one plate of its file");
+
+  // Afterwards the printer tells only the name, which all plates share.
+  const again = async (plate) => {
+    await mount("idle", () => {
+      helper.set(`sensor.${previewPrefix}_task_name`, "318220-Phone stand");
+      helper.start("started", { start_id: "s9", path: STAND, plate, title: "Phone stand", task_name: "318220-Phone stand" });
+    });
+    answer = both;
+    // The list is read again after a lost connection.
+    card.hass = { ...card.hass, connected: false };
+    await settle();
+    card.hass = { ...card.hass, connected: true };
+    await settle();
+    card.records.overview = null;
+    push();
+    await settle();
+    await click("Print again", "ha-card");
+  };
+  await again(2);
+  assert.equal(title(), "Start print");
+  assert.equal($("dialog .print-art img").getAttribute("src"), lid);
+  await again(null);
+  assert.equal(title(), "Prints", "nobody knows which plate it was, so someone has to choose");
+  assert.match(dialog(), /“Phone stand” has several plates\. Choose one\./);
+  pass("Print again never guesses the plate");
+}
+
+{
+  // The connection was gone for a moment, too short for the control sensor to notice, and the plan was made just then.
+  await mount("idle");
+  answer = async (message) => {
+    const result = structuredClone(await helper.read(message));
+    return message.type.endsWith("/plan") ? { ...result, blocked: [{ code: "not_ready", message: "The printer is offline." }] } : result;
+  };
+  await press($('[data-nav="prints"]'));
+  await press(tile("Phone stand"));
+  assert.match(dialog(), /It cannot start now ?The printer is offline\./);
+  const plans = () => reads.filter((read) => read === "plan").length;
+  push();
+  await settle();
+  assert.equal(plans(), 1, "not at once");
+  answer = null;
+  const now = Date.now;
+  Date.now = () => now() + 6_000;
+  push();
+  await settle();
+  assert.equal(plans(), 2);
+  assert.ok(!/offline/.test(dialog()));
+  Date.now = () => now() + 60_000;
+  push();
+  await settle();
+  Date.now = now;
+  assert.equal(plans(), 2, "nothing to ask again");
+  pass("a page that says offline looks again while Bambu Control says ready");
 }
 
 {
