@@ -449,6 +449,46 @@ await mount("error", {}, () => helper.report("0700_8003", "The filament did not 
 }
 pass("a refused answer is told even when the error has changed");
 
+{
+  // What became of an answer, or of a Pause, is about that print. The next one has its own start.
+  const job = (status) => simulate(hass, previewPrefix, (kind, suffix) => `${kind}.workshop_${previewPrefix}_${suffix}`, "scenario", status);
+  await mount("error");
+  const { call } = helper;
+  helper.call = () => { throw { code: "home_assistant_error", message: "The print has ended. It did not go on" }; };
+  await click("Ignore and continue", ".notices");
+  await click("Ignore and continue", "dialog");
+  helper.call = call;
+  helper.report("none", null, []);
+  job("failed");
+  push();
+  await settle();
+  assert.match(words($(".notices .feedback")), /It did not go on/, "it stays after the print");
+  // The status can come before the new start.
+  job("running");
+  push();
+  await settle();
+  assert.ok($(".notices .feedback"));
+  set(`sensor.${previewPrefix}_start_time`, "unavailable");
+  push();
+  await settle();
+  assert.ok($(".notices .feedback"), "an unknown start is no other print");
+  set(`sensor.${previewPrefix}_start_time`, new Date().toISOString());
+  push();
+  await settle();
+  assert.ok(!$(".notices .feedback"), "the next print has nothing to do with it");
+
+  await mount("printing");
+  await click("Pause");
+  card.hass = { ...hass, callWS, callService: async () => { throw { code: "home_assistant_error", message: "No connection" }; } };
+  await click("Pause print", "dialog");
+  assert.match(words($(".hero .feedback")), /Pause: No connection/);
+  set(`sensor.${previewPrefix}_start_time`, new Date().toISOString());
+  push();
+  await settle();
+  assert.ok(!$(".hero .feedback"));
+}
+pass("the result of a command does not stay into the next print");
+
 await mount("error", {}, () => helper.report("0701_8004", "The AMS motor is overloaded.", [{ action: "dismiss", at_printer: false }]));
 mode = "silent";
 await click("Clear message", ".notices");

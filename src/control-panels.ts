@@ -107,6 +107,8 @@ const wholeWithin = (value: number, min: number, max: number) => Math.min(max, M
 export class PrinterControlPanels {
   readonly commands: CommandController;
   private confirmation?: Confirmation;
+  /** When the last print seen running began. */
+  private began: number | null = null;
   /** Temperatures being chosen, and the ones last sent. Nothing here heats anything before Set. */
   private heat = new Map<Zone, number>();
   private heatSent = new Map<Zone, number>();
@@ -168,8 +170,18 @@ export class PrinterControlPanels {
       }
     }
     if (entityNumber(printer.controls.snapshotInterval) === this.snapshotDraft) this.snapshotDraft = undefined;
+    if (!isActiveStatus(printerStatus(printer))) return;
     // Whatever ran in between may have left something on the plate.
-    if (isActiveStatus(printerStatus(printer))) this.plateIsEmpty = false;
+    this.plateIsEmpty = false;
+    const began = parseTime(printer.start?.state);
+    if (began === null || began === this.began) return;
+    // What became of an answer or of a Pause was about the print before.
+    if (this.began !== null) this.dismiss("error", "job");
+    this.began = began;
+  }
+
+  private dismiss(...sections: string[]): void {
+    for (const [id] of sections.flatMap((section) => this.commands.sectionOutcomes(section))) this.commands.dismiss(id);
   }
 
   // Overview ----------------------------------------------------------------
