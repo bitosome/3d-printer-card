@@ -744,6 +744,34 @@ await settle();
 assert.ok(!$(".notices"), "a running print answers the question");
 pass("a failed start is told once, and an unconfirmed one is not called a failure");
 
+{
+  // What became of a start is news until the next print. `changed`, `began` and `ended`: minutes ago.
+  const at = (minutes) => new Date(Date.now() - minutes * 60_000).toISOString();
+  const told = (state, changed, { began, ended, status = "finish", ...more }) => mount("ready", {}, () => {
+    helper.start(state, { start_id: "s1", path: "cache/204512-Cable clip x12.gcode.3mf", plate: 1, title: "Cable clip x12", task_name: "204512-Cable clip x12", ...more });
+    set(helperEntity("print_start"), state, { changed_at: at(changed) });
+    set(`sensor.${previewPrefix}_task_name`, "204512-Cable clip x12");
+    set(`sensor.${previewPrefix}_print_status`, status);
+    set(`sensor.${previewPrefix}_start_time`, at(began));
+    set(`sensor.${previewPrefix}_end_time`, at(ended));
+  });
+  await told("unconfirmed", 42, { began: 43, ended: 1 });
+  assert.match(words($(".hero")), /^Last print finished .*Cable clip x12/);
+  assert.ok(!$(".notices"), "it was printed after all");
+  await told("unconfirmed", 42, { began: 300, ended: 200 });
+  assert.match(words($(".notices")), /may not have started/, "nothing was printed since");
+  await told("unconfirmed", 42, { began: 44, ended: 43, status: "failed" });
+  assert.match(words($(".notices")), /may not have started/, "the same file was stopped just before");
+  await told("failed", 42, { began: 300, ended: 200, message: "The file could not be sent." });
+  assert.match(words($(".notices")), /did not start/);
+  await told("failed", 42, { began: 30, ended: 1, message: "The file could not be sent." });
+  assert.ok(!$(".notices"), "another print has come and gone");
+  // It began and failed at once: the start and the print end together.
+  await told("failed", 42, { began: 43, ended: 41.99, status: "failed", message: "The printer stopped it." });
+  assert.match(words($(".notices")), /did not start ?The printer stopped it\./);
+}
+pass("an old start is no news once a print has come after it");
+
 // Without Bambu Control ---------------------------------------------------------------
 await mount("no-helper");
 assert.equal(nav(), "Control,Filament,Details");

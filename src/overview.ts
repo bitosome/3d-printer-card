@@ -277,8 +277,10 @@ export class OverviewPanel {
     if (!outcome || start.id === this.dismissedStart) return nothing;
     // Once the printer prints, or half a day later, an old start no longer matters; wrong trays matter only while it prints.
     if (isActiveStatus(printerStatus(printer)) !== runsWrong(start)) return nothing;
-    // They are about the print they were noticed on, not about the next one.
-    if (runsWrong(start) && start.changedAt && (parseTime(printer.start?.state) ?? 0) > start.changedAt) return nothing;
+    // Nor does it once another print has begun. An unconfirmed start may have become a print already, so there its end counts.
+    const next = parseTime(printer.start?.state) ?? 0;
+    const ended = start.state === "unconfirmed" && !runsWrong(start) ? this.lastPrint(printer)?.end ?? 0 : 0;
+    if (start.changedAt && Math.max(next, ended) > start.changedAt) return nothing;
     if (Date.now() - (start.changedAt ?? Date.now()) > RESULT_VISIBLE_MS) return nothing;
     return notice({
       ...outcome,
