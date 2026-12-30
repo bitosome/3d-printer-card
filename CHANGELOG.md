@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.1 — 2026-12-30
+
+- **The card says what is wrong.** A jam, runout or other print error shows the printer's own text on the main view, titled "Print paused", "Print failed" or "Printer error", instead of "The printer reports a print error".
+- A paused print without an error shows the reason the printer gives. When it gives none, the card says so instead of guessing.
+- With several HMS messages the most serious one shows first. Minor ones, such as lubrication reminders, are neutral instead of orange. A message that repeats the print error's text is not shown twice.
+- A cancelled print no longer shows as a print error.
+- Missing or faulty printer storage shows on the main view while the printer is connected.
+- Details starts with the current problems, now including the print error and its code. HMS messages link to Bambu Lab's help page.
+
 ## 0.9.0 — 2026-12-30
 
 - **Printer controls.** With Developer LAN mode on, the card can now pause, resume and stop a print, change its speed and skip objects; set the active nozzle, bed and chamber targets; run fans, air path, lights, camera, prompt sound, snapshot interval and buzzer; move and home the axes; and extrude or retract filament. They are on the new Control page. Pause, Stop and the chamber light are also on the overview.

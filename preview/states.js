@@ -604,7 +604,7 @@ export const cardConfig = {
   show_ams: true,
 };
 
-/** Preview and tests: "idle", "paused", "question", "lan-off". Anything else keeps the running print. */
+/** Preview and tests: "idle", "paused", "question", "jam", "warnings", "lan-off". Anything else keeps the running print. */
 export function applyScenario(name) {
   const set = (id, state) => {
     if (hass.states[id]) hass.states = { ...hass.states, [id]: { ...hass.states[id], state } };
@@ -615,6 +615,28 @@ export function applyScenario(name) {
     simulate(hass, PREFIX, control.id, "scenario", "finish");
     set(control.id("button", "retry_loading_filament"), "unknown");
     set(control.id("button", "filament_loaded"), "unknown");
+  }
+  const report = (key, attributes) => {
+    const id = `binary_sensor.${PREFIX}_${key}`;
+    hass.states = { ...hass.states, [id]: { ...hass.states[id], state: "on", attributes: { ...hass.states[id].attributes, ...attributes } } };
+  };
+  if (name === "jam") {
+    simulate(hass, PREFIX, control.id, "scenario", "pause");
+    report("print_error", {
+      code: "07FE_8003",
+      error: "Please pull out the filament on the spool holder  of the left extruder. If this message persists, please check to see if there is filament broken in the extruder.",
+    });
+  }
+  if (name === "jam" || name === "warnings") {
+    report("hms_errors", {
+      Count: 2,
+      "1-Code": "HMS_0501_0400_0003_0002", "1-Error": "Threaded rods need lubrication now.",
+      "1-Severity": "common", "1-Wiki": "https://wiki.bambulab.com/en/hms/home",
+      ...(name === "warnings" ? {
+        "2-Code": "HMS_0C00_0100_0002_0017", "2-Error": "Nozzle camera lens is dirty, which may affect the AI monitoring functionality.",
+        "2-Severity": "serious", "2-Wiki": "https://wiki.bambulab.com/en/h2/troubleshooting/hmscode/0C00_0100_0002_0017",
+      } : { Count: 1 }),
+    });
   }
   if (name === "lan-off") {
     hass.states = Object.fromEntries(Object.entries(hass.states).filter(([id]) => !control.states[id]));

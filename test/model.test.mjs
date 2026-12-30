@@ -15,10 +15,13 @@ import {
   formatDuration,
   formatReadyAt,
   historyPath,
+  hmsErrors,
   liveQuote,
   normalizeStatus,
   parseHistory,
   printEndTime,
+  printError,
+  printerNotices,
   quoteEnergy,
   quotePower,
   resolvePrinter,
@@ -55,6 +58,84 @@ check("status aliases stay explicit", () => {
   assert.equal(normalizeStatus("paused"), "paused");
   assert.equal(normalizeStatus("weird"), "unknown");
   assert.equal(statusLabel("paused"), "Paused");
+});
+
+const problem = (state, attributes = {}) => ({ entity_id: "binary_sensor.x", state, attributes });
+const hmsEntity = (...items) => problem(items.length ? "on" : "off", items.reduce((all, [severity, text, code = "", wiki = ""], index) => ({
+  ...all, [`${index + 1}-Severity`]: severity, [`${index + 1}-Error`]: text, [`${index + 1}-Code`]: code, [`${index + 1}-Wiki`]: wiki,
+}), { Count: items.length }));
+const reporting = (status, rest = {}) => ({
+  printer: problem(status), online: problem("on"), printError: problem("off"), hms: hmsEntity(), stage: problem("printing"), sdCard: problem("normal"), ...rest,
+});
+const JAM = "Please pull out the filament.";
+
+check("HMS messages come most serious first, with safe help links only", () => {
+  const wiki = "https://wiki.bambulab.com/en/hms/home";
+  const list = hmsErrors(hmsEntity(
+    ["common", "Lubricate  the rods.", "A", wiki], ["odd", "New kind.", "B"], ["serious", "Lens dirty.", "C", "javascript:alert(1)"],
+    ["info", "FYI.", "D", "https://wiki.bambulab.com.evil.example/"], ["fatal", "Stop.", "E", wiki], ["common", "Clean the rail.", "F"], ["serious", ""],
+  ));
+  assert.deepEqual(list.map((item) => item.code), ["E", "C", "B", "A", "F", "D"]);
+  assert.equal(list[3].message, "Lubricate the rods.");
+  assert.deepEqual(list.map((item) => item.url), [wiki, null, null, wiki, null, null]);
+  assert.deepEqual(hmsErrors(problem("off", { Count: 1, "1-Error": "Old." })), []);
+});
+
+check("a print error shows the printer's own text", () => {
+  const error = (code, text) => problem("on", { code, error: text });
+  const jam = error("07FE_8003", "Please pull out  the filament.");
+  for (const [status, title] of [["pause", "Print paused"], ["failed", "Print failed"], ["running", "Printer error"], ["idle", "Printer error"]]) {
+    assert.deepEqual(printerNotices(reporting(status, { printError: jam })), [{ title, message: JAM, tone: "error", details: true }]);
+  }
+  assert.match(printerNotices(reporting("pause", { printError: problem("on") }))[0].message, /Check the printer display/);
+  assert.equal(printError(problem("unavailable", { code: "07FE_8003" })), null);
+  // The same text as a warning is not repeated; another warning still is shown.
+  const both = printerNotices(reporting("pause", { printError: jam, hms: hmsEntity(["serious", JAM], ["common", "Lubricate."]) }));
+  assert.deepEqual(both.map((item) => item.message), [JAM, "HMS · Lubricate."]);
+});
+
+check("a cancelled print is not an error", () => {
+  for (const code of ["0300_400C", "0500_400E"]) {
+    const cancelled = problem("on", { code, error: "The task was canceled." });
+    assert.deepEqual(printerNotices(reporting("failed", { printError: cancelled })), []);
+    assert.equal(printError(cancelled).cancelled, true);
+  }
+});
+
+check("the printer's filament question is not shown twice, and not lost without controls", () => {
+  const asking = reporting("pause", { printError: problem("on", { code: "07FF_8007", error: "Observe the nozzle." }) });
+  assert.deepEqual(printerNotices(asking, true), []);
+  assert.equal(printerNotices(asking)[0].message, "Observe the nozzle.");
+  const other = reporting("pause", { printError: problem("on", { code: "07FE_8003", error: JAM }) });
+  assert.equal(printerNotices(other, true)[0].message, JAM, "another error is never hidden by the question");
+});
+
+check("a pause without an error says what is known, and nothing more", () => {
+  const paused = (stage, rest) => printerNotices(reporting("pause", { stage: stage && problem(stage), ...rest }));
+  assert.deepEqual(paused("paused_nozzle_clog"), [{ title: "Print paused", message: "Nozzle clog.", tone: "warning" }]);
+  assert.equal(paused("paused_user")[0].tone, "neutral");
+  assert.match(paused("paused_user_gcode")[0].message, /print file/);
+  for (const stage of ["printing", "unavailable", null]) assert.match(paused(stage)[0].message, /gave no reason/);
+  // A serious warning is the likely reason; a lubrication notice is not.
+  assert.deepEqual(paused("printing", { hms: hmsEntity(["serious", "Spaghetti."]) }).map((item) => item.message), ["HMS · Spaghetti."]);
+  assert.equal(paused("printing", { hms: hmsEntity(["common", "Lubricate."]) }).length, 2);
+  assert.deepEqual(printerNotices(reporting("running", { stage: problem("paused_user") })), [], "only while paused");
+});
+
+check("warning colour and count follow the most serious message", () => {
+  const tone = (...items) => printerNotices(reporting("idle", { hms: hmsEntity(...items) }))[0];
+  assert.equal(tone(["common", "A."]).tone, "neutral");
+  assert.equal(tone(["info", "A."]).tone, "neutral");
+  assert.equal(tone(["", "A."]).tone, "warning", "an unknown severity is not played down");
+  assert.deepEqual(tone(["common", "A."], ["fatal", "B."], ["serious", "C."]), { message: "HMS · B. (+2 more HMS messages)", tone: "error", details: true });
+});
+
+check("storage problems show only while the printer is connected", () => {
+  const storage = (state, status = "idle", online = "on") => printerNotices(reporting(status, { sdCard: problem(state), online: problem(online) }));
+  assert.match(storage("missing")[0].message, /does not see its storage/);
+  assert.match(storage("abnormal")[0].message, /problem with its storage/);
+  assert.deepEqual([...storage("normal"), ...storage("unknown"), ...storage("unavailable"), ...storage("missing", "offline"), ...storage("missing", "idle", "off"), ...storage("missing", "unavailable")], []);
+  assert.deepEqual(printerNotices({ printer: problem("idle"), online: null, printError: null, hms: null, stage: null, sdCard: null }), []);
 });
 
 check("print sessions survive pauses and reconnect blips", () => {

@@ -119,6 +119,39 @@ pass("a refused command is shown once and never retried");
   pass("an accepted command stays pending until the printer reports it, then says it is uncertain");
 }
 
+// Problems on the main view ----------------------------------------------------
+await mount("jam");
+{
+  const notices = $$(".notices .family-notice");
+  assert.deepEqual(notices.map((node) => node.dataset.tone), ["error", "neutral"]);
+  assert.match(words(notices[0]), /^Print paused ?Please pull out the filament on the spool holder of the left extruder\./);
+  assert.match(words(notices[1]), /Threaded rods need lubrication now/);
+  assert.ok(named("Resume"), "the job controls stay available");
+  await click("Details", ".notices");
+  assert.match(words($("dialog")), /^.{0,60}Print error ?Error ?Please pull out.*07FE_8003.*HMS messages.*Print job/, "problems come first");
+}
+await mount("warnings");
+{
+  const [first, ...others] = $$(".notices .family-notice");
+  assert.equal(others.length, 0);
+  assert.equal(first.dataset.tone, "warning");
+  assert.match(words(first), /Nozzle camera lens is dirty.*\(\+1 more HMS message\)/);
+  await click("Details", ".notices");
+  assert.doesNotMatch(words($("dialog")), /Print error/);
+  const links = $$("dialog a.data-row");
+  assert.deepEqual(links.map((link) => link.getAttribute("href")), [
+    "https://wiki.bambulab.com/en/h2/troubleshooting/hmscode/0C00_0100_0002_0017", "https://wiki.bambulab.com/en/hms/home",
+  ]);
+  assert.ok(links.every((link) => link.target === "_blank" && link.rel === "noopener noreferrer"));
+  assert.match(words(links[1]), /^Notice ?Threaded rods.*HMS_0501_0400_0003_0002$/);
+}
+await mount("paused");
+assert.match(words($(".notices")), /Print paused ?The printer gave no reason/);
+await mount("question");
+assert.equal($$(".notices .family-notice").length, 1);
+assert.deepEqual(calls, [], "showing a problem never commands the printer");
+pass("problems show the printer's own words, the most serious first, with help links in Details");
+
 // Control page --------------------------------------------------------------
 await mount();
 await open("control");

@@ -727,7 +727,23 @@ export interface HmsError {
   code: string;
   message: string;
   severity: string;
+  /** Bambu's help page for this message. */
+  url: string | null;
 }
+
+/** Most serious first. A severity the card does not know ranks below serious and above a notice. */
+const SEVERITY_RANK: Record<string, number> = { fatal: 0, serious: 1, common: 3, info: 4 };
+const severityRank = (error: HmsError): number => SEVERITY_RANK[error.severity] ?? 2;
+
+export function severityLabel(severity: string): string {
+  return severity === "common" ? "Notice" : severity ? humanize(severity) : "Message";
+}
+
+export function severityTone(severity: string): Tone {
+  return severity === "fatal" ? "error" : severity === "common" || severity === "info" ? "neutral" : "warning";
+}
+
+const sentence = (value: unknown): string => String(value ?? "").replace(/\s+/g, " ").trim();
 
 export function hmsErrors(entity: HassEntity | null): HmsError[] {
   if (!entity || entity.state !== "on") return [];
@@ -735,15 +751,98 @@ export function hmsErrors(entity: HassEntity | null): HmsError[] {
   const count = Math.max(0, asNumber(attributes.Count) ?? 0);
   const errors: HmsError[] = [];
   for (let index = 1; index <= count; index++) {
-    const message = String(attributes[`${index}-Error`] ?? "").trim();
+    const message = sentence(attributes[`${index}-Error`]);
     if (!message) continue;
+    const url = sentence(attributes[`${index}-Wiki`]);
     errors.push({
-      code: String(attributes[`${index}-Code`] ?? "").trim(),
+      code: sentence(attributes[`${index}-Code`]),
       message,
-      severity: String(attributes[`${index}-Severity`] ?? "").trim(),
+      severity: sentence(attributes[`${index}-Severity`]).toLowerCase(),
+      url: url.startsWith("https://wiki.bambulab.com/") ? url : null,
     });
   }
-  return errors;
+  return errors.sort((left, right) => severityRank(left) - severityRank(right));
+}
+
+export interface PrintError {
+  code: string;
+  /** The printer's own text; empty when the integration gives none. */
+  message: string;
+  /** The printer also reports a cancelled print as an error, for a few seconds. */
+  cancelled: boolean;
+  /** The printer is asking whether filament came out of the nozzle. */
+  question: boolean;
+}
+
+const CANCEL_CODES = ["0300_400C", "0500_400E"];
+const QUESTION_CODES = ["07FF_8007", "07FE_8007"];
+
+export function printError(entity: HassEntity | null): PrintError | null {
+  if (entity?.state !== "on") return null;
+  const code = sentence(entity.attributes?.code);
+  return {
+    code,
+    message: sentence(entity.attributes?.error),
+    cancelled: CANCEL_CODES.includes(code),
+    question: QUESTION_CODES.includes(code),
+  };
+}
+
+export interface PrinterNotice {
+  title?: string;
+  message: string;
+  tone: Tone;
+  /** Details holds more about this. */
+  details?: boolean;
+}
+
+/** Why the print is paused, when no error says so. A real H2D keeps the stage at "printing" during a jam. */
+function pauseNotice(printer: PrinterEntities, serious: boolean): PrinterNotice | null {
+  const stage = printer.stage?.state ?? "";
+  const title = "Print paused";
+  if (stage === "paused_user") {
+    return { title, message: "Paused on the printer, in an app or from Home Assistant.", tone: "neutral" };
+  }
+  if (stage === "paused_user_gcode") return { title, message: "Paused by the print file.", tone: "neutral" };
+  if (stage.startsWith("paused_")) return { title, message: `${humanize(stage.slice(7))}.`, tone: "warning" };
+  return serious
+    ? null
+    : { title, message: "The printer gave no reason. If you did not pause it, check its display.", tone: "neutral" };
+}
+
+/** What the printer reports, for the main view. `asked`: its filament question is already shown with answers. */
+export function printerNotices(printer: PrinterEntities, asked = false): PrinterNotice[] {
+  const notices: PrinterNotice[] = [];
+  const status = printerStatus(printer);
+  const reported = printError(printer.printError);
+  const error = reported && !reported.cancelled && !(asked && reported.question) ? reported : null;
+  const same = error?.message.toLowerCase();
+  const hms = hmsErrors(printer.hms).filter((item) => item.message.toLowerCase() !== same);
+  if (error) {
+    notices.push({
+      title: status === "paused" ? "Print paused" : status === "failed" ? "Print failed" : "Printer error",
+      message: error.message || "The printer reports a print error. Check the printer display or Bambu Handy.",
+      tone: "error",
+      details: true,
+    });
+  } else if (status === "paused" && !asked) {
+    const pause = pauseNotice(printer, hms.some((item) => severityTone(item.severity) !== "neutral"));
+    if (pause) notices.push(pause);
+  }
+  if (hms.length) {
+    const more = hms.length > 1 ? ` (+${hms.length - 1} more HMS message${hms.length > 2 ? "s" : ""})` : "";
+    notices.push({ message: `HMS · ${hms[0].message}${more}`, tone: severityTone(hms[0].severity), details: true });
+  }
+  const storage = printer.sdCard?.state;
+  if (status !== "offline" && status !== "unavailable" && (storage === "missing" || storage === "abnormal")) {
+    notices.push({
+      message: storage === "missing"
+        ? "The printer does not see its storage."
+        : "The printer reports a problem with its storage.",
+      tone: "warning",
+    });
+  }
+  return notices;
 }
 
 // ---------------------------------------------------------------------------

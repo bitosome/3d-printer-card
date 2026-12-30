@@ -95,6 +95,8 @@ import {
   powerWatts,
   pricePerKwh,
   printEndTime,
+  printError,
+  printerNotices,
   printerStatus,
   priceValue,
   quoteSession,
@@ -102,6 +104,7 @@ import {
   resolveCurrency,
   resolvePrinter,
   sessionFromStart,
+  severityLabel,
   statusGlow,
   statusLabel,
   statusTone,
@@ -1428,35 +1431,13 @@ export class BambuPrinterCard extends LitElement {
         }),
       );
     }
-    if (this.showControls) {
-      const question = this.panels.filamentQuestion();
-      if (question !== nothing) notices.push(question as TemplateResult);
-    }
-    if (printer.printError?.state === "on") {
+    const question = this.showControls ? this.panels.filamentQuestion() : nothing;
+    if (question !== nothing) notices.push(question as TemplateResult);
+    for (const { details, ...item } of printerNotices(printer, question !== nothing)) {
       notices.push(
         notice({
-          message: "The printer reports a print error. Check the printer display or Bambu Handy.",
-          tone: "error",
-          action: {
-            label: "Details",
-            onClick: () => this.openDialog("details"),
-          },
-        }),
-      );
-    }
-    const errors = hmsErrors(printer.hms);
-    if (errors.length) {
-      const first = errors[0];
-      const more =
-        errors.length > 1 ? ` (+${errors.length - 1} more HMS message${errors.length > 2 ? "s" : ""})` : "";
-      notices.push(
-        notice({
-          message: `HMS · ${first.message}${more}`,
-          tone: first.severity === "fatal" ? "error" : "warning",
-          action: {
-            label: "Details",
-            onClick: () => this.openDialog("details"),
-          },
+          ...item,
+          ...(details ? { action: { label: "Details", onClick: () => this.openDialog("details") } } : {}),
         }),
       );
     }
@@ -2493,11 +2474,23 @@ export class BambuPrinterCard extends LitElement {
     label: string,
     value: string,
     entityId?: string | null,
+    helpUrl?: string | null,
   ): TemplateResult {
     // Missing readings say Unavailable rather than a bare dash.
     const missing = value === "—";
     if (missing) value = UNAVAILABLE_TEXT;
     const content = html`<span>${label}</span><b class=${missing ? "family-unavailable" : ""}>${value}</b>`;
+    if (helpUrl) {
+      return html`<a
+        class="data-row"
+        href=${helpUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label=${`${label}: ${value}. Open Bambu Lab help in a new tab`}
+      >
+        ${content}<ha-icon .icon=${"mdi:open-in-new"} aria-hidden="true"></ha-icon>
+      </a>`;
+    }
     return entityId && this.hass?.states[entityId]
       ? html`<button
           class="data-row"
@@ -2592,6 +2585,7 @@ export class BambuPrinterCard extends LitElement {
       : "—";
     const planned = start && end ? formatDuration(end - start) : null;
     const errors = hmsErrors(printer.hms);
+    const error = printError(printer.printError);
     const rawObjects = printer.printableObjects?.attributes?.objects;
     const objectNames =
       rawObjects && typeof rawObjects === "object"
@@ -2601,6 +2595,38 @@ export class BambuPrinterCard extends LitElement {
     const objects = objectNames.length
       ? objectNames.join(", ")
       : printer.printableObjects?.state ?? "—";
+    // Current problems come first; with none, the empty group closes the list.
+    const problems = html`${error
+        ? this.group("Print error", [
+            this.dataRow(
+              error.cancelled ? "Cancelled" : "Error",
+              [error.message, error.code].filter(Boolean).join(" · ") || "No text",
+              printer.printError?.entity_id,
+            ),
+          ])
+        : nothing}
+      ${this.group(
+        "HMS messages",
+        errors.length
+          ? errors.map((item) =>
+              this.dataRow(
+                severityLabel(item.severity),
+                [item.message, item.code].filter(Boolean).join(" · "),
+                null,
+                item.url,
+              ),
+            )
+          : [
+              this.dataRow(
+                "Status",
+                printer.hms
+                  ? "No active HMS messages"
+                  : "HMS entity not available",
+                printer.hms?.entity_id,
+              ),
+            ],
+        { collapsed: errors.length === 0 },
+      )}`;
     return html`<div class="modal-content">
       <div class="dialog-intro">
 
@@ -2610,6 +2636,7 @@ export class BambuPrinterCard extends LitElement {
           onClick: () => this.openDialog("history"),
         })}
       </div>
+      ${error || errors.length ? problems : nothing}
       ${this.group("Print job", [
         this.dataRow("State", statusLabel(this.status), printer.printer.entity_id),
         this.dataRow("Task", String(task), printer.task?.entity_id),
@@ -2786,26 +2813,7 @@ export class BambuPrinterCard extends LitElement {
           ),
         ),
       ], { collapsed: true })}
-      ${this.group(
-        "HMS messages",
-        errors.length
-          ? errors.map((error) =>
-              this.dataRow(
-                error.severity ? error.severity : "Message",
-                `${error.message}${error.code ? ` · ${error.code}` : ""}`,
-              ),
-            )
-          : [
-              this.dataRow(
-                "Status",
-                printer.hms
-                  ? "No active HMS messages"
-                  : "HMS entity not available",
-                printer.hms?.entity_id,
-              ),
-            ],
-        { collapsed: errors.length === 0 },
-      )}
+      ${error || errors.length ? nothing : problems}
       <p class="hint">
         Readings are reported by the Bambu Lab integration. HMS, fan and
         temperature values can lag the printer display. Cost is an estimate from

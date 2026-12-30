@@ -76,6 +76,7 @@ export const cardStyles = [
       opacity: 0.45;
     }
     button:focus-visible,
+    a.data-row:focus-visible,
     summary:focus-visible {
       outline: 3px solid var(--primary-color, var(--family-active));
       outline-offset: 3px;
@@ -943,6 +944,10 @@ export const cardStyles = [
     }
     .data-row:last-child {
       border-bottom: 0;
+    }
+    a.data-row {
+      box-sizing: border-box;
+      text-decoration: none;
     }
     .data-row span {
       color: var(--secondary-text-color);

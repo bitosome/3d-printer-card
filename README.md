@@ -38,13 +38,15 @@ printer was contacted.</sub>
 - **Telemetry** — bed, nozzle and chamber temperatures with targets; smart-plug
   power, current and voltage; electricity price and print energy. Each tile
   opens its native Home Assistant entity details.
-- **Notices** — HMS messages, print errors, offline/unavailable telemetry, an
-  open enclosure door while printing, and the printer's own question during a
-  filament change ("Is filament coming out of the nozzle?") with its answers.
+- **Notices** — print errors in the printer's own words, why a print is paused, HMS
+  messages with the most serious first, missing or faulty storage, offline/unavailable
+  telemetry, an open enclosure door while printing, and the printer's own question
+  during a filament change ("Is filament coming out of the nozzle?") with its answers.
 - **Bottom navigation** — Control, AMS, History and Details, matching the heat pump
   card's navigation pattern. Each opens the shared modal flow over the overview; the print history has per-print records and the 24-hour chart.
 - **Details** — a read-only dialog with print job, temperatures, fans, power and
-  cost, machine, AMS and HMS data. Rows open Home Assistant's native more-info.
+  cost, machine, AMS and HMS data. Current problems come first; HMS messages link to
+  Bambu Lab's help page. Other rows open Home Assistant's native more-info.
 - **External switches** — optional compact printer-power and air-purifier
   controls. Printer power-off always requires confirmation, with a reminder
   when a print is active or paused. Controls show Home Assistant's reported
@@ -312,7 +314,7 @@ summaries and HMS messages behind a read-only disclosure.
 - The card reads `GET history/period/...` and calls Home Assistant actions
   (`button`, `number`, `select`, `fan`, `light`, `switch` and `bambu_lab`) only when
   you press a control. It does not create helpers, use a browser ledger or contact
-  any cloud service.
+  any cloud service. Help links open `wiki.bambulab.com` only when you tap them.
 - The camera and image URLs are Home Assistant's authenticated proxy URLs.
 - Commands go through the Bambu Lab integration in Home Assistant, never from the
   browser to the printer. Anyone who can open the dashboard can use the controls;
@@ -357,7 +359,7 @@ python3 -m http.server 8788
 
 The preview uses synthetic Home Assistant state, synthetic history and a simulated
 printer that reacts to commands; it does not contact a printer. Add
-`?scenario=idle`, `paused`, `question` or `lan-off` for other printer states. `npm run build` emits the single
+`?scenario=idle`, `paused`, `question`, `jam`, `warnings` or `lan-off` for other printer states. `npm run build` emits the single
 `dist/bambu-printer-card.js` bundle committed for HACS releases.
 
 The shared library is pinned to
