@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.11.0 — 2026-12-30
+
+- **Starts prints.** With the new, optional Bambu Control integration the card lists the prints saved in Home Assistant, with pictures, search and a material filter, and starts one of them. The Start print page shows each filament with the trays that can feed it, why the others cannot, bed levelling, flow calibration and timelapse, and what to know first. It starts only after someone has confirmed that the plate is empty.
+- The start page follows the printer: when a tray or the door changes, it checks again, drops a tray that no longer fits and asks for the confirmation again. A start is sent once, shows its progress, can be cancelled until the printer has been told, and goes on when the page is closed.
+- Print again on the main view opens the start page of the last print. Saved timelapses play in the card.
+- **New main view.** One tile shows the print, or the last one, with its picture and buttons. Each nozzle shows its temperature and the filament that feeds it. Bed and chamber follow, then power, light and purifier. The 24 h power chart is in Details, and print history behind the cost, Prints and Details.
+- **New Control and Filament pages.** Temperatures are drafts with presets and one Set. A tile per nozzle shows its trays, with Load and Unload. With Bambu Control both nozzles can be heated, the nozzle in use can be chosen, the left external spool can be unloaded, and calibrations can be run.
+- With Bambu Control a printer error comes with the answers the printer accepts, such as Ignore and continue or Try again. Those that need someone at the printer ask first.
+- Maintenance messages, such as lubrication, are one quiet row instead of a warning.
+- Without Bambu Control the card offers no saved prints and works with the Bambu Lab integration as before. With `show_controls: false` saved prints can be looked at, not started.
+- Needs `@bitosome/ha-card-ui` 1.15.0.
+
 ## 0.10.0 — 2026-12-30
 
 - Space Hub look: Printer power, Air purifier and Chamber light are device tiles with an amber disc and glow while on. The words On and Off are gone; Unavailable and Updating stay. The panels and AMS tiles use the family tile face with 8px gaps and no border.

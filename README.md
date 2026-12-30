@@ -5,7 +5,9 @@ controls**, AMS, temperatures, power and **electricity cost per print**, in the
 [Space Hub](https://github.com/bitosome/space-hub-card) design language.
 
 Built with the pinned `@bitosome/ha-card-ui` design library. One JavaScript
-module, no ApexCharts, no backend integration, no runtime sibling imports.
+module, no ApexCharts, no runtime sibling imports. It works with the Bambu Lab
+integration alone; the optional Bambu Control integration adds saved prints and
+starting them.
 
 ![Bambu Lab printer card with synthetic readings](docs/preview-home.jpg)
 
@@ -18,6 +20,8 @@ printer was contacted.</sub>
   layers, weight and cost of the print, and its buttons: pause or resume, stop, speed and
   skip a part. When nothing prints, it shows the last print. Tap the picture for a full
   print preview.
+- **Prints and Start print** — with Bambu Control: the prints saved in Home Assistant with
+  their pictures, and a page that starts one of them. See [Starting a print](#starting-a-print).
 - **Printer control** — pause, resume and stop, print speed, skip objects, nozzle,
   bed and chamber targets with presets, axis moves, homing, pushing and pulling
   filament, fans and air path, lights, sounds and snapshot interval. See
@@ -54,11 +58,11 @@ printer was contacted.</sub>
   controls. Printer power-off always requires confirmation, with a reminder
   when a print is active or paused. Controls show Home Assistant's reported
   switch state and remain available when the printer is offline.
-- **Bambu Control (optional)** — with the `bambu_control` integration installed, the card also
-  lists the prints saved in Home Assistant, shows a print being started, and offers the
-  printer's own answers to an error. It also sets both nozzles, switches the nozzle in
-  use, unloads the left external spool and runs calibrations. Without it everything else
-  works the same.
+- **Bambu Control (optional)** — the `bambu_control` integration sends the commands that the
+  Bambu Lab integration lacks. With it the card lists and starts saved prints, plays saved
+  timelapses, offers the printer's own answers to an error, sets both nozzles, switches the
+  nozzle in use, unloads the left external spool and runs calibrations. Without it those
+  parts are not shown and everything else works the same.
 - **Responsive and theme-aware** — one column on phones, the print beside the camera on
   wider cards; light and dark themes; 44px
   touch targets, keyboard focus and reduced-motion support.
@@ -76,7 +80,8 @@ card stays a monitor and says so on the Control page. Lights work either way. Se
 
 | Where | What |
 | --- | --- |
-| Overview | Pause, Resume, Stop, speed, skip a part, chamber light, answers to the printer's filament question and, with Bambu Control, to its errors |
+| Overview | Pause, Resume, Stop, speed, skip a part, chamber light, answers to the printer's filament question and, with Bambu Control, to its errors; Print again and All prints |
+| Prints → Start print | With Bambu Control: start a saved print with the trays you choose |
 | Control | Nozzle, bed and chamber targets with PLA, PETG and ASA presets, moves, home, push filament and pull it back and, with Bambu Control, the nozzle in use |
 | Control → Fans, sound and camera | Fans, air path, lights, camera, prompt sound, snapshot interval, buzzer, refresh |
 | Control → Calibrate | With Bambu Control: bed levelling, vibration, motor noise, nozzle offset, high-temperature bed |
@@ -103,8 +108,39 @@ How a command behaves:
   when the AMS refuses. At least one object always remains when skipping. Stop is
   never held back by another unanswered command.
 
-The card never starts a print and does not offer raw G-code, cache deletion or
-forced cold extrusion. Use Bambu Studio, Bambu Handy or the integration's actions.
+The card does not slice, upload files, or offer raw G-code, cache deletion or forced
+cold extrusion. Use Bambu Studio, Bambu Handy or the integration's actions.
+
+## Starting a print
+
+This needs the **Bambu Control** integration (`bambu_control`), and `show_controls` must
+not be `false`.
+
+**Prints** lists what Home Assistant has kept of earlier prints, newest first, with picture,
+time, weight and material. Search by name, plate or material, or narrow the list to one
+material or to timelapses. Reading the list sends nothing to the printer. A file that cannot
+be printed on this printer, for example because it was sliced for another nozzle, stays in the
+list and says why. **Print again** on the main view opens the page of the last print; when its
+file is not saved, it opens the list.
+
+**Start print** shows, before anything is sent:
+
+- the time, the filament needed and the build plate it was sliced for;
+- each filament with the trays that can reach its nozzle. A fitting tray is already chosen.
+  A tray that cannot be used says why: another material, empty, not set, or drying;
+- bed levelling and flow calibration (Auto, On, Off) and whether to record a timelapse;
+- what to know first, such as an open door, little filament or another colour;
+- why it cannot start, when it cannot.
+
+**Start print** is available only after you confirm that you have checked the plate: the
+printer does not look. The page follows the printer. When a tray, the door or anything else
+changes, it asks Bambu Control again, drops a tray that no longer fits, and asks you to
+confirm again.
+
+The start is sent once. The page then shows the file being sent, with **Cancel** until the
+printer has been told, and closes when the print begins. You can close it earlier: the start
+goes on in Home Assistant, and the main view shows it. A start that fails or that the printer
+does not confirm is never sent again by itself; the card says what is known.
 
 ## Install
 
@@ -200,7 +236,7 @@ show_controls: true
 | `currency` | no | ISO 4217 code for cost display. Derived from the price unit when possible. |
 | `show_camera` | no | Default `true`. Set `false` to save camera bandwidth. |
 | `show_ams` | no | Default `true`. Set `false` to hide the AMS section. |
-| `show_controls` | no | Default `true`. Set `false` to remove every printer command. External switches stay. |
+| `show_controls` | no | Default `true`. Set `false` to remove every printer command, starting prints included. External switches stay. |
 
 ### Entity discovery
 
@@ -309,7 +345,7 @@ rules as the other bitosome cards:
 
 ![Filament page and bottom navigation](docs/preview-ams.jpg)
 
-The bottom navigation mirrors the heat pump card: the overview stays on the main card. **Control**, **Filament** and **Details** open
+The bottom navigation mirrors the heat pump card: the overview stays on the main card. **Prints** (with Bambu Control), **Control**, **Filament** and **Details** open
 the shared modal flow with X/Escape dismissal and focus returned to their opener.
 Opening these sections never replaces the overview or remounts its live camera.
 
@@ -319,6 +355,12 @@ The details dialog keeps the main card quiet and puts fans, machine data, AMS
 summaries and HMS messages behind a read-only disclosure.
 
 ![Printer details dialog](docs/preview-details.jpg)
+
+Saved prints, and the page that starts one:
+
+![Saved prints](docs/preview-prints.jpg)
+
+![Start print page](docs/preview-start.jpg)
 
 ## Privacy and safety
 
@@ -330,7 +372,10 @@ summaries and HMS messages behind a read-only disclosure.
 - The camera and image URLs are Home Assistant's authenticated proxy URLs.
 - Commands go through the Bambu Lab integration in Home Assistant, never from the
   browser to the printer. Anyone who can open the dashboard can use the controls;
-  set `show_controls: false` on shared or wall-mounted dashboards.
+  set `show_controls: false` on shared or wall-mounted dashboards. Saved prints can
+  then still be looked at, not started.
+- Pictures and timelapses of saved prints come from Home Assistant through links that
+  expire. The card stores none of them.
 - Developer LAN mode lets every device on the network that knows the access code
   control the printer. Keep the printer on a network you trust.
 - The repository's preview uses fictional readings, a fictional serial number,
@@ -345,6 +390,9 @@ summaries and HMS messages behind a read-only disclosure.
   spool; use the printer's screen.
 - With Bambu Control, trays behind a filament track switch cannot be loaded from the
   card: the printer does not say which nozzle they would feed.
+- The card starts only what Home Assistant has saved, and only on the printer it was
+  sliced for. Whether the build plate is empty is for you to check.
+- Starting a print was built and tested with a simulated printer only.
 - Lights, most fans and print speed are updated by the integration as soon as Home
   Assistant accepts the command, so for those "done" means accepted, not measured.
 - Controls were built against ha-bambulab 3.0.2 and tested with a simulated
@@ -373,7 +421,11 @@ python3 -m http.server 8788
 
 The preview uses synthetic Home Assistant state, synthetic history and a simulated
 printer that reacts to commands; it does not contact a printer. Add
-`?scenario=idle`, `paused`, `question`, `jam`, `warnings` or `lan-off` for other printer states. `npm run build` emits the single
+`?scenario=` with `ready`, `idle`, `paused`, `error`, `failed`, `offline`, `starting`,
+`start-failed`, `wrong-trays`, `question`, `jam`, `warnings`, `lan-off`, `no-helper`, `one-nozzle`,
+`external-spools`, `track-switch` or `many-prints` for other states, and
+`&click=All prints|Phone stand` to open pages by the names of their buttons.
+`npm run build` emits the single
 `dist/bambu-printer-card.js` bundle committed for HACS releases.
 
 The shared library is pinned to

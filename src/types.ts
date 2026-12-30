@@ -4,7 +4,8 @@
  * The card depends on Home Assistant only: its entities, actions and WebSocket reads. It never
  * imports from an integration or a sibling card. Printer commands go through the entities and
  * actions of the Bambu Lab integration, and exist only while the printer accepts them (Developer
- * LAN mode). Bambu Control, when installed, adds the ones that integration lacks.
+ * LAN mode). Bambu Control, when installed, adds the ones that integration lacks, among them the
+ * start of a saved print, which a person always confirms.
  */
 
 import type { Helper } from "./bambu-control";

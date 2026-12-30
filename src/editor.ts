@@ -306,12 +306,13 @@ export class BambuPrinterCardEditor extends LitElement {
       )}
       ${this.toggle(
         "Show printer controls",
-        "Pause, stop, temperatures, fans, movement and filament. They work when the printer is in Developer LAN mode.",
+        "Start, pause, stop, temperatures, fans, movement and filament. They work when the printer is in Developer LAN mode.",
         "show_controls",
       )}
       <p class="note">
-        The card never starts a print. Costs are estimates from Recorder history,
-        not a billing meter.
+        Starting saved prints needs the Bambu Control integration. The card never
+        starts one by itself. Costs are estimates from Recorder history, not a
+        billing meter.
       </p>
     </div>`;
   }
