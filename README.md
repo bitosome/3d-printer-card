@@ -18,7 +18,7 @@ printer was contacted.</sub>
 
 - **Printing now / last print** — one tile with the name, picture, progress, time left,
   layers, weight and cost of the print, and its buttons: pause or resume, stop, speed and
-  skip a part. When nothing prints, it shows the last print. Tap the picture for a full
+  skip objects. When nothing prints, it shows the last print. Tap the picture for a full
   print preview.
 - **Prints and Start print** — with Bambu Control: the prints saved in Home Assistant with
   their pictures, and a page that starts one of them. See [Starting a print](#starting-a-print).
@@ -80,7 +80,7 @@ card stays a monitor and says so on the Control page. Lights work either way. Se
 
 | Where | What |
 | --- | --- |
-| Overview | Pause, Resume, Stop, speed, skip a part, chamber light, answers to the printer's filament question and, with Bambu Control, to its errors; Print again and All prints |
+| Overview | Pause, Resume, Stop, speed, skip objects, chamber light, answers to the printer's filament question and, with Bambu Control, to its errors; Print again and All prints |
 | Prints → Start print | With Bambu Control: start a saved print with the trays you choose |
 | Control | Nozzle, bed and chamber targets with PLA, PETG and ASA presets, moves, home, push filament and pull it back and, with Bambu Control, the nozzle in use |
 | Control → Fans, sound and camera | Fans, air path, lights, camera, prompt sound, snapshot interval, buzzer, refresh |
@@ -92,7 +92,8 @@ How a command behaves:
 
 - **It asks first** when a mistake costs a print or moves hardware unexpectedly:
   pause, stop, skip objects, lowering a target during a print, **All off**, a chamber
-  of 40 °C or more, loading, unloading, homing and the fire alarm sound. A calibration
+  of 40 °C or more, loading, unloading, homing and the fire alarm sound. So do answers to a
+  printer error that let the printer go on or need someone there, and Resume while there is an error. A calibration
   starts only after you confirm that the build plate is empty. Cancel has first focus. A confirmation left open
   stops applying when the print changes.
 - **It is sent once.** The card never retries. Temperatures and presets only fill in
@@ -375,7 +376,7 @@ Saved prints, and the page that starts one:
   set `show_controls: false` on shared or wall-mounted dashboards. Saved prints can
   then still be looked at, not started.
 - Pictures and timelapses of saved prints come from Home Assistant through links that
-  expire. The card stores none of them.
+  expire. The card stores none of them and asks for new ones in time.
 - Developer LAN mode lets every device on the network that knows the access code
   control the printer. Keep the printer on a network you trust.
 - The repository's preview uses fictional readings, a fictional serial number,
