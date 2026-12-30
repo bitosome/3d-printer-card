@@ -7,7 +7,7 @@ for (const key of ["window", "document", "Document", "DocumentFragment", "custom
 }
 globalThis.requestAnimationFrame = (callback) => setTimeout(() => callback(Date.now()), 0);
 
-const { hass, cardConfig, helper, helperEntity, previewPrefix, applyScenario } = await import("../preview/states.js");
+const { hass, cardConfig, controlId, helper, helperEntity, previewPrefix, applyScenario } = await import("../preview/states.js");
 const { simulate, PRINTER_DEVICE } = await import("../preview/printer-sim.js");
 await import("../dist/bambu-printer-card.js");
 
@@ -424,23 +424,21 @@ await mount("error");
 {
   const notice = $(".notices .family-notice");
   assert.equal(notice.dataset.tone, "error");
-  assert.match(words(notice), /^Print paused ?The build plate is not the one this print was sliced for\. ?Ignore and continue ?Continue print$/);
+  assert.match(words(notice), /^Print paused ?The build plate is not the one this print was sliced for\. ?Ignore and continue$/,
+    "going on is the Resume below, and only that");
   // Going on asks, also when nobody has to stand at the printer.
   await click("Ignore and continue", ".notices");
   assert.equal(title(), "Ignore and continue?");
   assert.match(words($("dialog")), /not the one this print was sliced for\. The print goes on although this is not solved\./);
   await click("Cancel", "dialog");
-  await click("Continue print", ".notices");
-  assert.equal(title(), "Has someone checked the printer?");
-  assert.match(words($("dialog")), /someone has looked at the printer/);
-  await click("Cancel", "dialog");
   assert.deepEqual(calls, []);
   assert.ok($$(".notices button").every((button) => button.getAttribute("aria-haspopup") === "dialog"));
 
-  // The tile's own Resume does the same as the answer above it, so it asks the same.
+  // Resume is the printer's answer `resume`, so it asks the same.
   assert.equal(named("Resume").getAttribute("aria-haspopup"), "dialog");
   await click("Resume");
   assert.equal(title(), "Has someone checked the printer?");
+  assert.match(words($("dialog")), /someone has looked at the printer/);
   assert.deepEqual(calls, [], "an error is never resumed without the question");
   helper.report("0300_8001", "Another problem.", []);
   push();
@@ -460,11 +458,20 @@ await click("Resume");
 assert.equal(calls.length, 1, "a pause without an error resumes at once");
 pass("going on after an error asks first, whichever button is pressed");
 
-await mount("error");
+// Without that button the answer stays with the error, under the same name.
+for (const missing of [["resume"], ["pause", "stop"]]) {
+  await mount("error", {}, () => {
+    const gone = missing.map((key) => controlId("button", key));
+    hass.states = Object.fromEntries(Object.entries(hass.states).filter(([id]) => !gone.includes(id)));
+  });
+  assert.match(words($(".notices")), /Ignore and continue ?Resume$/, `without ${missing}`);
+}
+await mount("error", {}, () => set(controlId("button", "resume"), "unavailable"));
 {
   mode = "silent";
-  await click("Continue print", ".notices");
-  await click("Continue print", "dialog");
+  await click("Resume", ".notices");
+  assert.equal(title(), "Has someone checked the printer?");
+  await click("Resume", "dialog");
   assert.ok(!$("dialog"));
   assert.deepEqual(calls, [["bambu_control", "answer_error", { device_id: PRINTER_DEVICE, code: "0500_8051", action: "resume", at_printer: true }]]);
   assert.ok($$(".notices .family-notice")[0].querySelectorAll('button[aria-disabled="true"]').length === 2, "one answer at a time");

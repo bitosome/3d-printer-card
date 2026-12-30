@@ -20,6 +20,7 @@ import {
   type ErrorAnswer,
   type SavedPrint,
 } from "./bambu-control";
+import { showsJobControls, usable } from "./commands";
 import type { PrinterControlPanels } from "./control-panels";
 import {
   available,
@@ -232,11 +233,13 @@ export class OverviewPanel {
     return visible.length ? html`<div class="notices">${visible}</div>` : nothing;
   }
 
-  /** The answers the printer accepts for its error, as buttons. */
+  /** The answers the printer accepts for its error, as buttons. Resume is already one of the print's own. */
   private answers(printer: PrinterEntities, error: BlockingError) {
     const { commands } = this.context;
     if (printer.helper?.state !== "ready") return [];
+    const resumes = printerStatus(printer) === "paused" && showsJobControls(printer) && usable(printer.controls.resume);
     return error.answers.flatMap((answer) => {
+      if (answer.action === "resume" && resumes) return [];
       const command = answerErrorCommand(printer, answer);
       if (!command) return [];
       return [{

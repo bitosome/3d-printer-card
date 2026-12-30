@@ -84,6 +84,11 @@ export function filamentBusy(printer: PrinterEntities): boolean {
   return !isUnavailable(state) && state !== "idle" && state !== "filament_loaded";
 }
 
+/** Pause or Resume, and Stop, are there. */
+export function showsJobControls(printer: PrinterEntities): boolean {
+  return isActiveStatus(printerStatus(printer)) && ready(printer) && !!(printer.controls.pause || printer.controls.stop);
+}
+
 export function awaitingFilamentAnswer(printer: PrinterEntities): boolean {
   return ready(printer) && usable(printer.controls.retryFilament) && usable(printer.controls.doneFilament);
 }

@@ -40,6 +40,7 @@ import {
   printObjects,
   reached,
   selectNozzleCommand,
+  showsJobControls,
   skipCommand,
   targetBounds,
   toggleCommand,
@@ -209,9 +210,8 @@ export class PrinterControlPanels {
     if (!printer) return nothing;
     const { controls } = printer;
     const status = printerStatus(printer);
-    const show = isActiveStatus(status) && controlState(printer) === "ready" && !!(controls.pause || controls.stop);
     const feedback = options.feedback === false ? nothing : this.feedback("job", "answer");
-    if (!show) return feedback;
+    if (!showsJobControls(printer)) return feedback;
     // Nothing unanswered may hold back Stop, except a Stop that is already on its way.
     const busy = ["job.pause", "job.resume", "job.stop"].some((id) => this.commands.pending(id));
     const paused = status === "paused";

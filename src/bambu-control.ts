@@ -323,7 +323,7 @@ export function helperCommand(printer: PrinterEntities, request: HelperRequest):
 
 /** The plain words on the button, and in the question before it. */
 export const ERROR_ANSWERS: Record<ErrorAction, string> = {
-  resume: "Continue print",
+  resume: "Resume",
   ignore: "Ignore and continue",
   retry: "Try again",
   done: "Filament came out",

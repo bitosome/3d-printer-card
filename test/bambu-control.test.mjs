@@ -103,7 +103,7 @@ await check("everything but clearing a message asks first", () => {
     assert.equal(asks(action, true), "Has someone checked the printer?");
   }
   assert.deepEqual(["ignore", "resume", "retry", "done", "dismiss"].map((action) => asks(action, false)),
-    ["Ignore and continue?", "Continue print?", "Try again?", null, null]);
+    ["Ignore and continue?", "Resume?", "Try again?", null, null]);
   assert.match(answerQuestion({ ...error, message: "" }, { action: "retry", atPrinter: false }).body, /^The printer reports error 0500_8051\. /);
 });
 
