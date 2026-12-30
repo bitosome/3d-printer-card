@@ -84,6 +84,15 @@ export function filamentBusy(printer: PrinterEntities): boolean {
   return !isUnavailable(state) && state !== "idle" && state !== "filament_loaded";
 }
 
+/** Steps of a filament change. The AMS is also busy when it reads a spool or tests itself. */
+const CHANGE_STEPS = [
+  "changing_filament", "heating_nozzle", "cutting_filament", "pulling_back_filament", "pushing_new_filament",
+  "purging_old_filament", "checking_position",
+];
+
+export const changingFilament = (printer: PrinterEntities): boolean =>
+  CHANGE_STEPS.includes(printer.filamentChange?.state ?? "");
+
 /** Pause or Resume, and Stop, are there. */
 export function showsJobControls(printer: PrinterEntities): boolean {
   return isActiveStatus(printerStatus(printer)) && ready(printer) && !!(printer.controls.pause || printer.controls.stop);

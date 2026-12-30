@@ -20,7 +20,7 @@ import {
   type ErrorAnswer,
   type SavedPrint,
 } from "./bambu-control";
-import { showsJobControls, usable } from "./commands";
+import { changingFilament, filamentBusy, showsJobControls, usable } from "./commands";
 import type { PrinterControlPanels } from "./control-panels";
 import {
   available,
@@ -38,6 +38,7 @@ import {
   formatRelative,
   humanize,
   isActiveStatus,
+  isIdleStatus,
   isPrintingStatus,
   latestUpdate,
   maintenanceMessages,
@@ -165,10 +166,12 @@ export class OverviewPanel {
     const status = printerStatus(printer);
     if (isStarting(printer.helper?.start) && !isActiveStatus(status)) return { label: "Starting", tone: "accent" };
     if (isCalibrating(printer) && status !== "paused") return { label: "Calibrating", tone: "accent" };
+    const error = printerNotices(printer).some((item) => item.tone === "error");
+    if (!error && isIdleStatus(status) && filamentBusy(printer)) {
+      return { label: changingFilament(printer) ? "Changing filament" : "Busy", tone: "accent" };
+    }
     if (status !== "idle" && !this.resultIsOld(printer)) return { label: statusLabel(status), tone: statusTone(status) };
-    return printerNotices(printer).some((item) => item.tone === "error")
-      ? { label: "Check printer", tone: "error" }
-      : { label: "Ready", tone: "success" };
+    return error ? { label: "Check printer", tone: "error" } : { label: "Ready", tone: "success" };
   }
 
   private subtitle(printer: PrinterEntities): TemplateResult | string {

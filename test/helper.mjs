@@ -419,6 +419,31 @@ pass("the size in front of a file's name is never shown");
 }
 pass("a calibration is called so and is never the last print");
 
+// Filament on the move ----------------------------------------------------------------
+{
+  const change = controlId("sensor", "filament_change_status");
+  for (const [scenario, step, expected] of [
+    ["ready", "heating_nozzle", "Changing filament"], ["ready", "purging_old_filament", "Changing filament"],
+    ["ready", "rfid_identifying", "Busy"], ["ready", "something_new", "Busy"],
+    ["ready", "filament_loaded", "Ready"], ["ready", "unavailable", "Ready"], ["printing", "changing_filament", "Printing"],
+  ]) {
+    await mount(scenario, {}, () => set(change, step));
+    assert.equal(chip(), expected, `${scenario}, ${step}`);
+  }
+  await mount("ready", {}, () => {
+    set(change, "heating_nozzle");
+    set(`sensor.${previewPrefix}_print_status`, "finish");
+    set(`sensor.${previewPrefix}_end_time`, new Date(Date.now() - 60_000).toISOString());
+  });
+  assert.equal(chip(), "Changing filament", "also right after a print");
+  await mount("ready", {}, () => {
+    set(change, "heating_nozzle");
+    helper.report("0700_8003", "The filament did not come out of the extruder.", []);
+  });
+  assert.equal(chip(), "Check printer", "an error comes first");
+}
+pass("the main view says why an idle printer is busy");
+
 // Errors ----------------------------------------------------------------------------
 await mount("error");
 {
