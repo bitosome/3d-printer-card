@@ -55,7 +55,7 @@ const named = (label, scope = "") => $$(`${scope} button`).find((button) => (but
 const click = async (label, scope) => {
   const button = named(label, scope);
   assert.ok(button, `button "${label}" exists in ${words($(scope || "ha-card")).slice(0, 300)}`);
-  assert.equal(button.disabled, false, `button "${label}" is enabled`);
+  assert.equal(button.disabled || button.getAttribute("aria-disabled") === "true", false, `button "${label}" is enabled`);
   button.click();
   await settle();
 };
@@ -176,32 +176,83 @@ await mount("error");
 {
   const notice = $(".notices .family-notice");
   assert.equal(notice.dataset.tone, "error");
-  assert.match(words(notice), /^Print paused ?The build plate is not the one this print was sliced for\. ?Ignore and continue ?Try again$/);
+  assert.match(words(notice), /^Print paused ?The build plate is not the one this print was sliced for\. ?Ignore and continue ?Continue print$/);
+  // Going on asks, also when nobody has to stand at the printer.
   await click("Ignore and continue", ".notices");
+  assert.equal(title(), "Ignore and continue?");
+  assert.match(words($("dialog")), /not the one this print was sliced for\. The print goes on although this is not solved\./);
+  await click("Cancel", "dialog");
+  await click("Continue print", ".notices");
   assert.equal(title(), "Has someone checked the printer?");
   assert.match(words($("dialog")), /someone has looked at the printer/);
   await click("Cancel", "dialog");
   assert.deepEqual(calls, []);
+  assert.ok($$(".notices button").every((button) => button.getAttribute("aria-haspopup") === "dialog"));
 
-  await click("Try again", ".notices");
-  assert.deepEqual(calls, [["bambu_control", "answer_error", { device_id: PRINTER_DEVICE, code: "0500_8051", action: "retry" }]]);
-  assert.match(words($(".notices .feedback")), /Try again: The printer still sees the wrong plate\./);
-
+  // The tile's own Resume does the same as the answer above it, so it asks the same.
+  assert.equal(named("Resume").getAttribute("aria-haspopup"), "dialog");
+  await click("Resume");
+  assert.equal(title(), "Has someone checked the printer?");
+  assert.deepEqual(calls, [], "an error is never resumed without the question");
+  helper.report("0300_8001", "Another problem.", []);
+  push();
+  await settle();
+  assert.equal(named("Resume", "dialog").disabled, true, "the question was about the other error");
+  await click("Cancel", "dialog");
+  await click("Resume");
+  assert.match(words($("dialog")), /^.*Another problem\. Answer only when someone has looked/);
   mode = "silent";
-  await click("Ignore and continue", ".notices");
-  await click("Ignore and continue", "dialog");
+  await click("Resume", "dialog");
+  assert.deepEqual(calls, [["button", "press", { entity_id: `button.workshop_${previewPrefix}_resume` }]]);
+}
+await mount("paused");
+assert.equal(named("Resume").getAttribute("aria-haspopup"), null);
+mode = "silent";
+await click("Resume");
+assert.equal(calls.length, 1, "a pause without an error resumes at once");
+pass("going on after an error asks first, whichever button is pressed");
+
+await mount("error");
+{
+  mode = "silent";
+  await click("Continue print", ".notices");
+  await click("Continue print", "dialog");
   assert.ok(!$("dialog"));
-  assert.deepEqual(calls.at(-1), ["bambu_control", "answer_error", { device_id: PRINTER_DEVICE, code: "0500_8051", action: "ignore", at_printer: true }]);
-  assert.equal(calls.length, 2);
-  assert.ok($$(".notices .family-notice")[0].querySelectorAll("button:disabled").length === 2, "one answer at a time");
+  assert.deepEqual(calls, [["bambu_control", "answer_error", { device_id: PRINTER_DEVICE, code: "0500_8051", action: "resume", at_printer: true }]]);
+  assert.ok($$(".notices .family-notice")[0].querySelectorAll('button[aria-disabled="true"]').length === 2, "one answer at a time");
   helper.report("none", null, []);
   simulate(hass, previewPrefix, (kind, suffix) => `${kind}.workshop_${previewPrefix}_${suffix}`, "scenario", "running");
   push();
   await settle();
   assert.ok(!$(".notices"));
-  assert.equal(calls.length, 2, "nothing is sent twice");
+  assert.equal(calls.length, 1, "nothing is sent twice");
 }
-pass("an error offers the printer's own answers, and the in-person ones ask first");
+pass("an error offers the printer's own answers");
+
+await mount("error", {}, () => helper.report("0700_8003", "The filament did not come out of the extruder.", [{ action: "retry", at_printer: false }]));
+{
+  await click("Try again", ".notices");
+  assert.match(words($("dialog")), /The printer tries the failed step again\. It can move and heat up\./);
+  await click("Try again", "dialog");
+  assert.deepEqual(calls, [["bambu_control", "answer_error", { device_id: PRINTER_DEVICE, code: "0700_8003", action: "retry" }]]);
+  assert.match(words($(".notices .feedback")), /Try again: The printer still reports the error\./);
+  assert.equal($$(".feedback").length, 1, "told once");
+  // The printer moves on to its next error: what became of the answer still counts, until the next one.
+  helper.report("0700_8021", "The filament is stuck.", [{ action: "retry", at_printer: true }]);
+  push();
+  await settle();
+  assert.match(words($(".notices")), /The filament is stuck.*Try again: The printer still reports the error\./);
+  mode = "silent";
+  await click("Try again", ".notices");
+  await click("Try again", "dialog");
+  assert.ok(!$(".feedback"), "a new answer replaces the old result");
+}
+pass("a refused answer is told even when the error has changed");
+
+await mount("error", {}, () => helper.report("0701_8004", "The AMS motor is overloaded.", [{ action: "dismiss", at_printer: false }]));
+mode = "silent";
+await click("Clear message", ".notices");
+assert.deepEqual(calls.map(([, service, data]) => [service, data.action]), [["answer_error", "dismiss"]], "clearing a message moves nothing, so it does not ask");
 
 await mount("error");
 {

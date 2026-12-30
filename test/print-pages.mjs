@@ -68,7 +68,7 @@ const press = async (button) => { button.click(); await settle(); };
 const click = async (label, scope) => {
   const button = named(label, scope);
   assert.ok(button, `button "${label}" exists in ${dialog().slice(0, 400)}`);
-  assert.equal(button.disabled, false, `button "${label}" is enabled`);
+  assert.equal(button.disabled || button.getAttribute("aria-disabled") === "true", false, `button "${label}" is enabled`);
   await press(button);
 };
 const close = () => press($('dialog [title="Close"]'));
@@ -377,7 +377,7 @@ pass("a failed and an unconfirmed start stay on the page with their reason");
   helper.set(tray(1, 2), "Empty", { empty: true, type: null, color: null, name: "?" });
   push();
   await settle();
-  assert.equal(startButton().disabled, true);
+  assert.equal(startButton().getAttribute("aria-disabled"), "true");
   assert.equal(words(startButton()), "Checking…");
   assert.equal(box().disabled, true);
   await forced("the plan is being checked");

@@ -349,8 +349,8 @@ export function createHelper({ hass, prefix, control, job, changed, pace = 700 }
       const answer = current.attributes.actions.find((item) => item.action === data.action);
       if (!answer) throw refused("The printer does not offer this answer");
       if (answer.at_printer && data.at_printer !== true) throw refused("Look at the printer first");
-      // The plate problem stays until someone has changed the plate, so trying again fails here.
-      if (data.action === "retry") throw failed("The printer still sees the wrong plate");
+      // Nobody has solved anything here, so trying again fails.
+      if (data.action === "retry") throw failed("The printer still reports the error");
       report("none", null, []);
       set(own("binary_sensor", "print_error"), "off", { code: null, error: null });
       if (["ignore", "resume"].includes(data.action)) job("running");
@@ -359,7 +359,7 @@ export function createHelper({ hass, prefix, control, job, changed, pace = 700 }
 
   return {
     async read(message) {
-      if (message.device_id !== PRINTER_DEVICE) throw { code: "not_found", message: "This is not a printer" };
+      if (message.device_id !== PRINTER_DEVICE) throw { code: "unknown_printer", message: "Choose the printer itself, not an AMS or another device." };
       if (message.type === "bambu_control/prints") return { prints, timelapses: TIMELAPSES, skipped: 0 };
       if (message.type === "bambu_control/plan") return plan(message.path, message.plate);
       throw { code: "unknown_command", message: "Unknown command." };

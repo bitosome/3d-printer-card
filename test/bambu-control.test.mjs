@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { hass, cardConfig, helper, helperEntity, previewPrefix, applyScenario } from "../preview/states.js";
 import { PRINTER_DEVICE } from "../preview/printer-sim.js";
 import {
-  answerErrorCommand, cancelStartCommand, fetchPlan, fetchPrints, findHelper, helperCommand, helperReason, supports,
+  answerErrorCommand, answerQuestion, cancelStartCommand, fetchPlan, fetchPrints, findHelper, helperCommand, helperReason, supports,
 } from "../test-build/bambu-control.js";
 import { errorText } from "../test-build/error-text.js";
 import { resolvePrinter } from "../test-build/model.js";
@@ -82,11 +82,11 @@ await check("answers belong to the error they were given to", () => {
   const printer = scenario("error");
   assert.deepEqual(printer.helper.error, {
     code: "0500_8051", message: "The build plate is not the one this print was sliced for.",
-    answers: [{ action: "ignore", atPrinter: true }, { action: "retry", atPrinter: false }],
+    answers: [{ action: "ignore", atPrinter: false }, { action: "resume", atPrinter: true }],
   });
-  const [ignore, retry] = printer.helper.error.answers.map((answer) => answerErrorCommand(printer, answer));
-  assert.deepEqual(ignore.data, { device_id: PRINTER_DEVICE, code: "0500_8051", action: "ignore", at_printer: true });
-  assert.deepEqual(retry.data, { device_id: PRINTER_DEVICE, code: "0500_8051", action: "retry" });
+  const [ignore, resume] = printer.helper.error.answers.map((answer) => answerErrorCommand(printer, answer));
+  assert.deepEqual(ignore.data, { device_id: PRINTER_DEVICE, code: "0500_8051", action: "ignore" });
+  assert.deepEqual(resume.data, { device_id: PRINTER_DEVICE, code: "0500_8051", action: "resume", at_printer: true });
   assert.equal(ignore.allowed(printer), true);
   assert.equal(ignore.confirmed(printer), false);
   patch("printer_error", "0300_8001", { message: null, actions: [{ action: "ignore", at_printer: true }] });
@@ -94,6 +94,17 @@ await check("answers belong to the error they were given to", () => {
   patch("printer_error", "none", { actions: [] });
   assert.equal(ignore.confirmed(resolve()), true);
   assert.equal(answerErrorCommand(resolve(), { action: "ignore", atPrinter: true }), null);
+});
+
+await check("everything but clearing a message asks first", () => {
+  const error = { code: "0500_8051", message: "The plate is wrong.", answers: [] };
+  const asks = (action, atPrinter) => answerQuestion(error, { action, atPrinter })?.title ?? null;
+  for (const action of ["ignore", "resume", "retry", "done", "dismiss"]) {
+    assert.equal(asks(action, true), "Has someone checked the printer?");
+  }
+  assert.deepEqual(["ignore", "resume", "retry", "done", "dismiss"].map((action) => asks(action, false)),
+    ["Ignore and continue?", "Continue print?", "Try again?", null, null]);
+  assert.match(answerQuestion({ ...error, message: "" }, { action: "retry", atPrinter: false }).body, /^The printer reports error 0500_8051\. /);
 });
 
 await check("unknown answers are left out, and an unclear one asks for a look at the printer", () => {

@@ -705,7 +705,7 @@ export function applyScenario(name) {
   if (name === "error") {
     job("pause");
     helper.report("0500_8051", "The build plate is not the one this print was sliced for.",
-      [{ action: "ignore", at_printer: true }, { action: "retry", at_printer: false }]);
+      [{ action: "ignore", at_printer: false }, { action: "resume", at_printer: true }]);
   }
   if (name === "starting") {
     helper.start("uploading", { start_id: "start-demo", path: "cache/204512-Cable clip x12.gcode.3mf", title: "Cable clip x12", task_name: "Cable clip x12", progress: 62 });

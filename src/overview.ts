@@ -14,6 +14,7 @@ import {
 } from "@bitosome/ha-card-ui";
 import {
   answerErrorCommand,
+  answerQuestion,
   isStarting,
   type BlockingError,
   type ErrorAnswer,
@@ -216,8 +217,8 @@ export class OverviewPanel {
         }),
       );
     }
-    const code = printer.helper?.error?.code;
-    notices.push(code ? this.context.feedback(`error.${code}`) : nothing, this.startNotice(printer));
+    // An answer can fail because the printer has another error by then, so its result stays.
+    notices.push(this.context.feedback("error"), this.startNotice(printer));
     if (printer.door?.state === "on" && isPrintingStatus(status)) {
       notices.push(notice({ message: "The enclosure door is open while printing.", tone: "warning" }));
     }
@@ -234,7 +235,7 @@ export class OverviewPanel {
       if (!command) return [];
       return [{
         label: command.label,
-        hasPopup: answer.atPrinter ? "dialog" as const : undefined,
+        hasPopup: answerQuestion(error, answer) ? "dialog" as const : undefined,
         pending: commands.pending(command.id),
         pendingLabel: "Waiting for the printer…",
         disabled: commands.pending("error") || !command.allowed(printer),
@@ -248,16 +249,15 @@ export class OverviewPanel {
     const command = printer && answerErrorCommand(printer, answer);
     // The error on screen may have made way for another one since this was drawn.
     if (!printer || !command || printer.helper?.error?.code !== error.code) return;
-    if (!answer.atPrinter) {
-      void this.context.commands.send(command);
+    const { commands } = this.context;
+    const onSend = () => commands.sectionOutcomes("error").forEach(([id]) => commands.dismiss(id));
+    const question = answerQuestion(error, answer);
+    if (question) {
+      this.context.confirm({ ...question, action: command.label, command, onSend }, event ? opener(event) : undefined);
       return;
     }
-    this.context.confirm({
-      title: "Has someone checked the printer?",
-      body: `${error.message || `The printer reports error ${error.code}.`} Answer only when someone has looked at the printer and it is safe to go on.`,
-      action: command.label,
-      command,
-    }, event ? opener(event) : undefined);
+    onSend();
+    void commands.send(command);
   }
 
   private startNotice(printer: PrinterEntities): TemplateResult | typeof nothing {

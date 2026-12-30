@@ -11,7 +11,7 @@ import {
   togglePill,
   valueStepper,
 } from "@bitosome/ha-card-ui";
-import { helperReason, supports, type Side } from "./bambu-control";
+import { answerQuestion, helperReason, supports, type Side } from "./bambu-control";
 import { CommandController, type CommandHost } from "./command-controller";
 import {
   CALIBRATIONS,
@@ -201,9 +201,10 @@ export class PrinterControlPanels {
         ${paused
           ? actionPill({
               label: "Resume", icon: "mdi:play", emphasis: "primary",
+              hasPopup: printer.helper?.error ? "dialog" : undefined,
               pending: this.commands.pending("job.resume"), pendingLabel: "Resuming…",
               disabled: busy || !usable(controls.resume),
-              onClick: () => void this.commands.send(jobCommand(printer, "resume")),
+              onClick: (event?: Event) => this.resume(event),
             })
           : actionPill({
               label: "Pause", icon: "mdi:pause", hasPopup: "dialog",
@@ -243,6 +244,24 @@ export class PrinterControlPanels {
   private openSkip(event?: Event): void {
     this.skipIds.clear();
     this.context.open("skip", event?.currentTarget as HTMLElement | undefined);
+  }
+
+  /** While the printer reports an error, Resume is one more answer to it and asks like one. */
+  private resume(event?: Event): void {
+    const printer = this.context.printer();
+    const command = printer && jobCommand(printer, "resume");
+    if (!printer || !command) return;
+    const error = printer.helper?.error;
+    const question = error && answerQuestion(error,
+      error.answers.find(({ action }) => action === "resume") ?? { action: "resume", atPrinter: true });
+    if (!question) {
+      void this.commands.send(command);
+      return;
+    }
+    this.confirm({
+      ...question, action: "Resume", icon: "mdi:play",
+      command: { ...command, allowed: (now) => now.helper?.error?.code === error.code && command.allowed(now) },
+    }, event?.currentTarget as HTMLElement | undefined);
   }
 
   private confirmJob(action: "pause" | "stop", event?: Event): void {

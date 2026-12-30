@@ -324,11 +324,31 @@ export const ERROR_ANSWERS: Record<ErrorAction, string> = {
   dismiss: "Clear message",
 };
 
+/** What an answer sets going, for the question before it. The others only clear something. */
+const ANSWER_EFFECTS: Partial<Record<ErrorAction, string>> = {
+  ignore: "The print goes on although this is not solved.",
+  resume: "The print goes on from where it stopped.",
+  retry: "The printer tries the failed step again. It can move and heat up.",
+};
+
+/** What to ask before this answer, or null when it may go at once. */
+export function answerQuestion(error: BlockingError, { action, atPrinter }: ErrorAnswer): { title: string; body: string } | null {
+  const problem = error.message || `The printer reports error ${error.code}.`;
+  if (atPrinter) {
+    return {
+      title: "Has someone checked the printer?",
+      body: `${problem} Answer only when someone has looked at the printer and it is safe to go on.`,
+    };
+  }
+  const effect = ANSWER_EFFECTS[action];
+  return effect ? { title: `${ERROR_ANSWERS[action]}?`, body: `${problem} ${effect}` } : null;
+}
+
 export function answerErrorCommand(printer: PrinterEntities, answer: ErrorAnswer): PrinterCommand | null {
   const code = printer.helper?.error?.code;
   if (!code) return null;
   return helperCommand(printer, {
-    // With the code, so what became of an answer goes away with its error.
+    // With the code: the same answer to the next error is another command.
     id: `error.${code}.${answer.action}`,
     label: ERROR_ANSWERS[answer.action],
     feature: "answer_error",

@@ -51,7 +51,7 @@ const named = (label) => $$("dialog button").find((button) => (button.getAttribu
 const click = async (label) => {
   const button = named(label);
   assert.ok(button, `button "${label}" exists in ${dialog().slice(0, 400)}`);
-  assert.equal(button.disabled, false, `button "${label}" is enabled`);
+  assert.equal(button.disabled || button.getAttribute("aria-disabled") === "true", false, `button "${label}" is enabled`);
   button.click();
   await settle();
 };
