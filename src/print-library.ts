@@ -1,7 +1,7 @@
 import type { ReactiveController, ReactiveControllerHost } from "lit";
 import { fetchPrints, supports, type PrintList, type SavedPrint } from "./bambu-control";
 import { errorText } from "./error-text";
-import { isActiveStatus, printerStatus } from "./model";
+import { isActiveStatus, parseTime, printerStatus } from "./model";
 import type { PanelContext } from "./panels";
 import { became, hasMorePlates, isAbout, plateLabel, printNamed, taskTitle } from "./prints";
 import { reactive } from "./reactive";
@@ -53,7 +53,8 @@ export class PrintLibrary implements ReactiveController {
 
   /**
    * Reads the list for the main view: once, after each print, when the printer's side of it changes,
-   * after a lost connection, and before its links die. Never during a print, which does not show it.
+   * after a lost connection, and before its links die. During a print only when there is none yet and it can
+   * tell which plate Bambu Control started.
    */
   settle(): void {
     const printer = this.context.printer();
@@ -62,7 +63,9 @@ export class PrintLibrary implements ReactiveController {
       this.linkedAt = 0;
       return;
     }
-    if (this.context.hass()?.connected === false || isActiveStatus(printerStatus(printer))) {
+    const wanted = !isActiveStatus(printerStatus(printer)) ||
+      (!this.list && became(printer.helper.start, printer.task?.state ?? "", parseTime(printer.start?.state)));
+    if (this.context.hass()?.connected === false || !wanted) {
       this.readFor = "";
       return;
     }

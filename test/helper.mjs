@@ -282,6 +282,44 @@ pass("the list is renewed before its links die, and dead links are left alone");
 }
 pass("the list is read once after each print, also after the same one again");
 
+{
+  // The page is opened during a print that Bambu Control started. Only the list tells its plate.
+  const file = "cache/318220-Phone stand.gcode.3mf";
+  const read = helper.read;
+  let answer = async (message) => {
+    const list = await read(message);
+    const stand = list.prints.find(({ path }) => path === file);
+    return { ...list, prints: [...list.prints, { ...stand, plate: 2 }] };
+  };
+  helper.read = (message) => answer(message);
+  const open = (after = 15) => mount("printing", {}, () => {
+    const began = Math.floor(Date.now() / 60_000 - 20) * 60_000;
+    set(`sensor.${previewPrefix}_task_name`, "318220-Phone stand");
+    set(`sensor.${previewPrefix}_start_time`, new Date(began).toISOString());
+    helper.start("started", { start_id: "s1", path: file, plate: 2, title: "Phone stand", task_name: "318220-Phone stand" });
+    set(helperEntity("print_start"), "started", { changed_at: new Date(began + after * 1000).toISOString() });
+  });
+  await open();
+  assert.equal(words($(".hero-task")), "Phone stand, Plate 2");
+  await click("Stop print");
+  assert.match(words($("dialog")), /“Phone stand, Plate 2” will be cancelled/);
+  await click("Cancel", "dialog");
+  push();
+  await settle(12);
+  assert.equal(reads.length, 1, "once");
+  await open(-3600);
+  assert.equal(words($(".hero-task")), "Phone stand");
+  assert.equal(reads.length, 0, "the list cannot tell the plate of a print that was started elsewhere");
+  answer = async () => { throw { code: "home_assistant_error", message: "Busy" }; };
+  await open();
+  push();
+  await settle(12);
+  assert.equal(words($(".hero-task")), "Phone stand");
+  assert.equal(reads.length, 1, "a failed read is not repeated during the print");
+  helper.read = read;
+}
+pass("a page opened during a print says which plate it is");
+
 // While printing --------------------------------------------------------------------
 await mount("printing");
 assert.equal(chip(), "Printing");
