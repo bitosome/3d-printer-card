@@ -17,6 +17,7 @@ import {
 } from "./commands.js";
 import { available, entityNumber, isActiveStatus, printerStatus, unitOf } from "./model.js";
 import { nozzleLayout } from "./nozzles.js";
+import { isCalibrating } from "./prints.js";
 import type { HassEntity, PrinterEntities } from "./types";
 
 /** A field of `set_temperatures`; "nozzle" is the one nozzle of a printer that has no sides. */
@@ -197,7 +198,8 @@ export function heatQuestion(printer: PrinterEntities, changes: HeatChanges, eve
       ? `The ${list(rows.map(({ label }) => label.toLowerCase()))} cool${others.length ? "" : "s"} down.`
       : others.length ? `This sets the ${list(rows.map((row) => `${row.label.toLowerCase()} to ${state(row)}`))}.` : "",
     ...hot.map(({ label, target }) => `The ${label.toLowerCase()} stays at ${entityNumber(target)} ${unitOf(target) || "°C"}. Turn it off at the printer, or here once it is the active nozzle.`),
-    risks.length ? `A print is in progress. Less heat can ${list(risks)} and ruin the print.` : "",
+    !risks.length ? "" : isCalibrating(printer) ? "A calibration is in progress. It can fail with less heat."
+      : `A print is in progress. Less heat can ${list(risks)} and ruin the print.`,
     warm ? "The chamber stays warm until it is turned off. PLA and PETG can soften and clog a nozzle in a warm chamber." : "",
   ].filter(Boolean).join(" ");
   const [title, action] = everything ? ["Turn all heating off?", "Turn all off"]

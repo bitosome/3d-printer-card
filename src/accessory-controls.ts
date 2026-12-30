@@ -230,7 +230,7 @@ export class PrinterAccessoryControls extends LitElement {
         footerLayout: "equal",
         ariaDescribedBy: "power-off-description",
         content: html`<p id="power-off-description">This cuts power to the printer.${activeJob
-          ? " A print is in progress or paused and will be interrupted."
+          ? " A job is in progress or paused and will be interrupted."
           : " Make sure printing and cooling have finished."}</p>
           ${this.switchState("printer") === "unavailable" ? html`<p>Printer power is unavailable. Wait for it to reconnect.</p>` : nothing}`,
         // Destructive: Cancel takes first focus so Enter cannot cut power.

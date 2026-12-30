@@ -111,6 +111,9 @@ const pass = (name) => console.log(`PASS: ${name}`);
   assert.equal(all.title, "Turn all heating off?");
   assert.match(all.body, /^The left nozzle and bed cool down\. A print is in progress/);
 
+  const calibrating = set(`sensor.${previewPrefix}_task_name`, "auto_cali_for_user_param");
+  assert.match(h.heatQuestion(calibrating, drafts({ bed: 50 })).body, /A calibration is in progress\. It can fail with less heat\.$/);
+
   scenario("idle");
   assert.equal(h.heatQuestion(resolve(), drafts({ left_nozzle: 0, bed: 0 })), null, "no print, nothing to ruin");
   assert.ok(h.heatQuestion(resolve(), drafts({ left_nozzle: 0, bed: 0 }), true), "All off always asks");

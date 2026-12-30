@@ -52,7 +52,7 @@ console.log("PASS: optional accessory switches expose reported states, with no e
 
 button("printer").focus(); button("printer").click(); await settle();
 assert.equal(calls.length, 0);
-assert.match(root.querySelector("dialog").textContent, /print is in progress or paused/);
+assert.match(root.querySelector("dialog").textContent, /job is in progress or paused/);
 assert.ok(root.querySelector('dialog ha-icon').icon === "mdi:close");
 assert.ok(root.querySelector("dialog .family-dialog-footer.equal"), "two-button confirmation uses the equal footer");
 assert.ok(action("Cancel").hasAttribute("data-family-initial-focus"), "destructive confirmation focuses Cancel first");
