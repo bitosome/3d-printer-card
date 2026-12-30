@@ -86,6 +86,7 @@ export const overviewSheet = css`
   .hero-percent small {
     font-size: 13px;
     font-weight: 500;
+    color: color-mix(in srgb, var(--hero-accent, var(--family-active)) 30%, var(--primary-text-color));
   }
   .progress-meter {
     height: 7px;

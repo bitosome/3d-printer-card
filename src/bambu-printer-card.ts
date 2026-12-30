@@ -190,7 +190,8 @@ export class BambuPrinterCard extends LitElement {
     if (!before || before.element.isConnected || this.focusedElement) return;
     const heading = before.section?.isConnected
       ? before.section.querySelector<HTMLElement>("h2, h3")
-      : this.renderRoot.querySelector<HTMLElement>("dialog [data-family-heading]");
+      : this.renderRoot.querySelector<HTMLElement>("dialog [data-family-heading]")
+        ?? this.renderRoot.querySelector<HTMLElement>(".hero-task");
     if (!heading) return;
     heading.tabIndex = -1;
     heading.focus({ preventScroll: true });
