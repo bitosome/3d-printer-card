@@ -9,6 +9,7 @@ globalThis.requestAnimationFrame = (callback) => setTimeout(() => callback(Date.
 const { hass: fixtureHass, cardConfig } = await import("../preview/states.js");
 await import("../dist/bambu-printer-card.js");
 const card = document.createElement("bambu-printer-card");
+const { records } = card; // PrintRecords, src/print-records.ts
 let commands = 0;
 card.setConfig({ ...cardConfig, show_camera: false, show_ams: false });
 card.hass = {
@@ -27,8 +28,8 @@ const data = (chartEnd, loadedAt, cost, includeSession = true) => ({
   quotes: new Map(includeSession ? [[session.start, quote(cost)]] : []),
 });
 async function check(name, overview, history, expected) {
-  card.overview = overview;
-  card.history = history;
+  records.overview = overview;
+  records.history = history;
   await card.updateComplete;
   const value = card.shadowRoot.querySelector(".cost-value")?.textContent.replace(/\s+/g, " ").trim();
   assert.ok(value?.includes(expected), `${name}: ${value}`);
@@ -49,25 +50,25 @@ card.hass = { ...card.hass, callApi: (method, path) => {
   return new Promise((resolve) => requests.push({ path, resolve }));
 } };
 card.flow.open("history");
-const pending = card.loadHistory(true);
+const pending = records.loadHistory(true);
 assert.equal(requests.length, 1);
-card.scheduleOverviewRefresh(0);
+records.scheduleOverviewRefresh(0);
 await new Promise((resolve) => setTimeout(resolve, 30));
 assert.equal(requests.length, 3, "completion refreshes overview and visible history");
 requests[0].resolve([]);
 await pending;
-assert.equal(card.history.quotes.get(session.start).cost, 0.2, "obsolete result is ignored");
-assert.equal(card.historyLoading, true, "obsolete request cannot clear the new loading state");
+assert.equal(records.history.quotes.get(session.start).cost, 0.2, "obsolete result is ignored");
+assert.equal(records.historyLoading, true, "obsolete request cannot clear the new loading state");
 for (const request of requests.slice(1)) request.resolve([]);
 await new Promise((resolve) => setTimeout(resolve, 30));
-assert.equal(card.historyLoading, false);
-assert.equal(card.history.sessions.length, 0, "fresh history replaces the previous snapshot");
+assert.equal(records.historyLoading, false);
+assert.equal(records.history.sessions.length, 0, "fresh history replaces the previous snapshot");
 assert.equal(commands, 0);
 console.log("PASS: completion refreshes visible history and rejects pending older results");
 
 card.flow.close();
-card.scheduleOverviewRefresh(0);
-assert.equal(card.lastHistoryLoad, 0, "closed History is invalidated for its next open");
+records.scheduleOverviewRefresh(0);
+assert.equal(records.lastHistoryLoad, 0, "closed History is invalidated for its next open");
 await new Promise((resolve) => setTimeout(resolve, 30));
 assert.equal(requests.length, 4, "closed history does not fetch unnecessarily");
 requests[3].resolve([]);

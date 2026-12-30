@@ -42,21 +42,22 @@ function fixture() {
   const card = document.createElement("bambu-printer-card");
   card.setConfig({ printer_entity: statusId, power_entity: powerId, price_entity: priceId, show_camera: false, show_ams: false });
   card.printer = inputs();
-  card.liveStart = base - 60_000;
-  card.liveReady = true;
-  card.live = { energy: 0, cost: 0, unpricedEnergy: 0, lastAt: base, lastPower: 100, lastPrice: 0.1, gaps: false };
+  const { records } = card; // PrintRecords, src/print-records.ts
+  records.liveStart = base - 60_000;
+  records.liveReady = true;
+  records.live = { energy: 0, cost: 0, unpricedEnergy: 0, lastAt: base, lastPower: 100, lastPrice: 0.1, gaps: false };
   card.hass = { states: {}, callApi: async () => [], callService() { throw new Error("Unexpected device action"); } };
-  return card;
+  const change = (time, printer) => {
+    now = time;
+    card.printer = printer;
+    records.handleLive(printer);
+  };
+  return { card, records, change };
 }
 function near(actual, expected, name) {
   assert.ok(Math.abs(actual - expected) < 1e-12, `${name}: expected ${expected}, got ${actual}`);
 }
 const kwh = (wattMs) => wattMs / 3_600_000_000;
-function change(card, time, printer) {
-  now = time;
-  card.printer = printer;
-  card.handleLive(printer);
-}
 function history() {
   return [
     [entity(powerId, 100, base - 60_000, "W")],
@@ -65,100 +66,100 @@ function history() {
 }
 let checks = 0;
 async function test(name, callback) {
-  const card = fixture();
-  await callback(card);
-  card.remove();
+  const f = fixture();
+  await callback(f);
+  f.card.remove();
   checks++;
   console.log(`PASS: ${name}`);
 }
 try {
-  await test("tariff changes inside five seconds are applied at their own timestamp", (card) => {
-    change(card, base + 4000, inputs(100, 0.3, base, base + 2000));
-    near(card.live.cost, kwh(100 * 2000 * 0.1 + 100 * 2000 * 0.3), "cost");
-    near(card.live.energy, kwh(100 * 4000), "energy");
+  await test("tariff changes inside five seconds are applied at their own timestamp", ({ records, change }) => {
+    change(base + 4000, inputs(100, 0.3, base, base + 2000));
+    near(records.live.cost, kwh(100 * 2000 * 0.1 + 100 * 2000 * 0.3), "cost");
+    near(records.live.energy, kwh(100 * 4000), "energy");
   });
-  await test("separate power and tariff timestamps split the live interval correctly", (card) => {
-    change(card, base + 4000, inputs(200, 0.2, base + 3000, base + 1000));
-    near(card.live.cost, kwh(100 * 1000 * 0.1 + 100 * 2000 * 0.2 + 200 * 1000 * 0.2), "cost");
-    near(card.live.energy, kwh(100 * 3000 + 200 * 1000), "energy");
+  await test("separate power and tariff timestamps split the live interval correctly", ({ records, change }) => {
+    change(base + 4000, inputs(200, 0.2, base + 3000, base + 1000));
+    near(records.live.cost, kwh(100 * 1000 * 0.1 + 100 * 2000 * 0.2 + 200 * 1000 * 0.2), "cost");
+    near(records.live.energy, kwh(100 * 3000 + 200 * 1000), "energy");
   });
-  await test("unavailable price and power preserve unpriced consumption and missing coverage", (card) => {
-    change(card, base + 4000, inputs("unavailable", "unavailable", base + 3000, base + 2000));
-    near(card.live.cost, kwh(100 * 2000 * 0.1), "priced cost");
-    near(card.live.unpricedEnergy, kwh(100 * 1000), "unpriced energy");
-    assert.equal(card.live.gaps, true);
+  await test("unavailable price and power preserve unpriced consumption and missing coverage", ({ records, change }) => {
+    change(base + 4000, inputs("unavailable", "unavailable", base + 3000, base + 2000));
+    near(records.live.cost, kwh(100 * 2000 * 0.1), "priced cost");
+    near(records.live.unpricedEnergy, kwh(100 * 1000), "unpriced energy");
+    assert.equal(records.live.gaps, true);
   });
-  await test("recent transitions cannot disguise a long unobserved live gap", (card) => {
-    change(card, base + 180_000, inputs(200, 0.3, base + 120_000, base + 60_000));
-    assert.equal(card.live.energy, 0);
-    assert.equal(card.live.cost, 0);
-    assert.equal(card.live.gaps, true);
-    assert.equal(card.live.lastAt, base + 180_000);
+  await test("recent transitions cannot disguise a long unobserved live gap", ({ records, change }) => {
+    change(base + 180_000, inputs(200, 0.3, base + 120_000, base + 60_000));
+    assert.equal(records.live.energy, 0);
+    assert.equal(records.live.cost, 0);
+    assert.equal(records.live.gaps, true);
+    assert.equal(records.live.lastAt, base + 180_000);
   });
-  await test("history seeding uses held cutoff values before later sensor transitions", (card) => {
+  await test("history seeding uses held cutoff values before later sensor transitions", ({ card, records }) => {
     now = base + 5000;
     card.printer = inputs(200, 0.3, base + 2000, base + 3000);
-    card.seedFromHistory({ start: base - 60_000, end: base, open: true }, {
+    records.seedFromHistory({ start: base - 60_000, end: base, open: true }, {
       chartEnd: base,
       powerSeries: [{ t: base - 60_000, v: 100 }],
       priceSeries: [{ t: base - 60_000, v: 0.1 }], energySeries: [],
     });
-    near(card.live.cost, kwh(100 * 62_000 * 0.1 + 200 * 1000 * 0.1 + 200 * 2000 * 0.3), "seeded cost");
-    assert.equal(card.live.gaps, true, "unrecorded tail remains provisional");
+    near(records.live.cost, kwh(100 * 62_000 * 0.1 + 200 * 1000 * 0.1 + 200 * 2000 * 0.3), "seeded cost");
+    assert.equal(records.live.gaps, true, "unrecorded tail remains provisional");
   });
-  await test("delayed Recorder response does not apply response-time values backwards", async (card) => {
+  await test("delayed Recorder response does not apply response-time values backwards", async ({ card, records }) => {
     let resolve;
     card.hass.callApi = () => new Promise((done) => { resolve = done; });
-    const pending = card.seedLive(base - 60_000);
+    const pending = records.seedLive(base - 60_000);
     now = base + 5000;
     card.printer = inputs(200, 0.3, base + 2000, base + 3000);
     resolve(history());
     await pending;
-    near(card.live.cost, kwh(100 * 62_000 * 0.1 + 200 * 1000 * 0.1 + 200 * 2000 * 0.3), "delayed seed cost");
-    assert.equal(card.live.gaps, true);
+    near(records.live.cost, kwh(100 * 62_000 * 0.1 + 200 * 1000 * 0.1 + 200 * 2000 * 0.3), "delayed seed cost");
+    assert.equal(records.live.gaps, true);
   });
-  await test("missing Recorder inputs do not become zero-cost historical consumption", (card) => {
+  await test("missing Recorder inputs do not become zero-cost historical consumption", ({ card, records }) => {
     now = base + 5000;
     card.printer = inputs(200, 0.3, base + 2000, base + 3000);
-    card.seedFromHistory({ start: base - 60_000, end: base, open: true }, {
+    records.seedFromHistory({ start: base - 60_000, end: base, open: true }, {
       chartEnd: base, powerSeries: [], priceSeries: [], energySeries: [],
     });
-    near(card.live.energy, kwh(200 * 3000), "known tail energy");
-    near(card.live.unpricedEnergy, kwh(200 * 1000), "unpriced tail");
-    assert.equal(card.live.gaps, true);
+    near(records.live.energy, kwh(200 * 3000), "known tail energy");
+    near(records.live.unpricedEnergy, kwh(200 * 1000), "unpriced tail");
+    assert.equal(records.live.gaps, true);
   });
-  await test("stale powered Recorder and current samples remain missing until observed again", (card) => {
+  await test("stale powered Recorder and current samples remain missing until observed again", ({ card, records, change }) => {
     now = base + 5000;
     card.printer = inputs(100, 0.1, base - 2 * 3_600_000, base - 60_000);
-    card.seedFromHistory({ start: base - 60_000, end: base, open: true }, {
+    records.seedFromHistory({ start: base - 60_000, end: base, open: true }, {
       chartEnd: base,
       powerSeries: [{ t: base - 2 * 3_600_000, v: 100 }],
       priceSeries: [{ t: base - 60_000, v: 0.1 }], energySeries: [],
     });
-    assert.equal(card.live.energy, 0);
-    assert.equal(card.live.lastPower, null);
-    assert.equal(card.live.gaps, true);
+    assert.equal(records.live.energy, 0);
+    assert.equal(records.live.lastPower, null);
+    assert.equal(records.live.gaps, true);
     const fresh = inputs(100, 0.1, base - 2 * 3_600_000, base - 60_000);
     fresh.power.last_updated = stamp(base + 7000);
-    change(card, base + 8000, fresh);
-    near(card.live.energy, kwh(100 * 1000), "energy since fresh observation");
+    change(base + 8000, fresh);
+    near(records.live.energy, kwh(100 * 1000), "energy since fresh observation");
   });
-  await test("Recorder lag is provisional when current input already changed before cutoff", (card) => {
+  await test("Recorder lag is provisional when current input already changed before cutoff", ({ card, records }) => {
     now = base + 1000;
     card.printer = inputs(200, 0.1, base - 1000, base - 60_000);
-    card.seedFromHistory({ start: base - 60_000, end: base, open: true }, {
+    records.seedFromHistory({ start: base - 60_000, end: base, open: true }, {
       chartEnd: base,
       powerSeries: [{ t: base - 60_000, v: 100 }],
       priceSeries: [{ t: base - 60_000, v: 0.1 }], energySeries: [],
     });
-    assert.equal(card.live.gaps, true);
+    assert.equal(records.live.gaps, true);
   });
-  await test("Recorder reconciliation clears a previously provisional seed tail", async (card) => {
-    card.live.gaps = true;
+  await test("Recorder reconciliation clears a previously provisional seed tail", async ({ card, records }) => {
+    records.live.gaps = true;
     card.hass.callApi = async () => history();
-    await card.seedLive(base - 60_000);
-    near(card.live.cost, kwh(100 * 60_000 * 0.1), "reconciled cost");
-    assert.equal(card.live.gaps, false);
+    await records.seedLive(base - 60_000);
+    near(records.live.cost, kwh(100 * 60_000 * 0.1), "reconciled cost");
+    assert.equal(records.live.gaps, false);
   });
   console.log(`\n${checks} live cost checks passed.`);
 } finally {

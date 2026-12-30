@@ -76,31 +76,12 @@ import {
   isActiveStatus,
   isIdleStatus,
   isPrintingStatus,
-  localeContext,
   printerStatus,
   swatchStyle,
   unitOf,
 } from "./model";
-import type { AmsUnit, HassEntity, HomeAssistant, NamedEntity, PrinterEntities } from "./types";
-
-export type ControlPage = "control" | "confirm" | "tray" | "drying" | "skip" | "filament";
-
-export interface PanelContext {
-  hass(): HomeAssistant | undefined;
-  printer(): PrinterEntities | null;
-  format(): ReturnType<typeof localeContext>;
-  open(page: ControlPage, opener?: HTMLElement): void;
-  moreInfo(entityId: string): void;
-}
-
-export interface PanelView {
-  title: string;
-  content: unknown;
-  footer?: unknown;
-  equalFooter?: boolean;
-  wide?: boolean;
-  describedBy?: string;
-}
+import type { ControlPage, PanelContext, PanelView } from "./panels";
+import type { AmsUnit, HassEntity, NamedEntity, PrinterEntities } from "./types";
 
 interface Confirmation {
   title: string;

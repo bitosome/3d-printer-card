@@ -280,23 +280,23 @@ check(
 );
 {
   // Without any power history the chart frame stays, with its state at the chart's 160 px.
-  const saved = { history: card.history, overview: card.overview };
+  const saved = { history: card.records.history, overview: card.records.overview };
   const stateHeight = () =>
     dialog.querySelector(".history-chart .family-chart-skeleton, .history-chart .family-chart-empty")
       ?.getAttribute("style")?.match(/(?:min-)?height:\s*(\d+)px/)?.[1];
-  card.history = null;
-  card.overview = null;
-  card.historyLoading = true;
+  card.records.history = null;
+  card.records.overview = null;
+  card.records.historyLoading = true;
   await card.updateComplete;
   dialog = root?.querySelector("dialog.family-dialog");
   const loadingHeight = stateHeight();
-  card.historyLoading = false;
-  card.historyError = "Recorder offline";
+  card.records.historyLoading = false;
+  card.records.historyError = "Recorder offline";
   await card.updateComplete;
   const errorHeight = stateHeight();
   const errorText = text(dialog.querySelector(".history-chart"));
-  card.historyError = "";
-  Object.assign(card, saved);
+  card.records.historyError = "";
+  Object.assign(card.records, saved);
   await card.updateComplete;
   check(
     "history chart loading and error states keep the chart height",

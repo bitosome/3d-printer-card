@@ -41,28 +41,22 @@ import {
 } from "@bitosome/ha-card-ui";
 import "./accessory-controls";
 import { controlState } from "./commands";
-import { PrinterControlPanels, type ControlPage } from "./control-panels";
+import { PrinterControlPanels } from "./control-panels";
+import type { ControlPage, DialogPage, PanelContext } from "./panels";
 import {
-  powerChartBuckets,
   powerChartHeight,
   powerChartId,
   powerChartOptions,
   type PowerChartVariant,
 } from "./power-chart";
+import { PrintRecords } from "./print-records";
 import { cardStyles } from "./styles";
 import {
   MAX_HISTORY_DAYS,
-  MAX_POWER_GAP_MS,
-  addLiveSample,
   asNumber,
   available,
-  clampHistoryDays,
-  currencySymbol,
   currentAmps,
-  currentValue,
-  deriveSessions,
   energyKwh,
-  energyValue,
   entityNumber,
   formatCurrency,
   formatCurrent,
@@ -80,40 +74,30 @@ import {
   formatTemperature,
   formatTime,
   formatVoltage,
-  historyPath,
   hmsErrors,
   humanize,
   isActiveStatus,
   isPrintingStatus,
-  isUnavailable,
   liveQuote,
   localeContext,
-  normalizeStatus,
-  parseHistory,
+  parseTime,
   percent,
-  powerValue,
   powerWatts,
   pricePerKwh,
   printEndTime,
   printError,
   printerNotices,
   printerStatus,
-  priceValue,
-  quoteSession,
   remainingMs,
   resolveCurrency,
   resolvePrinter,
-  sessionFromStart,
   severityLabel,
   statusGlow,
   statusLabel,
   statusTone,
   swatchStyle,
-  toSeries,
-  toStatePoints,
   unitOf,
   validateConfig,
-  type LiveAccumulator,
   type Tone,
 } from "./model";
 import type {
@@ -122,32 +106,17 @@ import type {
   CardConfig,
   ExternalSpool,
   HassEntity,
-  HistoryData,
   HomeAssistant,
   OverviewData,
   PrintSession,
   PrinterEntities,
   PrinterStatus,
   Quote,
-  SeriesPoint,
 } from "./types";
 
 const CARD_TAG = "bambu-printer-card";
-const OVERVIEW_WINDOW_MS = 24 * 60 * 60 * 1000;
-const LIVE_SAMPLE_MIN_MS = 5_000;
-const LIVE_MAX_GAP_MS = 120_000;
-const REFRESH_INTERVAL_MS = 5 * 60 * 1000;
-
-type DialogPage = "history" | "details" | "preview" | "ams" | ControlPage;
-
 const CONTROL_PAGES: readonly string[] = ["control", "confirm", "tray", "drying", "skip", "filament"] satisfies ControlPage[];
 const isControlPage = (page: DialogPage): page is ControlPage => CONTROL_PAGES.includes(page);
-
-function parseTime(value: unknown): number | null {
-  if (typeof value !== "string" || !value.trim()) return null;
-  const parsed = Date.parse(value);
-  return Number.isFinite(parsed) ? parsed : null;
-}
 
 function heroAccent(status: PrinterStatus): string {
   switch (status) {
@@ -176,15 +145,6 @@ export class BambuPrinterCard extends LitElement {
   @property({ attribute: false }) hass?: HomeAssistant;
   @state() private config?: CardConfig;
   @state() private printer: PrinterEntities | null = null;
-  @state() private overview: OverviewData | null = null;
-  @state() private overviewLoading = false;
-  @state() private overviewError = "";
-  @state() private history: HistoryData | null = null;
-  @state() private historyLoading = false;
-  @state() private historyError = "";
-  @state() private live: LiveAccumulator | null = null;
-  @state() private liveStart: number | null = null;
-  @state() private liveReady = false;
   @state() private cameraReady = false;
   @state() private cameraLive = true;
   @state() private cameraFullscreen = false;
@@ -205,29 +165,29 @@ export class BambuPrinterCard extends LitElement {
     guard: () => this.panels.guard(),
     onClose: () => this.panels.closed(),
   });
-  private panels: PrinterControlPanels = new PrinterControlPanels(this, this.flow, {
+  private context: PanelContext = {
     hass: () => this.hass,
+    config: () => this.config,
     printer: () => this.printer,
     format: () => this.formatContext,
     open: (page, opener) => this.openDialog(page, opener ?? this.focusedElement),
     moreInfo: (entityId) => this.moreInfo(entityId),
-  });
+  };
+  private panels = new PrinterControlPanels(this, this.flow, this.context);
   private charts = new FamilyChartController(this);
+  private records = new PrintRecords(this, {
+    ...this.context,
+    historyOpen: () => this.flow.current === "history",
+    // A pointer pass or key press picked a past bucket; fresh data follows now again.
+    loaded: (chart) => this.charts.select(powerChartId(chart), undefined),
+  });
   private cameraExpansion = 0;
   /** Native fullscreen this card entered, tracked so exit works inside nested shadow roots. */
   private cameraNativeFullscreen = false;
-  private overviewRequested = false;
-  private overviewGeneration = 0;
-  private liveGeneration = 0;
-  private historyGeneration = 0;
-  private lastStatus: PrinterStatus | null = null;
   private lastCoverUrl = "";
   private cameraLoadStarted = false;
   private cameraLoadKey = "";
   private cameraGeneration = 0;
-  private refreshTimer?: ReturnType<typeof setInterval>;
-  private finishTimer?: ReturnType<typeof setTimeout>;
-  private lastHistoryLoad = 0;
 
   setConfig(config: CardConfig): void {
     const next = validateConfig(config);
@@ -237,21 +197,8 @@ export class BambuPrinterCard extends LitElement {
     this.flow.forceClose(false);
     this.panels.reset();
     this.closeCamera();
-    this.overviewGeneration++;
-    this.liveGeneration++;
-    this.historyGeneration++;
-    this.overviewRequested = false;
-    this.overview = null;
-    this.overviewError = "";
-    this.overviewLoading = false;
-    this.history = null;
-    this.historyError = "";
-    this.historyLoading = false;
-    this.live = null;
-    this.liveStart = null;
-    this.liveReady = false;
+    this.records.reset();
     this.printer = null;
-    this.lastStatus = null;
     this.lastCoverUrl = "";
     this.imageFailed = false;
     this.cameraGeneration++;
@@ -262,7 +209,6 @@ export class BambuPrinterCard extends LitElement {
     this.cameraExpansion++;
     this.cameraZoom.reset();
     this.cameraLive = true;
-    this.clearFinishTimer();
     if (this.hass && this.isConnected) this.handleHass();
     this.requestUpdate();
   }
@@ -291,10 +237,8 @@ export class BambuPrinterCard extends LitElement {
 
   connectedCallback(): void {
     super.connectedCallback();
-    document.addEventListener("visibilitychange", this.onVisibility);
     document.addEventListener("fullscreenchange", this.onFullscreenChange);
     document.addEventListener("webkitfullscreenchange", this.onFullscreenChange);
-    this.startRefreshTimer();
     this.handleHass();
   }
 
@@ -303,7 +247,6 @@ export class BambuPrinterCard extends LitElement {
   }
 
   disconnectedCallback(): void {
-    document.removeEventListener("visibilitychange", this.onVisibility);
     document.removeEventListener("fullscreenchange", this.onFullscreenChange);
     document.removeEventListener("webkitfullscreenchange", this.onFullscreenChange);
     this.closeCamera();
@@ -311,17 +254,6 @@ export class BambuPrinterCard extends LitElement {
     this.cameraExpanding = false;
     this.cameraZoom.reset();
     this.cameraFullscreen = false;
-    this.stopRefreshTimer();
-    this.clearFinishTimer();
-    this.overviewGeneration++;
-    this.liveGeneration++;
-    this.historyGeneration++;
-    this.overviewLoading = false;
-    this.historyLoading = false;
-    this.overviewRequested = false;
-    this.live = null;
-    this.liveStart = null;
-    this.liveReady = false;
     this.cameraGeneration++;
     this.cameraLoadStarted = false;
     super.disconnectedCallback();
@@ -330,14 +262,7 @@ export class BambuPrinterCard extends LitElement {
   protected updated(changed: PropertyValues): void {
     if (!this.isConnected) return;
     if (changed.has("hass") || changed.has("config")) this.handleHass();
-    if (
-      this.flow.current === "history" &&
-      !this.history &&
-      !this.historyLoading &&
-      !this.historyError
-    ) {
-      void this.loadHistory();
-    }
+    if (this.flow.current === "history") this.records.ensureHistory();
   }
 
   // -------------------------------------------------------------------------
@@ -350,24 +275,6 @@ export class BambuPrinterCard extends LitElement {
       this.config,
       resolveCurrency(this.printer?.price, this.config?.currency),
     );
-  }
-
-  private get currencyCode(): string | undefined {
-    return (
-      this.config?.currency ||
-      resolveCurrency(this.printer?.price, this.config?.currency)
-    );
-  }
-
-  private get priceUnit(): string {
-    // Numeric prices are normalized to currency/kWh by the model.
-    // Never display the original MWh or cents unit beside that value.
-    const symbol = currencySymbol(this.currencyCode);
-    return symbol ? `${symbol}/kWh` : "/kWh";
-  }
-
-  private cost(value: number | null | undefined): string {
-    return `≈ ${formatCurrency(value, this.formatContext)}`;
   }
 
   private get status(): PrinterStatus {
@@ -398,19 +305,7 @@ export class BambuPrinterCard extends LitElement {
       this.cameraReady = false;
     }
     if (!next) {
-      if (this.printer) {
-        this.overviewGeneration++;
-        this.historyGeneration++;
-        this.liveGeneration++;
-        this.overviewLoading = false;
-        this.historyLoading = false;
-        this.overviewRequested = false;
-        this.overview = null;
-        this.history = null;
-        this.live = null;
-        this.liveStart = null;
-        this.liveReady = false;
-      }
+      if (this.printer) this.records.forget();
       this.printer = null;
       return;
     }
@@ -418,11 +313,7 @@ export class BambuPrinterCard extends LitElement {
     this.panels.settle();
     this.resetImageFailure(next);
     this.ensureCameraElements();
-    if (!this.overviewRequested) {
-      this.overviewRequested = true;
-      void this.loadOverview();
-    }
-    this.handleLive(next);
+    this.records.settle();
   }
 
   private resetImageFailure(printer: PrinterEntities): void {
@@ -436,659 +327,6 @@ export class BambuPrinterCard extends LitElement {
   private coverUrl(printer = this.printer): string {
     const value = printer?.coverImage?.attributes?.entity_picture;
     return typeof value === "string" ? value : "";
-  }
-
-  private sensorStart(printer: PrinterEntities): number | null {
-    const value = parseTime(printer.start?.state);
-    const now = Date.now();
-    if (value !== null && value <= now + 60_000 && value > now - 30 * 86_400_000) {
-      return value;
-    }
-    return null;
-  }
-
-  private printStart(printer: PrinterEntities): number | null {
-    const sensor = this.sensorStart(printer);
-    if (sensor !== null) return sensor;
-    const open = this.overview?.sessions.find((session) => session.open);
-    return open?.start ?? null;
-  }
-
-  private handleLive(printer: PrinterEntities): void {
-    const status = printerStatus(printer);
-    const wasActive = this.lastStatus !== null && isActiveStatus(this.lastStatus);
-    this.lastStatus = status;
-
-    if (isActiveStatus(status)) {
-      const start =
-        this.printStart(printer) ??
-        (this.liveStart !== null ? this.liveStart : Date.now());
-      if (
-        this.liveStart === null ||
-        Math.abs(this.liveStart - start) > 90_000
-      ) {
-        this.startLive(start);
-      }
-      const power = powerWatts(printer.power);
-      const price = pricePerKwh(printer.price);
-      const now = Date.now();
-      if (this.live && !this.live.lastAt) {
-        this.live = {
-          ...this.live,
-          lastAt: now,
-          lastPower: power,
-          lastPrice: price,
-        };
-      } else if (
-        this.live &&
-        this.live.lastAt > 0 &&
-        (now - this.live.lastAt >= LIVE_SAMPLE_MIN_MS ||
-          power !== this.live.lastPower || price !== this.live.lastPrice)
-      ) {
-        this.advanceLive(now, printer);
-      }
-      return;
-    }
-
-    if (this.liveStart !== null) {
-      this.liveGeneration++;
-      this.liveStart = null;
-      this.live = null;
-      this.liveReady = false;
-      this.scheduleOverviewRefresh(2500);
-    } else if (
-      wasActive &&
-      (status === "finished" || status === "failed" || status === "idle")
-    ) {
-      this.scheduleOverviewRefresh(2500);
-    }
-  }
-
-  private startLive(start: number): void {
-    this.liveGeneration++;
-    this.liveStart = start;
-    this.liveReady = false;
-    this.live = {
-      energy: 0,
-      cost: 0,
-      unpricedEnergy: 0,
-      lastAt: Date.now(),
-      lastPower: powerWatts(this.printer?.power),
-      lastPrice: pricePerKwh(this.printer?.price),
-      gaps: false,
-    };
-    const session = this.overview?.sessions.find(
-      (item) => item.open && Math.abs(item.start - start) <= 90_000,
-    );
-    if (
-      session &&
-      this.overview &&
-      this.overview.chartStart <= start + 5 * 60_000 &&
-      this.overview.chartEnd >= start
-    ) {
-      this.seedFromHistory(session, this.overview);
-      return;
-    }
-    if (this.overviewLoading) return;
-    void this.seedLive(start);
-  }
-
-  /** Apply changed inputs at their HA state timestamps, not the next UI tick. */
-  private advanceLive(now: number, printer: PrinterEntities): void {
-    if (!this.live || now < this.live.lastAt) return;
-    const reportedPower = powerWatts(printer.power);
-    const observedPowerAt = parseTime(printer.power?.last_updated) ?? parseTime(printer.power?.last_changed);
-    const power = reportedPower !== null && reportedPower > 2 &&
-      observedPowerAt !== null && now - observedPowerAt > MAX_POWER_GAP_MS
-      ? null : reportedPower;
-    const price = pricePerKwh(printer.price);
-    const from = this.live.lastAt;
-    // Splitting a long unattended interval at a recent tariff timestamp must
-    // not turn an unobserved gap into apparently measured consumption.
-    if (now - from > LIVE_MAX_GAP_MS) {
-      this.live = addLiveSample(this.live, now, power, price, LIVE_MAX_GAP_MS);
-      return;
-    }
-    const events: { t: number; kind: "power" | "price"; value: number | null }[] = [];
-    const changedAt = (entity: PrinterEntities["power"]) => {
-      const stamp = parseTime(entity?.last_changed) ?? parseTime(entity?.last_updated);
-      const observed = parseTime(entity?.last_updated);
-      const recoveredPower = entity === printer.power && this.live?.lastPower === null &&
-        (stamp === null || stamp < from) && observed !== null && observed > from;
-      return recoveredPower ? Math.min(now, observed) :
-        stamp === null ? now : Math.max(from, Math.min(now, stamp));
-    };
-    if (power !== this.live.lastPower) {
-      events.push({ t: changedAt(printer.power), kind: "power", value: power });
-    }
-    if (price !== this.live.lastPrice) {
-      events.push({ t: changedAt(printer.price), kind: "price", value: price });
-    }
-    for (const event of events.sort((a, b) => a.t - b.t)) {
-      this.live = addLiveSample(
-        this.live, event.t,
-        event.kind === "power" ? event.value : this.live.lastPower,
-        event.kind === "price" ? event.value : this.live.lastPrice,
-        LIVE_MAX_GAP_MS,
-      );
-    }
-    this.live = addLiveSample(this.live, now, power, price, LIVE_MAX_GAP_MS);
-  }
-
-  private installLiveSeed(
-    quote: Quote,
-    cutoff: number,
-    power: SeriesPoint[],
-    price: SeriesPoint[],
-  ): void {
-    const held = (series: SeriesPoint[], isPower = false) => {
-      let sample: SeriesPoint | undefined;
-      for (const point of series) {
-        if (point.t > cutoff) break;
-        sample = point;
-      }
-      if (isPower && sample?.v !== null && sample?.v !== undefined && sample.v > 2 &&
-        cutoff - sample.t > MAX_POWER_GAP_MS) return null;
-      return sample?.v ?? null;
-    };
-    this.live = {
-      energy: quote.energy,
-      cost: quote.cost,
-      unpricedEnergy: quote.unpricedEnergy,
-      lastAt: cutoff,
-      lastPower: held(power, true),
-      lastPrice: held(price),
-      gaps: quote.gaps,
-    };
-    if (this.printer) {
-      // Recorder stops at the request cutoff. A later current state gives its
-      // latest transition, but cannot prove there were no intervening changes.
-      // Keep that provisional tail marked partial until Recorder reconciles it.
-      const inputsDiffer = powerWatts(this.printer.power) !== this.live.lastPower ||
-        pricePerKwh(this.printer.price) !== this.live.lastPrice;
-      const changedAfterCutoff = [this.printer.power, this.printer.price].some(
-        (entity) => (parseTime(entity?.last_changed) ?? parseTime(entity?.last_updated) ?? cutoff) > cutoff,
-      );
-      this.advanceLive(Date.now(), this.printer);
-      if ((inputsDiffer || changedAfterCutoff) && this.live) this.live = { ...this.live, gaps: true };
-    }
-    this.liveReady = true;
-  }
-
-  private seedFromHistory(
-    session: PrintSession,
-    data: OverviewData | HistoryData,
-  ): void {
-    const quote = quoteSession(
-      session,
-      data.powerSeries,
-      data.energySeries,
-      data.priceSeries,
-    );
-    this.installLiveSeed(quote, data.chartEnd, data.powerSeries, data.priceSeries);
-  }
-
-  private async seedLive(start: number): Promise<void> {
-    if (!this.hass || !this.config || !this.printer) return;
-    const generation = ++this.liveGeneration;
-    const powerId = this.printer.power?.entity_id;
-    const priceId = this.printer.price?.entity_id;
-    const energyId = this.printer.energy?.entity_id;
-    const ids = [powerId, priceId, energyId].filter(
-      (id): id is string => !!id,
-    );
-    if (!ids.length) {
-      this.liveReady = true;
-      if (this.live) this.live = { ...this.live, gaps: true };
-      return;
-    }
-    const end = Date.now();
-    const windowStart = start - 5 * 60_000;
-    try {
-      const response = await this.hass.callApi<unknown>(
-        "GET",
-        historyPath(ids, windowStart, end),
-      );
-      if (
-        generation !== this.liveGeneration ||
-        this.liveStart !== start ||
-        !isActiveStatus(this.status)
-      ) {
-        return;
-      }
-      const map = parseHistory(response, ids);
-      const powerSeries = powerId
-        ? toSeries(
-            map.get(powerId),
-            (state) => powerValue(state, unitOf(this.printer?.power)),
-          )
-        : [];
-      const priceSeries = priceId
-        ? toSeries(
-            map.get(priceId),
-            (state) => priceValue(state, unitOf(this.printer?.price)),
-          )
-        : [];
-      const energySeries = energyId
-        ? toSeries(
-            map.get(energyId),
-            (state) => energyValue(state, unitOf(this.printer?.energy)),
-          )
-        : [];
-      const quote = quoteSession(
-        { start, end },
-        powerSeries,
-        energySeries,
-        priceSeries,
-      );
-      this.installLiveSeed(quote, end, powerSeries, priceSeries);
-    } catch {
-      if (generation !== this.liveGeneration) return;
-      this.liveReady = true;
-      if (this.live) this.live = { ...this.live, gaps: true };
-    }
-  }
-
-  private scheduleOverviewRefresh(delay: number): void {
-    this.clearFinishTimer();
-    // Requests started before the status transition must not restore an
-    // unfinished quote after completion. Keep displayed data while refreshing.
-    this.overviewGeneration++;
-    this.historyGeneration++;
-    this.overviewLoading = false;
-    this.historyLoading = false;
-    this.lastHistoryLoad = 0;
-    this.finishTimer = setTimeout(() => {
-      this.finishTimer = undefined;
-      if (!this.isConnected) return;
-      void this.loadOverview(true);
-      if (this.flow.current === "history") void this.loadHistory(true);
-    }, delay);
-  }
-
-  private clearFinishTimer(): void {
-    if (this.finishTimer !== undefined) {
-      clearTimeout(this.finishTimer);
-      this.finishTimer = undefined;
-    }
-  }
-
-  private startRefreshTimer(): void {
-    if (this.refreshTimer !== undefined) return;
-    this.refreshTimer = setInterval(() => this.onTick(), REFRESH_INTERVAL_MS);
-  }
-
-  private stopRefreshTimer(): void {
-    if (this.refreshTimer !== undefined) {
-      clearInterval(this.refreshTimer);
-      this.refreshTimer = undefined;
-    }
-  }
-
-  private onTick(): void {
-    if (!this.isConnected || document.hidden) return;
-    if (isActiveStatus(this.status) && this.liveStart !== null) {
-      void this.seedLive(this.liveStart);
-      return;
-    }
-    if (
-      this.overview &&
-      Date.now() - this.overview.loadedAt > 10 * 60_000 &&
-      !this.overviewLoading
-    ) {
-      void this.loadOverview(true);
-    }
-  }
-
-  private onVisibility = (): void => {
-    if (document.hidden || !this.isConnected) return;
-    if (isActiveStatus(this.status) && this.liveStart !== null) {
-      void this.seedLive(this.liveStart);
-    } else if (
-      this.overview &&
-      Date.now() - this.overview.loadedAt > 10 * 60_000 &&
-      !this.overviewLoading
-    ) {
-      void this.loadOverview(true);
-    }
-  };
-
-  // -------------------------------------------------------------------------
-  // Recorder data
-  // -------------------------------------------------------------------------
-
-  private historyIds(): { ids: string[]; status: string; task?: string } {
-    const printer = this.printer;
-    if (!printer || !this.config) return { ids: [], status: "" };
-    const entries: [string | undefined, string][] = [
-      [printer.printer.entity_id, "status"],
-      [printer.task?.entity_id, "task"],
-      [printer.power?.entity_id, "power"],
-      [printer.current?.entity_id, "current"],
-      [printer.price?.entity_id, "price"],
-      [printer.energy?.entity_id, "energy"],
-    ];
-    const ids = entries
-      .map(([id]) => id)
-      .filter((id): id is string => typeof id === "string" && !!id);
-    return {
-      ids,
-      status: printer.printer.entity_id,
-      task: printer.task?.entity_id,
-    };
-  }
-
-  private seriesFromHistory(
-    map: Map<string, import("./types").HistoryState[]>,
-    ids: { status: string; task?: string },
-  ): {
-    statusPoints: import("./types").StatePoint[];
-    taskPoints: import("./types").StatePoint[];
-    powerSeries: import("./types").SeriesPoint[];
-    currentSeries: import("./types").SeriesPoint[];
-    priceSeries: import("./types").SeriesPoint[];
-    energySeries: import("./types").SeriesPoint[];
-  } {
-    const printer = this.printer;
-    const powerUnit = unitOf(printer?.power);
-    const currentUnit = unitOf(printer?.current);
-    const priceUnit = unitOf(printer?.price);
-    const energyUnit = unitOf(printer?.energy);
-    return {
-      statusPoints: toStatePoints(map.get(ids.status)),
-      taskPoints: ids.task ? toStatePoints(map.get(ids.task)) : [],
-      powerSeries: printer?.power
-        ? toSeries(map.get(printer.power.entity_id), (state) =>
-            powerValue(state, powerUnit),
-          )
-        : [],
-      currentSeries: printer?.current
-        ? toSeries(map.get(printer.current.entity_id), (state) =>
-            currentValue(state, currentUnit),
-          )
-        : [],
-      priceSeries: printer?.price
-        ? toSeries(map.get(printer.price.entity_id), (state) =>
-            priceValue(state, priceUnit),
-          )
-        : [],
-      energySeries: printer?.energy
-        ? toSeries(map.get(printer.energy.entity_id), (state) =>
-            energyValue(state, energyUnit),
-          )
-        : [],
-    };
-  }
-
-  private sessionsFor(
-    statusPoints: import("./types").StatePoint[],
-    taskPoints: import("./types").StatePoint[],
-    windowStart: number,
-    end: number,
-  ): PrintSession[] {
-    const sessions = deriveSessions(statusPoints, taskPoints, end, windowStart);
-    const status = this.status;
-    if (!isActiveStatus(status)) return sessions;
-    const actual =
-      this.printer !== null ? this.sensorStart(this.printer) : null;
-    const open = sessions.find((session) => session.open);
-    if (open) {
-      // The recorder window can start after a long print. The Bambu start-time
-      // sensor gives the real start; keep the history point otherwise.
-      if (actual !== null && actual < open.start - 90_000) {
-        open.start = actual;
-        open.partialStart = false;
-      }
-    } else {
-      const start = actual ?? this.liveStart ?? end - 60 * 60_000;
-      const task = this.printer?.task
-        ? String(this.printer.task.state)
-        : undefined;
-      sessions.push(sessionFromStart(start, end, status, task));
-    }
-    return sessions;
-  }
-
-  private async loadOverview(force = false): Promise<void> {
-    if (!this.hass || !this.config || !this.printer) return;
-    if (this.overviewLoading) return;
-    if (
-      !force &&
-      this.overview &&
-      Date.now() - this.overview.loadedAt < 60_000
-    ) {
-      return;
-    }
-    const generation = ++this.overviewGeneration;
-    const { ids, status: statusId, task: taskId } = this.historyIds();
-    if (!ids.length) return;
-    this.overviewLoading = true;
-    this.overviewError = "";
-    const end = Date.now();
-    const start = end - OVERVIEW_WINDOW_MS;
-    try {
-      const response = await this.hass.callApi<unknown>(
-        "GET",
-        historyPath(ids, start, end),
-      );
-      if (generation !== this.overviewGeneration) return;
-      const map = parseHistory(response, ids);
-      const series = this.seriesFromHistory(map, {
-        status: statusId,
-        task: taskId,
-      });
-      const statusPoints = series.statusPoints.length
-        ? series.statusPoints
-        : [{ t: end, state: printerStatus(this.printer) }];
-      const taskPoints = series.taskPoints.length
-        ? series.taskPoints
-        : this.printer.task
-          ? [{ t: end, state: this.printer.task.state }]
-          : [];
-      const sessions = this.sessionsFor(statusPoints, taskPoints, start, end);
-      const data: OverviewData = {
-        loadedAt: Date.now(),
-        chartStart: start,
-        chartEnd: end,
-        ...powerChartBuckets(series.powerSeries, series.currentSeries, start, end),
-        sessions,
-        quotes: new Map(),
-        powerSeries: series.powerSeries,
-        priceSeries: series.priceSeries,
-        energySeries: series.energySeries,
-      };
-      for (const session of sessions) {
-        data.quotes.set(
-          session.start,
-          quoteSession(
-            session,
-            data.powerSeries,
-            data.energySeries,
-            data.priceSeries,
-          ),
-        );
-      }
-      this.overview = data;
-      // A pointer pass or key press picked a past bucket; fresh data follows now again.
-      this.charts.select(powerChartId("overview"), undefined);
-      this.syncLiveFromOverview();
-    } catch (error) {
-      if (generation !== this.overviewGeneration) return;
-      this.overviewError =
-        error instanceof Error
-          ? error.message
-          : "Home Assistant history is unavailable.";
-      if (isActiveStatus(this.status) && this.liveStart !== null) {
-        void this.seedLive(this.liveStart);
-      }
-    } finally {
-      if (generation === this.overviewGeneration) this.overviewLoading = false;
-    }
-  }
-
-  private syncLiveFromOverview(): void {
-    if (!this.overview || !this.printer) return;
-    if (isActiveStatus(this.status) && this.liveStart !== null) {
-      const session = this.overview.sessions.find(
-        (item) => item.open && Math.abs(item.start - this.liveStart!) <= 90_000,
-      );
-      if (
-        session &&
-        this.overview.chartStart <= this.liveStart + 5 * 60_000 &&
-        (!this.liveReady || !this.live?.energy)
-      ) {
-        this.seedFromHistory(session, this.overview);
-      } else if (!this.liveReady) {
-        void this.seedLive(this.liveStart);
-      }
-      return;
-    }
-    if (this.liveStart !== null) {
-      this.liveStart = null;
-      this.live = null;
-      this.liveReady = false;
-    }
-  }
-
-  private async loadHistory(force = false): Promise<void> {
-    if (!this.hass || !this.config || !this.printer) return;
-    if (this.historyLoading) return;
-    if (!force && this.history && Date.now() - this.lastHistoryLoad < 60_000) {
-      return;
-    }
-    const generation = ++this.historyGeneration;
-    const { ids, status: statusId, task: taskId } = this.historyIds();
-    if (!ids.length) {
-      this.historyError = "No recorder entities are configured for this card.";
-      return;
-    }
-    this.historyLoading = true;
-    this.historyError = "";
-    const days = clampHistoryDays(this.config.history_days);
-    const end = Date.now();
-    const start = end - days * 86_400_000;
-    try {
-      const response = await this.hass.callApi<unknown>(
-        "GET",
-        historyPath(ids, start, end),
-      );
-      if (generation !== this.historyGeneration) return;
-      const map = parseHistory(response, ids);
-      const series = this.seriesFromHistory(map, {
-        status: statusId,
-        task: taskId,
-      });
-      const statusPoints = series.statusPoints.length
-        ? series.statusPoints
-        : [{ t: end, state: printerStatus(this.printer) }];
-      const taskPoints = series.taskPoints.length
-        ? series.taskPoints
-        : this.printer.task
-          ? [{ t: end, state: this.printer.task.state }]
-          : [];
-      const sessions = this.sessionsFor(statusPoints, taskPoints, start, end);
-      const quotes = new Map<number, Quote>();
-      let totalCost = 0;
-      let totalEnergy = 0;
-      let pricedSessions = 0;
-      for (const session of sessions) {
-        const quote = quoteSession(
-          session,
-          series.powerSeries,
-          series.energySeries,
-          series.priceSeries,
-        );
-        quotes.set(session.start, quote);
-        const live =
-          session.open && this.live && this.liveStart === session.start
-            ? this.live
-            : null;
-        const cost = live ? liveQuote(live).cost : quote.cost;
-        const energy = live ? liveQuote(live).energy : quote.energy;
-        totalCost += cost;
-        totalEnergy += energy;
-        if (quote.pricedEnergy > 0) pricedSessions++;
-      }
-      const data: HistoryData = {
-        loadedAt: Date.now(),
-        chartStart: Math.max(start, end - OVERVIEW_WINDOW_MS),
-        chartEnd: end,
-        ...powerChartBuckets(
-          series.powerSeries,
-          series.currentSeries,
-          Math.max(start, end - OVERVIEW_WINDOW_MS),
-          end,
-        ),
-        sessions,
-        quotes,
-        powerSeries: series.powerSeries,
-        priceSeries: series.priceSeries,
-        energySeries: series.energySeries,
-        days,
-        totalCost,
-        totalEnergy,
-        pricedSessions,
-      };
-      this.history = data;
-      this.charts.select(powerChartId("history"), undefined);
-      this.lastHistoryLoad = Date.now();
-      if (
-        isActiveStatus(this.status) &&
-        this.liveStart !== null &&
-        !this.liveReady
-      ) {
-        const session = sessions.find(
-          (item) => item.open && Math.abs(item.start - this.liveStart!) <= 90_000,
-        );
-        if (session) this.seedFromHistory(session, data);
-      }
-    } catch (error) {
-      if (generation !== this.historyGeneration) return;
-      this.historyError =
-        error instanceof Error
-          ? error.message
-          : "Home Assistant history is unavailable.";
-    } finally {
-      if (generation === this.historyGeneration) this.historyLoading = false;
-    }
-  }
-
-  private lastCompletedSession(): PrintSession | null {
-    const sessions = this.overview?.sessions;
-    if (!sessions?.length) return null;
-    const sorted = [...sessions]
-      .filter((session) => !session.open)
-      .sort((a, b) => a.start - b.start);
-    return sorted[sorted.length - 1] ?? null;
-  }
-
-  private quoteFor(session: PrintSession | null): Quote | null {
-    if (!session) return null;
-    if (
-      session.open &&
-      this.live &&
-      this.liveStart !== null &&
-      Math.abs(this.liveStart - session.start) <= 90_000
-    ) {
-      return liveQuote(this.live);
-    }
-    // Opening History must not pin the hero to an old in-progress quote.
-    // Compare observation cutoffs (not response arrival time), and fall back
-    // when a newer dataset does not contain this session.
-    const candidates = [this.overview, this.history]
-      .filter((data): data is OverviewData | HistoryData =>
-        !!data && data.quotes.has(session.start),
-      )
-      .sort((a, b) => b.chartEnd - a.chartEnd || b.loadedAt - a.loadedAt);
-    return candidates[0]?.quotes.get(session.start) ?? null;
-  }
-
-  private currentQuote(): Quote | null {
-    if (isActiveStatus(this.status)) {
-      if (!this.liveReady) return null;
-      return this.live ? liveQuote(this.live) : null;
-    }
-    return this.quoteFor(this.lastCompletedSession());
   }
 
   // -------------------------------------------------------------------------
@@ -1198,7 +436,7 @@ export class BambuPrinterCard extends LitElement {
     if (this.flow.active) this.flow.push(page);
     else this.flow.open(page, opener);
     if (page === "history") {
-      void this.loadHistory();
+      void this.records.loadHistory();
     }
   }
 
@@ -1251,18 +489,18 @@ export class BambuPrinterCard extends LitElement {
   }
 
   private renderHistoryFooter() {
-    const updated = this.history
-      ? `Updated ${formatRelative(this.history.loadedAt)}`
-      : this.historyLoading
+    const updated = this.records.history
+      ? `Updated ${formatRelative(this.records.history.loadedAt)}`
+      : this.records.historyLoading
         ? "Reading recorder history…"
         : "Recorder history";
     return html`<div class="dialog-footer">
       <small>${updated}</small>
       ${actionPill({
-        label: this.historyLoading ? "Refreshing…" : "Refresh",
+        label: this.records.historyLoading ? "Refreshing…" : "Refresh",
         icon: "mdi:refresh",
-        onClick: () => void this.loadHistory(true),
-        pending: this.historyLoading,
+        onClick: () => void this.records.loadHistory(true),
+        pending: this.records.historyLoading,
         pendingLabel: "Refreshing…",
       })}
     </div>`;
@@ -1517,14 +755,14 @@ export class BambuPrinterCard extends LitElement {
     const printer = this.printer as PrinterEntities;
     const status = this.status;
     const active = isActiveStatus(status);
-    const last = this.lastCompletedSession();
+    const last = this.records.lastCompletedSession();
     const hasLast = !active && !!last;
     const progress = active
       ? percent(entityNumber(printer.progress))
       : hasLast && last?.status === "finished"
         ? 100
         : 0;
-    const quote = this.currentQuote();
+    const quote = this.records.currentQuote();
     const task = active
       ? String(printer.task?.state || last?.task || "Current print")
       : hasLast
@@ -1585,25 +823,25 @@ export class BambuPrinterCard extends LitElement {
       : hasLast
         ? "Electricity cost · last print"
         : "Electricity cost";
-    const costValue = !this.costConfigured
+    const costValue = !this.records.costConfigured
       ? "Not tracked"
       : quote
         ? quote.energy <= 0 && quote.gaps
           ? "No estimate"
           : quote.pricedEnergy <= 0 && quote.unpricedEnergy > 0
             ? "Unpriced"
-            : this.cost(quote.cost)
+            : this.records.cost(quote.cost)
         : active
           ? "Estimating…"
           : hasLast
             ? "No estimate"
             : "—";
-    const costNote = !this.costConfigured
+    const costNote = !this.records.costConfigured
       ? "Add a power and price sensor in the editor."
       : quote
         ? `${formatEnergy(quote.energy, this.formatContext)} · ${
             quote.averagePrice !== null
-              ? `avg ${formatPrice(quote.averagePrice, this.formatContext)} ${this.priceUnit}`
+              ? `avg ${formatPrice(quote.averagePrice, this.formatContext)} ${this.records.priceUnit}`
               : "no priced energy"
           }${coverageNote(quote)}`
         : active
@@ -1716,13 +954,6 @@ export class BambuPrinterCard extends LitElement {
         </div>
       </section>
     </div>`;
-  }
-
-  private get costConfigured(): boolean {
-    return !!(
-      this.config?.price_entity &&
-      (this.config?.power_entity || this.config?.energy_entity)
-    );
   }
 
   private renderCamera(): TemplateResult {
@@ -1951,7 +1182,7 @@ export class BambuPrinterCard extends LitElement {
           "Price",
           "mdi:currency-eur",
           price === null ? "—" : formatPrice(price, this.formatContext),
-          price === null ? "" : this.priceUnit,
+          price === null ? "" : this.records.priceUnit,
           "Electricity price",
           price === null,
           printer.price.entity_id,
@@ -2024,12 +1255,12 @@ export class BambuPrinterCard extends LitElement {
         this.telemetryCell(
           "price",
           "Electricity price",
-          `${formatPrice(pricePerKwh(printer.price), this.formatContext)} ${this.priceUnit}`,
+          `${formatPrice(pricePerKwh(printer.price), this.formatContext)} ${this.records.priceUnit}`,
           { entityId: printer.price.entity_id },
         ),
       );
     }
-    const quote = this.currentQuote();
+    const quote = this.records.currentQuote();
     if (quote) {
       cells.push(
         this.telemetryCell(
@@ -2071,25 +1302,25 @@ export class BambuPrinterCard extends LitElement {
       </span>
       <ha-icon .icon=${UI_ICONS.history} aria-hidden="true"></ha-icon>
     </button>`;
-    if (!this.overview) {
+    if (!this.records.overview) {
       // Loading, error and empty bodies keep the chart's height, so the panel never jumps.
       const height = powerChartHeight("overview");
       return chartFrame({
         className: "chart-panel",
         title: launcher,
-        body: this.overviewLoading
+        body: this.records.overviewLoading
           ? chartSkeleton({ height, label: "Loading power history" })
-          : this.overviewError
+          : this.records.overviewError
             ? chartState({
                 height,
                 state: "error",
-                message: `Could not load power history. ${this.overviewError}`,
-                onRetry: () => void this.loadOverview(true),
+                message: `Could not load power history. ${this.records.overviewError}`,
+                onRetry: () => void this.records.loadOverview(true),
               })
             : chartState({ height, state: "empty", message: "No recorded power history yet." }),
       });
     }
-    return this.renderPowerChart(this.overview, "overview", launcher);
+    return this.renderPowerChart(this.records.overview, "overview", launcher);
   }
 
   /** The history chart before any power history is in: its states at the chart's height. */
@@ -2098,9 +1329,9 @@ export class BambuPrinterCard extends LitElement {
     return chartFrame({
       className: "history-chart",
       title,
-      body: this.historyLoading || this.overviewLoading
+      body: this.records.historyLoading || this.records.overviewLoading
         ? chartSkeleton({ height, label: "Loading power history" })
-        : this.historyError
+        : this.records.historyError
           // The session list below carries the retry for the same request.
           ? chartState({ height, state: "error", message: "Power history is unavailable." })
           : chartState({ height, state: "empty", message: "No recorded power history yet." }),
@@ -2530,7 +1761,7 @@ export class BambuPrinterCard extends LitElement {
 
   private renderDetails(): TemplateResult {
     const printer = this.printer as PrinterEntities;
-    const quote = this.currentQuote();
+    const quote = this.records.currentQuote();
     const task = printer.task?.state || "—";
     const progress = entityNumber(printer.progress);
     const start = parseTime(printer.start?.state);
@@ -2688,19 +1919,19 @@ export class BambuPrinterCard extends LitElement {
       ${this.group("Power & cost", [
         this.dataRow(
           "Current print cost",
-          quote ? this.cost(quote.cost) : "—",
+          quote ? this.records.cost(quote.cost) : "—",
         ),
         this.dataRow("Energy", quote ? formatEnergy(quote.energy, this.formatContext) : "—"),
         this.dataRow(
           "Average tariff",
           quote?.averagePrice !== null && quote
-            ? `${formatPrice(quote.averagePrice, this.formatContext)} ${this.priceUnit}`
+            ? `${formatPrice(quote.averagePrice, this.formatContext)} ${this.records.priceUnit}`
             : "—",
         ),
         this.dataRow(
           "Tariff now",
           printer.price
-            ? `${formatPrice(pricePerKwh(printer.price), this.formatContext)} ${this.priceUnit}`
+            ? `${formatPrice(pricePerKwh(printer.price), this.formatContext)} ${this.records.priceUnit}`
             : "—",
           printer.price?.entity_id,
         ),
@@ -2784,8 +2015,8 @@ export class BambuPrinterCard extends LitElement {
   // -------------------------------------------------------------------------
 
   private renderHistory(): TemplateResult {
-    const data = this.history;
-    const fallback = this.overview;
+    const data = this.records.history;
+    const fallback = this.records.overview;
     const sessions = [...(data?.sessions ?? fallback?.sessions ?? [])].sort(
       (a, b) => b.start - a.start,
     );
@@ -2794,11 +2025,11 @@ export class BambuPrinterCard extends LitElement {
       if (!session) return null;
       if (
         session.open &&
-        this.live &&
-        this.liveStart !== null &&
-        Math.abs(this.liveStart - session.start) <= 90_000
+        this.records.live &&
+        this.records.liveStart !== null &&
+        Math.abs(this.records.liveStart - session.start) <= 90_000
       ) {
-        return liveQuote(this.live);
+        return liveQuote(this.records.live);
       }
       return quotes?.get(session.start) ?? null;
     };
@@ -2821,7 +2052,7 @@ export class BambuPrinterCard extends LitElement {
       : null;
     const days = data?.days ?? this.config?.history_days ?? 7;
     const chart = data ?? fallback;
-    const loading = this.historyLoading && !data;
+    const loading = this.records.historyLoading && !data;
     return html`<div class="modal-content">
       <div class="dialog-intro">
         <p>
@@ -2835,9 +2066,9 @@ export class BambuPrinterCard extends LitElement {
       <div class="stat-grid">
         ${this.stat(
           "Total cost",
-          this.costConfigured ? formatCurrency(totalCost, this.formatContext) : NOT_CONFIGURED_TEXT,
+          this.records.costConfigured ? formatCurrency(totalCost, this.formatContext) : NOT_CONFIGURED_TEXT,
           `${sessions.length} print${sessions.length === 1 ? "" : "s"} in ${days} day${days === 1 ? "" : "s"}`,
-          !this.costConfigured,
+          !this.records.costConfigured,
         )}
         ${this.stat(
           "Electricity used",
@@ -2871,12 +2102,12 @@ export class BambuPrinterCard extends LitElement {
           className: "section-chip",
         })}
       </div>
-      ${this.historyError
+      ${this.records.historyError
         ? asyncState({
             state: "error",
-            message: `Could not load print history. ${this.historyError}`,
-            onRetry: () => void this.loadHistory(true),
-            retrying: this.historyLoading,
+            message: `Could not load print history. ${this.records.historyError}`,
+            onRetry: () => void this.records.loadHistory(true),
+            retrying: this.records.historyLoading,
           })
         : loading
           ? asyncState({ state: "loading", message: "Reading recorder history…" })
@@ -2922,9 +2153,9 @@ export class BambuPrinterCard extends LitElement {
       : statusLabel(session.status);
     const task = session.task || "Print";
     const cost =
-      quote && quote.pricedEnergy > 0 && this.costConfigured
-        ? this.cost(quote.cost)
-        : this.costConfigured && quote && quote.energy > 0
+      quote && quote.pricedEnergy > 0 && this.records.costConfigured
+        ? this.records.cost(quote.cost)
+        : this.records.costConfigured && quote && quote.energy > 0
           ? "Unpriced"
           : "—";
     return html`<details class="print-record" data-tone=${tone}>
@@ -2958,7 +2189,7 @@ export class BambuPrinterCard extends LitElement {
           ? html`<p>
               Average tariff
               ${formatPrice(quote.averagePrice, this.formatContext)}
-              ${this.priceUnit}
+              ${this.records.priceUnit}
             </p>`
           : nothing}
         ${quote && quote.unpricedEnergy > 0
@@ -2981,7 +2212,7 @@ export class BambuPrinterCard extends LitElement {
               The printer stopped reporting before this session ended.
             </p>`
           : nothing}
-        ${!this.costConfigured
+        ${!this.records.costConfigured
           ? html`<p>
               Select a power (or energy) sensor and a price sensor in the card
               editor to estimate cost.

@@ -41,7 +41,7 @@ const panel = () => card.shadowRoot.querySelector(".chart-panel");
 // The shared formatters put a narrow no-break space before the unit, as on the other cards.
 const unit = (texts) => texts.map((text) => text.replace(/ /g, "\u202f"));
 const readout = () => panel().querySelector(".family-chart-readout")?.textContent.replace(/\s+/g, " ").trim();
-card.overview = overview(
+card.records.overview = overview(
   [100, 104, 312, 290, 250, 240, 230, 220, 210, 200, 120, 104],
   [0.45, 0.45, 1.36, 1.2, 1.1, 1, 1, 1, 1, 0.9, 0.5, 0.45],
 );
@@ -97,7 +97,7 @@ const focusable = [...panel().querySelectorAll("button, [tabindex]")];
 assert.deepEqual(focusable.map((node) => node.matches("button.chart-head") ? "launcher" : node.getAttribute("role")), ["launcher", "slider"]);
 
 // Plug noise just below zero is drawn at zero and never stretches the watt axis.
-card.overview = overview(
+card.records.overview = overview(
   [-0.3, 0, 312, 290, -20, 240, 230, 220, 210, 200, 120, 104],
   [-0.01, 0.45, 1.36, 1.2, 1.1, 1, 1, 1, 1, 0.9, 0.5, 0.45],
 );
@@ -106,14 +106,14 @@ assert.deepEqual(axis(".family-chart-axis:not(.family-chart-axis-left)"), unit([
 assert.equal(axis(".family-chart-axis-left")[0], "0.0\u202fA");
 assert.match(panel().querySelector("svg.family-chart desc").textContent, /Highest plotted power 312 watts/);
 // A missing bucket mid-series splits the line and shows the gap note.
-card.overview = overview(
+card.records.overview = overview(
   [100, 104, null, 290, 250, 240, 230, 220, 210, 200, 120, 104],
   [0.45, 0.45, null, 1.2, 1.1, 1, 1, 1, 1, 0.9, 0.5, 0.45],
 );
 await card.updateComplete;
 assert.equal(panel().querySelector(".family-chart-gap-note")?.textContent.trim(), "Gaps mean missing data");
 // At kilowatt scale the axis switches to kW like the readout does.
-card.overview = overview(
+card.records.overview = overview(
   [9000, 12000, 13000, 13000, 12000, 11000, 10000, 9000, 8000, 7000, 6000, 13000],
   [40, 52, 56, 56, 52, 48, 44, 40, 36, 30, 26, 56],
 );
@@ -121,7 +121,7 @@ await card.updateComplete;
 assert.deepEqual(axis(".family-chart-axis:not(.family-chart-axis-left)"), unit(["0 kW", "4 kW", "8 kW", "12 kW", "16 kW"]));
 assert.match(readout(), /13 kW\s*56 A$/);
 
-card.overview = overview([null, NaN], [0, 0]);
+card.records.overview = overview([null, NaN], [0, 0]);
 await card.updateComplete;
 desc = panel().querySelector("svg.family-chart desc").textContent;
 assert.match(desc, /Power unavailable/);
@@ -145,7 +145,7 @@ card.hass = {
     [reading("sensor.demo_printer_current", NOW - 26 * HOUR, "0.3"), reading("sensor.demo_printer_current", NOW - HOUR / 2, "0.9")],
   ],
 };
-card.overview = overview(
+card.records.overview = overview(
   [100, 104, 312, 290, 250, 240, 230, 220, 210, 200, 120, 104],
   [0.45, 0.45, 1.36, 1.2, 1.1, 1, 1, 1, 1, 0.9, 0.5, 0.45],
 );
@@ -153,9 +153,9 @@ await card.updateComplete;
 panel().querySelector("svg.family-chart").dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true, cancelable: true }));
 await card.updateComplete;
 assert.equal(panel().querySelector("svg.family-chart").getAttribute("aria-valuenow"), "0");
-await card.loadOverview(true);
+await card.records.loadOverview(true);
 await card.updateComplete;
-const { chartPower, chartCurrent } = card.overview;
+const { chartPower, chartCurrent } = card.records.overview;
 assert.equal(chartPower.length, 288);
 assert.deepEqual(chartPower.map((point) => point.t), chartCurrent.map((point) => point.t));
 assert.ok(chartPower.every((point, index) => index === 0 || point.t - chartPower[index - 1].t === 300_000));
@@ -173,24 +173,24 @@ const stateHeight = () => {
   const body = panel().querySelector(".family-chart-skeleton, .family-chart-empty");
   return body?.getAttribute("style")?.match(/(?:min-)?height:\s*(\d+)px/)?.[1];
 };
-card.overview = null;
-card.overviewLoading = true;
+card.records.overview = null;
+card.records.overviewLoading = true;
 await card.updateComplete;
 assert.ok(panel().querySelector(".family-chart-skeleton"));
 assert.equal(stateHeight(), "120", "loading is as high as the overview chart");
-card.overviewLoading = false;
-card.overviewError = "Recorder offline";
+card.records.overviewLoading = false;
+card.records.overviewError = "Recorder offline";
 await card.updateComplete;
 assert.match(panel().querySelector(".family-chart-empty").textContent, /Could not load power history\. Recorder offline/);
 assert.equal(stateHeight(), "120", "the error is as high as the overview chart");
-card.overviewError = "";
+card.records.overviewError = "";
 await card.updateComplete;
 assert.match(panel().querySelector(".family-chart-empty").textContent, /No recorded power history yet/);
 assert.equal(stateHeight(), "120", "the empty state is as high as the overview chart");
 // Loaded but empty data renders the controller's empty body at the same height.
-card.overview = overview([], []);
-card.overview.chartPower = [];
-card.overview.chartCurrent = [];
+card.records.overview = overview([], []);
+card.records.overview.chartPower = [];
+card.records.overview.chartCurrent = [];
 await card.updateComplete;
 assert.equal(stateHeight(), "120", "empty data is as high as the overview chart");
 card.remove();

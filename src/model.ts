@@ -37,6 +37,12 @@ export function isUnavailable(value: string | null | undefined): boolean {
   return value == null || UNAVAILABLE.has(String(value).trim().toLowerCase());
 }
 
+export function parseTime(value: unknown): number | null {
+  if (typeof value !== "string" || !value.trim()) return null;
+  const parsed = Date.parse(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
 export function asNumber(value: unknown): number | null {
   if (typeof value === "number") return Number.isFinite(value) ? value : null;
   if (typeof value !== "string") return null;
