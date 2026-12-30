@@ -6,8 +6,9 @@ controls**, AMS, temperatures, power and **electricity cost per print**, in the
 
 Built with the pinned `@bitosome/ha-card-ui` design library. One JavaScript
 module, no ApexCharts, no runtime sibling imports. It works with the Bambu Lab
-integration alone; the optional Bambu Control integration adds saved prints and
-starting them.
+integration alone; the optional
+[Bambu Control](https://github.com/bitosome/ha-bambu-control) integration adds saved
+prints and starting them.
 
 ![Bambu Lab printer card with synthetic readings](docs/preview-home.jpg)
 
@@ -92,10 +93,11 @@ How a command behaves:
 
 - **It asks first** when a mistake costs a print or moves hardware unexpectedly:
   pause, stop, skip objects, lowering a target during a print, **All off**, a chamber
-  of 40 °C or more, loading, unloading, homing and the fire alarm sound. So do answers to a
-  printer error that let the printer go on or need someone there, and Resume while there is an error. A calibration
-  starts only after you confirm that the build plate is empty. Cancel has first focus. A confirmation left open
-  stops applying when the print changes.
+  of 40 °C or more, loading, unloading, homing and the fire alarm sound. With Bambu Control,
+  so do answers to a printer error that let the printer go on or need someone there, and
+  Resume while there is an error. A calibration starts only after you confirm that the build
+  plate is empty. Cancel has first focus. A confirmation left open stops applying when the
+  print changes.
 - **It is sent once.** The card never retries. Temperatures and presets only fill in
   what **Set** then sends, and a fan slider sends one value when released.
 - **It is done when the printer says so.** The button stays busy until the entity
@@ -107,7 +109,8 @@ How a command behaves:
   10 mm. Drying is limited to the AMS unit's maximum and starts at its lowest
   temperature when a loaded spool gives no drying advice. The card shows the reason
   when the AMS refuses. At least one object always remains when skipping. Stop is
-  never held back by another unanswered command.
+  never held back by another unanswered command. While the printer reports a fire, nothing
+  can be resumed, moved or heated; Stop and turning heat off still work.
 
 The card does not slice, upload files, or offer raw G-code, cache deletion or forced
 cold extrusion. Use Bambu Studio, Bambu Handy or the integration's actions.
@@ -145,27 +148,28 @@ does not confirm is never sent again by itself; the card says what is known.
 
 ## Install
 
-### HACS (custom repository)
+### Marketplace (HACS before Home Assistant 2026.11)
 
-This is a **Dashboard** repository, not an entry in the default HACS catalog.
-
-1. In HACS, open **Custom repositories**.
-2. Add `https://github.com/bitosome/3d-printer-card`, category **Dashboard**.
-3. Download **Bambu Lab Printer Card** and reload the frontend.
-4. Verify the resource
-   `/hacsfiles/3d-printer-card/bambu-printer-card.js` is registered as a
-   **JavaScript module**.
+1. Open Settings > Marketplace and choose **Custom repositories** in its menu.
+2. Add `https://github.com/bitosome/3d-printer-card` as a **Dashboard**. If GitHub is not
+   connected yet, you are asked to connect it.
+3. Download **Bambu Lab Printer Card** and reload the page.
+4. The dashboard resources now list a **JavaScript module** whose address contains
+   `3d-printer-card/bambu-printer-card.js`.
 5. Add the **Bambu Lab Printer Card** from the card picker, then select your
    printer status entity in the visual editor.
+6. To start saved prints, also install
+   [Bambu Control](https://github.com/bitosome/ha-bambu-control). It needs Home Assistant
+   2026.12 or newer.
 
 ### Manual
 
 1. Download `bambu-printer-card.js` from a release, or use
    `dist/bambu-printer-card.js` from the repository.
 2. Put it in `/config/www/community/3d-printer-card/bambu-printer-card.js`.
-3. Add `/hacsfiles/3d-printer-card/bambu-printer-card.js?v=0.3.0` as a dashboard
-   resource of type **JavaScript module**.
-4. Reload the frontend and add the card.
+3. Add `/local/community/3d-printer-card/bambu-printer-card.js?v=1` as a dashboard
+   resource of type **JavaScript module**. Raise the number after every update.
+4. Reload the page and add the card.
 
 ## Prerequisites
 

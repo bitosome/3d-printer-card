@@ -8,6 +8,8 @@
 - **New main view.** One tile shows the print, or the last one, with its picture and buttons. Each nozzle shows its temperature and the filament that feeds it. Bed and chamber follow, then power, light and purifier. The 24 h power chart is in Details, and print history behind the cost, Prints and Details.
 - **New Control and Filament pages.** Temperatures are drafts with presets and one Set. A tile per nozzle shows its trays, with Load and Unload. With Bambu Control both nozzles can be heated, the nozzle in use can be chosen, the left external spool can be unloaded, and calibrations can be run.
 - With Bambu Control a printer error comes with the answers the printer accepts, such as Ignore and continue or Try again. Answers that let the printer go on, or that need someone at the printer, ask first. So does Resume while there is an error.
+- While the printer reports a fire, nothing can be resumed, moved or heated from the card. Stop and turning heat off still work.
+- A running calibration is called so, instead of a print. An idle printer that changes filament says so. A print that did not finish is "Stopped" instead of "Failed": the printer reports a Stop and a failure alike, and a real failure has its own notice.
 - Maintenance messages, such as lubrication, are one quiet row instead of a warning.
 - Without Bambu Control the card offers no saved prints and works with the Bambu Lab integration as before. With `show_controls: false` saved prints can be looked at, not started.
 - Needs `@bitosome/ha-card-ui` 1.15.0.
