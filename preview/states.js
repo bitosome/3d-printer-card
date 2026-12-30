@@ -708,18 +708,19 @@ export function applyScenario(name) {
       [{ action: "ignore", at_printer: false }, { action: "resume", at_printer: true }]);
   }
   if (name === "starting") {
-    helper.start("uploading", { start_id: "start-demo", path: "cache/204512-Cable clip x12.gcode.3mf", title: "Cable clip x12", task_name: "Cable clip x12", progress: 62 });
+    helper.start("uploading", { start_id: "start-demo", path: "cache/204512-Cable clip x12.gcode.3mf", plate: 1, title: "Cable clip x12", progress: 62 });
   }
   if (name === "start-failed") {
     helper.start("failed", {
-      start_id: "start-demo", path: "cache/204512-Cable clip x12.gcode.3mf", title: "Cable clip x12", task_name: "Cable clip x12",
+      start_id: "start-demo", path: "cache/204512-Cable clip x12.gcode.3mf", plate: 1, title: "Cable clip x12",
       code: "upload_failed", message: "The printer closed the connection while the file was being sent. Nothing was started.",
     });
   }
   helper.stock(name === "many-prints" ? 320 : undefined);
   if (name === "wrong-trays") {
+    set(`sensor.${PREFIX}_task_name`, "512800-Desk organizer");
     helper.start("failed", {
-      start_id: "start-demo", path: "cache/512800-Desk organizer.gcode.3mf", title: "Desk organizer", task_name: "Desk organizer",
+      start_id: "start-demo", path: "cache/512800-Desk organizer.gcode.3mf", plate: 1, title: "Desk organizer", task_name: "512800-Desk organizer",
       code: "wrong_trays", message: "The printer uses other trays than you chose. Stop the print and check the trays.",
     });
   }

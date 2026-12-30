@@ -485,7 +485,57 @@ await mount("wrong-trays");
 assert.match(words($(".notices")), /^Check “Desk organizer” now ?The printer uses other trays than you chose\. Stop the print and check the trays\. ?Dismiss$/);
 await click("Dismiss", ".notices");
 assert.ok(!$(".notices"));
+await mount("wrong-trays");
+await set("start_time", new Date(Date.now() + 60_000).toISOString());
+assert.ok(!$(".notices"), "the next print, started at the printer, has nothing to do with it");
 pass("wrong trays are told while the print still runs");
+
+// A file with several plates -----------------------------------------------------------
+{
+  const lid = "data:image/svg+xml,lid";
+  const both = async (message) => {
+    const result = structuredClone(await helper.read({ ...message, plate: 1 }));
+    if (message.type.endsWith("/plan")) return { ...result, print: { ...result.print, plate: message.plate } };
+    const { prints } = result;
+    prints.splice(prints.findIndex(({ path }) => path === STAND) + 1, 0,
+      { ...prints.find(({ path }) => path === STAND), plate: 2, plate_name: "Lid", picture: lid });
+    return result;
+  };
+  await mount("idle");
+  answer = both;
+  await press($('[data-nav="prints"]'));
+  await press($$("dialog .print-tile").find((button) => /Phone stand ?Plate 1/.test(words(button))));
+  await tick();
+  // The other plate is started from another phone.
+  await start("uploading", { start_id: "s9", path: STAND, plate: 2, title: "Phone stand", progress: 5 });
+  assert.equal(title(), "Start print", "this page is about plate 1");
+  assert.match(dialog(), /Another print is being started/);
+  await close();
+  assert.equal($(".hero-art img").getAttribute("src"), lid);
+  await press($(".hero-art"));
+  assert.equal($("dialog img").getAttribute("src"), lid);
+  await close();
+  await press($('[data-nav="prints"]'));
+  await press($("dialog .modal-content .family-navigation-row"));
+  assert.equal(title(), "Starting print");
+  assert.equal($("dialog .print-art img").getAttribute("src"), lid);
+  pass("a start is about one plate of its file");
+}
+
+{
+  // A refusal belongs to the page it was given on.
+  await openStart("idle", "Phone stand");
+  await tick();
+  mode = "The door was opened";
+  await click("Start print");
+  assert.match(dialog(), /The door was opened/);
+  await close();
+  await press($('[data-nav="prints"]'));
+  await press(tile("Bracket"));
+  assert.doesNotMatch(dialog(), /The door was opened/);
+  assert.ok(!$("dialog .feedback"));
+  pass("the page of another print starts without the old refusal");
+}
 
 // Without permission to start, or without Bambu Control ----------------------------------
 await openPrints("idle", () => {}, { show_controls: false });

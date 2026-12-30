@@ -107,6 +107,8 @@ export class StartPanel {
 
   choose(print: SavedPrint): void {
     this.closed();
+    // What became of the last attempt was about another page.
+    this.context.commands.dismiss("start.print");
     this.print = print;
     const printer = this.context.printer();
     const start = printer?.helper?.start;

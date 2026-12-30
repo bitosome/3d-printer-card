@@ -268,6 +268,8 @@ export class OverviewPanel {
     if (!outcome || start.id === this.dismissedStart) return nothing;
     // Once the printer prints, or half a day later, an old start no longer matters; wrong trays matter only while it prints.
     if (isActiveStatus(printerStatus(printer)) !== runsWrong(start)) return nothing;
+    // They are about the print they were noticed on, not about the next one.
+    if (runsWrong(start) && start.changedAt && (parseTime(printer.start?.state) ?? 0) > start.changedAt) return nothing;
     if (Date.now() - (start.changedAt ?? Date.now()) > RESULT_VISIBLE_MS) return nothing;
     return notice({
       ...outcome,

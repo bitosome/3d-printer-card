@@ -15,7 +15,7 @@ const FEATURES = [
 /** Entity ids follow the printer's name; the card finds them through the registry only. */
 export const helperId = (prefix, key) => `sensor.workshop_${prefix}_bambu_control_${key}`;
 
-const IDLE_START = { start_id: null, path: null, title: null, task_name: null, progress: null, code: null, message: null, changed_at: null };
+const IDLE_START = { start_id: null, path: null, plate: null, title: null, task_name: null, progress: null, code: null, message: null, changed_at: null };
 
 export function helperEntities(prefix, entity) {
   const states = {};
@@ -36,6 +36,9 @@ export function helperEntities(prefix, entity) {
 }
 
 // Saved prints ------------------------------------------------------------------
+
+/** The name the printer gets for a file, and shows as its task. */
+export const taskOf = (path) => path.replace(/^.*\//, "").replace(/\.gcode\.3mf$/, "");
 
 /** A box seen from a corner; the slicer's pictures look alike: the model alone, no background. */
 function box(x, y, width, depth, height, color) {
@@ -237,11 +240,11 @@ export function createHelper({ hass, prefix, control, job, changed, pace = 700 }
   function begin(data) {
     const print = prints.find((item) => item.path === data.path && item.plate === data.plate);
     const startId = `start-${Date.now()}`;
-    const task = print.title.replace(/[<>[\]:/\\|?*"]/g, "");
+    const task = taskOf(print.path);
     const steps = [
       () => start("uploading", { progress: 0 }),
       ...[34, 71, 100].map((progress) => () => start("uploading", { progress })),
-      () => start("starting", { progress: null }),
+      () => start("starting", { progress: null, task_name: task }),
       () => {
         set(own("sensor", "task_name"), task);
         set(own("sensor", "print_progress"), 0);
@@ -250,7 +253,7 @@ export function createHelper({ hass, prefix, control, job, changed, pace = 700 }
         start("started");
       },
     ];
-    start("checking", { ...IDLE_START, start_id: startId, path: print.path, title: print.title, task_name: task });
+    start("checking", { ...IDLE_START, start_id: startId, path: print.path, plate: print.plate, title: print.title });
     const next = () => {
       steps.shift()?.();
       if (steps.length) timer = setTimeout(next, pace);
@@ -339,7 +342,7 @@ export function createHelper({ hass, prefix, control, job, changed, pace = 700 }
       if (data.high_temperature_bed && ["left", "right"].some((side) => loadedIn(side))) {
         throw refused("This calibration needs empty nozzles. Unload the filament first");
       }
-      set(own("sensor", "task_name"), "Calibration");
+      set(own("sensor", "task_name"), "auto_cali_for_user_param");
       job("running");
     },
     answer_error(data) {

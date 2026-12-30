@@ -456,12 +456,12 @@ assert.equal(chip(), "Ready");
 assert.match(words($(".hero")), /^Last print/);
 
 await mount("starting");
-helper.start("starting", { progress: null });
+helper.start("starting", { progress: null, task_name: "204512-Cable clip x12" });
 push();
 await settle();
 assert.match(words($(".hero")), /Waiting for the printer to begin$/);
 assert.ok(!named("Cancel the start"), "the printer has been told");
-set(`sensor.${previewPrefix}_task_name`, "Cable clip x12");
+set(`sensor.${previewPrefix}_task_name`, "204512-Cable clip x12");
 simulate(hass, previewPrefix, (kind, suffix) => `${kind}.workshop_${previewPrefix}_${suffix}`, "scenario", "running");
 helper.start("started");
 push();
