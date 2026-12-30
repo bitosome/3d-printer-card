@@ -70,7 +70,8 @@ assert.deepEqual(
   unit(["104 W", "0.45 A"]),
 );
 // No timeLabel: the readout time is the library default, formatHassDateTime without the year.
-const { formatHassDateTime } = await import("@bitosome/ha-card-ui");
+const library = await import("@bitosome/ha-card-ui");
+const { formatHassDateTime } = library;
 assert.equal(
   panel().querySelector(".family-chart-readout span").textContent.trim(),
   formatHassDateTime(card.hass, start + 11 * 300_000, { year: false }),
@@ -192,9 +193,6 @@ card.overview.chartPower = [];
 card.overview.chartCurrent = [];
 await card.updateComplete;
 assert.equal(stateHeight(), "120", "empty data is as high as the overview chart");
-// The card defines no chart head or title overrides; the shared frame wraps them.
-const printerCss = customElements.get("bambu-printer-card").elementStyles.at(-1).cssText;
-assert.doesNotMatch(printerCss, /\.family-chart-(head|title)\b|\.chart-state\b/);
 card.remove();
 
 const Card = customElements.get("bambu-printer-card");
@@ -220,8 +218,16 @@ const cardCss = customElements.get("bambu-printer-card").elementStyles
 assert.doesNotMatch(cardCss, /printer-accessory-controls\s*\{[^}]*(z-index|isolation|transform|contain)/);
 const switchCss = customElements.get("printer-accessory-controls").elementStyles.map((sheet) => sheet.cssText).join("\n");
 assert.match(switchCss, /\.family-device-face\s*\{[^}]*position:\s*relative;[^}]*z-index:\s*1;/);
+// Every sheet of the card's elements that is not one of the library's own, in whatever order they are composed.
+const sharedSheets = new Set(Object.values(library).map((item) => item?.cssText).filter(Boolean));
+const ownSheets = ["bambu-printer-card", "bambu-printer-card-editor", "printer-accessory-controls"].map((tag) =>
+  [tag, customElements.get(tag).elementStyles.map((sheet) => sheet.cssText).filter((text) => !sharedSheets.has(text))]);
+for (const [tag, sheets] of ownSheets) assert.ok(sheets.length, `${tag} has styles of its own`);
+const ownCss = ownSheets.flatMap(([, sheets]) => sheets).join("\n");
+assert.doesNotMatch(ownCss, /\.family-metric-value\s*\{/, "the library's sheets are not taken for the card's");
+// The card defines no chart head or title overrides; the shared frame wraps them.
+assert.doesNotMatch(ownCss, /\.family-chart-(head|title)\b|\.chart-state\b/);
 // Card-owned CSS resolves status colour through the shared --family-* aliases only.
-const ownCss = customElements.get("bambu-printer-card").elementStyles.at(-1).cssText;
 assert.match(ownCss, /\.hero-percent/);
 assert.doesNotMatch(ownCss, /--status-|--(success|warning|error)-color/);
 assert.doesNotMatch(ownCss, /\.text-button|\.family-brand\s*\{/);
