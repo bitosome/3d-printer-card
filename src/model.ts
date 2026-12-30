@@ -817,6 +817,9 @@ export interface PrintError {
 
 const CANCEL_CODES = ["0300_400C", "0500_400E"];
 const QUESTION_CODES = ["07FF_8007", "07FE_8007"];
+/** Fire in the chamber, a small one, and the printer putting one out. */
+const FIRE_CODES = ["0300_8044", "0300_C056", "0500_C059"];
+export const FIRE_ADVICE = "Go to the printer and look at it.";
 
 export function printError(entity: HassEntity | null): PrintError | null {
   if (entity?.state !== "on") return null;
@@ -856,6 +859,10 @@ export function currentError(printer: PrinterEntities): (PrintError & Partial<Pi
   };
 }
 
+/** Nothing may move or heat then. Bambu Control's own error is silent while it is not ready, so either report counts. */
+export const onFire = (printer: PrinterEntities): boolean =>
+  [printer.helper?.error, printError(printer.printError)].some((error) => !!error && FIRE_CODES.includes(error.code));
+
 /** Messages that ask for care some time soon, such as lubrication. They stop nothing. */
 export function maintenanceMessages(printer: PrinterEntities): HmsError[] {
   const same = currentError(printer)?.message.toLowerCase();
@@ -892,7 +899,7 @@ export function printerNotices(printer: PrinterEntities, asked = false): Printer
   if (error) {
     notices.push({
       title: status === "paused" ? "Print paused" : status === "failed" ? "Print failed" : "Printer error",
-      message: error.message ||
+      message: onFire(printer) ? `${error.message || "The printer reports a fire."} ${FIRE_ADVICE}` : error.message ||
         `The printer reports ${error.answers ? `error ${error.code}` : "a print error"}. Check the printer display or Bambu Handy.`,
       tone: "error",
       details: true,

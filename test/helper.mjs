@@ -432,6 +432,53 @@ await mount("error");
   pass("an answer never reaches a different error");
 }
 
+{
+  // Bambu Control offers no answer to a fire. Its own error sensor is silent while it is not ready.
+  const burn = (state, control = "ready") => {
+    set(helperEntity("control"), control);
+    if (control === "ready") helper.report("0300_8044", "Fire detected inside the chamber.", []);
+    else set(helperEntity("printer_error"), "unavailable");
+    set(`binary_sensor.${previewPrefix}_print_error`, "on", { code: "0300_8044", error: "Fire detected inside the chamber." });
+    simulate(hass, previewPrefix, (kind, suffix) => `${kind}.workshop_${previewPrefix}_${suffix}`, "scenario", state);
+  };
+  for (const control of ["ready", "offline"]) {
+    await mount("paused", {}, () => burn("pause", control));
+    assert.match(words($(".notices")), /^Print paused ?Fire detected inside the chamber\. Go to the printer and look at it\. ?Details$/);
+    assert.equal(named("Resume").disabled, true, `a fire is not resumed, with Bambu Control ${control}`);
+    assert.equal(named("Stop print").disabled, false);
+    await click("Control", "nav");
+    assert.match(words($("dialog")), /The printer reports a fire\. Go to the printer and look at it\./);
+    assert.ok($$("dialog .jog-button").every((button) => button.disabled));
+    assert.equal(named("Turn all heating off", "dialog").disabled, false);
+    await click("Increase Bed target", "dialog");
+    assert.equal(named("Set bed to 65 °C", "dialog").disabled, true, "a warmer bed waits too");
+    await close();
+  }
+  // The question was open when the fire was reported.
+  await mount("error");
+  await click("Resume");
+  burn("pause");
+  helper.report("0500_8051", "The build plate is not the one this print was sliced for.", [{ action: "resume", at_printer: true }]);
+  push();
+  await settle();
+  assert.equal(named("Resume", "dialog").disabled, true);
+  await mount("ready", {}, () => burn("idle"));
+  await click("Filament", "nav");
+  assert.match(words($("dialog")), /Load and unload: the printer reports a fire\. Go to the printer and look at it\./);
+  assert.ok($$("dialog button").filter((button) => /^(Load|Dry)$/.test(words(button))).every((button) => button.disabled));
+  await mount("idle");
+  await click("Filament", "nav");
+  await click("Dry filament in AMS 2", "dialog");
+  assert.equal(named("Start drying", "dialog").disabled, false);
+  burn("idle");
+  push();
+  await settle();
+  assert.equal(named("Start drying", "dialog").disabled, true);
+  assert.match(words($("dialog")), /The printer reports a fire/);
+  assert.deepEqual(calls, []);
+}
+pass("while the printer reports a fire only Stop and turning heat off are offered");
+
 await mount("error", {}, () => helper.report("0C00_0001", null, []));
 assert.match(words($(".notices")), /reports error 0C00_0001\. Check the printer display.*Details/);
 pass("an error without text or answers still shows its code");

@@ -14,6 +14,7 @@ import {
   isActiveStatus,
   isIdleStatus,
   isUnavailable,
+  onFire,
   printerStatus,
   unitOf as unitText,
 } from "./model.js"; // Extension: this module also runs unbundled in the unit tests.
@@ -92,7 +93,7 @@ export function canMove(printer: PrinterEntities): boolean {
   return !!printer.deviceId && isIdleStatus(printerStatus(printer)) && nothingMoves(printer);
 }
 
-const nothingMoves = (printer: PrinterEntities) => ready(printer) && !filamentBusy(printer) &&
+const nothingMoves = (printer: PrinterEntities) => ready(printer) && !onFire(printer) && !filamentBusy(printer) &&
   !awaitingFilamentAnswer(printer) && !isStarting(printer.helper?.start);
 
 /** The active nozzle in °C, whatever unit Home Assistant displays. */
@@ -140,7 +141,7 @@ export function jobCommand(printer: PrinterEntities, action: JobAction): Printer
       const status = printerStatus(now);
       const same = now.task?.state === task && now.start?.state === start;
       return same && (action === "pause" ? status === "printing" || status === "preparing" :
-        action === "resume" ? status === "paused" : isActiveStatus(status));
+        action === "resume" ? status === "paused" && !onFire(now) : isActiveStatus(status));
     },
     confirmed: (now) => {
       const status = printerStatus(now);
@@ -192,6 +193,7 @@ export function numberCommand(
     data: { entity_id: entity.entity_id, value },
     allowed: (now) =>
       ready(now) && usable(now.controls[key]) && now.controls[key]?.entity_id === entity.entity_id &&
+      (key === "snapshotInterval" || heatingOff(entity, value) || !onFire(now)) &&
       (key !== "nozzleTarget" || now.activeNozzle?.state === nozzle),
     confirmed: (now) => reached(now.controls[key], value) &&
       (key !== "nozzleTarget" || now.activeNozzle?.state === nozzle),
@@ -540,7 +542,7 @@ export function dryingBlockedReasons(unit: AmsUnit): string[] {
 }
 
 export function canStartDrying(printer: PrinterEntities, unit: AmsUnit): boolean {
-  return ready(printer) && !!unit.deviceId && maxDryTemperature(unit) !== null && !unit.drying &&
+  return ready(printer) && !onFire(printer) && !!unit.deviceId && maxDryTemperature(unit) !== null && !unit.drying &&
     !dryingBlockedReasons(unit).length;
 }
 

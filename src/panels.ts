@@ -3,7 +3,7 @@ import { notice } from "@bitosome/ha-card-ui";
 import { isStarting, supports, type SavedPrint } from "./bambu-control";
 import type { CommandController } from "./command-controller";
 import { awaitingFilamentAnswer, controlState, filamentBusy, type PrinterCommand } from "./commands";
-import { humanize, isIdleStatus, isPrintingStatus, printerStatus, type FormatContext } from "./model";
+import { FIRE_ADVICE, humanize, isIdleStatus, isPrintingStatus, onFire, printerStatus, type FormatContext } from "./model";
 import type { PrintLibrary } from "./print-library";
 import type { CardConfig, HomeAssistant, PrinterEntities } from "./types";
 
@@ -104,9 +104,15 @@ export function offNotice(printer: PrinterEntities): TemplateResult | typeof not
     : notice({ title: "Printer commands are off", message: offReason(printer), tone: "warning" });
 }
 
+/** Why nothing may move or heat, whatever else the printer does. */
+export const fireReason = (printer: PrinterEntities): string | null =>
+  onFire(printer) ? `The printer reports a fire. ${FIRE_ADVICE}` : null;
+
 /** Why the printer cannot move or change filament now. */
 export function idleReason(printer: PrinterEntities): string | null {
   const status = printerStatus(printer);
+  const fire = fireReason(printer);
+  if (fire) return fire;
   if (isPrintingStatus(status) || status === "paused") return "Available when no print is running.";
   if (isStarting(printer.helper?.start)) return "Wait: a print is being started.";
   if (awaitingFilamentAnswer(printer)) return "Answer the printer's filament question first.";

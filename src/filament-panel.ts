@@ -56,6 +56,7 @@ import {
 } from "./model";
 import { nozzleLayout, onTrackSwitch, type Nozzle } from "./nozzles";
 import {
+  fireReason,
   idleReason,
   noPrinter,
   offNotice,
@@ -593,6 +594,7 @@ export class FilamentPanel {
       return { title: "Dry filament", content: notice({ message: "This AMS is no longer reported by the printer.", tone: "warning" }) };
     }
     const reasons = dryingBlockedReasons(unit);
+    const fire = fireReason(printer);
     const { limit, unadvised } = dryingDefaults(unit);
     const tooHot = limit?.dryTemperature != null && plan.temperature > limit.dryTemperature;
     const update = (patch: Partial<DryingPlan>) => {
@@ -604,7 +606,7 @@ export class FilamentPanel {
       title: `Dry filament · ${unit.label}`,
       equalFooter: true,
       content: html`<div class="modal-content">
-        ${unit.drying
+        ${fire ? notice({ message: fire, tone: "warning" }) : unit.drying
           ? notice({ message: `${unit.label} is already drying.`, tone: "neutral" })
           : reasons.length
             ? notice({

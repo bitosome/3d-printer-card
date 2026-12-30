@@ -68,10 +68,12 @@ import {
   formatTemperature,
   humanize,
   isActiveStatus,
+  onFire,
   printerStatus,
   unitOf,
 } from "./model";
 import {
+  fireReason,
   idleReason,
   noPrinter,
   offNotice,
@@ -205,7 +207,7 @@ export class PrinterControlPanels {
               label: "Resume", icon: "mdi:play", emphasis: "primary",
               hasPopup: printer.helper?.error ? "dialog" : undefined,
               pending: this.commands.pending("job.resume"), pendingLabel: "Resuming…",
-              disabled: busy || !usable(controls.resume),
+              disabled: busy || !usable(controls.resume) || onFire(printer),
               onClick: (event?: Event) => this.resume(event),
             })
           : actionPill({
@@ -474,6 +476,7 @@ export class PrinterControlPanels {
     const on = allOff(rows);
     const nozzle = rows.find(({ key, selected }) => key === "nozzleTarget" && selected);
     const shown = ({ zone, target }: Heater) => this.heat.get(zone) ?? target;
+    const fire = rows.some(({ zone, off }) => (changes.get(zone) ?? off) > off) ? fireReason(printer) : null;
     return html`<section class="group family-surface control-group" aria-labelledby="heat-heading">
       <div class="group-head">
         <h3 id="heat-heading">Heat</h3>
@@ -508,9 +511,9 @@ export class PrinterControlPanels {
         : nothing}
       ${changes.size
         ? html`<div class="heat-set">
-            <p class="control-hint">Not sent to the printer yet.</p>
+            <p class="control-hint">${fire ?? "Not sent to the printer yet."}</p>
             ${actionPill({
-              label: "Set", primary: true, pending: sending, pendingLabel: "Setting…",
+              label: "Set", primary: true, pending: sending, pendingLabel: "Setting…", disabled: !!fire,
               ariaLabel: `Set ${rows.filter(({ zone }) => changes.has(zone)).map((row) =>
                 `${row.label.toLowerCase()} to ${this.target(row, changes.get(row.zone)!)}`).join(", ")}`,
               onClick: (event?: Event) => this.setHeat(changes, event),

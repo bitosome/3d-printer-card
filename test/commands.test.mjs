@@ -111,6 +111,27 @@ assert.equal(c.controlState(scenario("lan-off")), "missing");
   pass("job commands follow the printer's status and stay with their print");
 }
 
+{
+  // Bambu Control refuses all of this itself; the Bambu Lab integration would send it.
+  const errorId = `binary_sensor.${previewPrefix}_print_error`;
+  const burning = (code) => resolve(patch(hass.states, errorId, "on", { code, error: "Fire detected inside the chamber." }));
+  const paused = scenario("paused");
+  const resume = c.jobCommand(paused, "resume");
+  assert.equal(resume.allowed(burning("07FE_8003")), true, "another error can be got over at the printer");
+  for (const code of ["0300_8044", "0300_C056", "0500_C059"]) assert.equal(resume.allowed(burning(code)), false, code);
+  assert.equal(c.jobCommand(burning("0300_8044"), "stop").allowed(burning("0300_8044")), true, "Stop always works");
+  const idle = scenario("idle");
+  const unit = idle.ams[1];
+  const heat = (value) => c.numberCommand("t", "Bed", "bedTarget", value, idle);
+  const commands = [c.homeCommand(idle), c.moveCommand(idle, "X", 1), c.extrudeCommand(idle, "Extrude"),
+    c.loadCommand(idle, unit.trays[0], "tray"), c.startDryingCommand(unit, { temperature: 45, hours: 1, rotate: false }), heat(60)];
+  assert.deepEqual(commands.map((command) => command.allowed(idle)), commands.map(() => true));
+  assert.deepEqual(commands.map((command) => command.allowed(burning("0300_8044"))), commands.map(() => false));
+  assert.equal(heat(0).allowed(burning("0300_8044")), true, "heating can always be turned off");
+  assert.equal(c.numberCommand("t", "Snapshots", "snapshotInterval", 30, idle).allowed(burning("0300_8044")), true);
+  pass("while the printer reports a fire nothing that moves or heats is sent, and Stop still is");
+}
+
 // Numbers -------------------------------------------------------------------
 {
   const set = c.numberCommand("t", "Bed", "bedTarget", 70, printing);
