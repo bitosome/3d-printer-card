@@ -715,15 +715,15 @@ export function resolvePrinter(
     rightNozzleType: find("sensor", "right_nozzle_type"),
     rightNozzleSize: find("sensor", "right_nozzle_size"),
     nozzleSize: find("sensor", "nozzle_size"),
-    coolingFan: find("sensor", "cooling_fan_speed"),
-    auxFan: find("sensor", "aux_fan_speed"),
-    chamberFan: find("sensor", "chamber_fan_speed"),
+    coolingFan: lookup("sensor", "cooling_fan_speed", "part_fan_speed"),
+    auxFan: lookup("sensor", "aux_fan_speed", "left_aux_fan_speed"),
+    chamberFan: lookup("sensor", "chamber_fan_speed", "exhaust_fan_speed"),
     heatbreakFan: find("sensor", "heatbreak_fan_speed"),
     hms: find("binary_sensor", "hms_errors"),
     printError: find("binary_sensor", "print_error"),
     online: find("binary_sensor", "online"),
-    door: find("binary_sensor", "enclosure_door"),
-    filament: find("binary_sensor", "extruder_filament_state"),
+    door: lookup("binary_sensor", "enclosure_door", "door_open"),
+    filament: lookup("binary_sensor", "extruder_filament_state", "extruder_filament_state"),
     camera: find("camera", "camera", config.camera_entity),
     coverImage: find("image", "cover_image"),
     chamberLight: find("light", "chamber_light"),
@@ -733,7 +733,7 @@ export function resolvePrinter(
     mqttMode: find("sensor", "mqtt_connection_mode"),
     sdCard: find("sensor", "sd_card_status"),
     toolModule: find("sensor", "tool_module"),
-    firmware: find("binary_sensor", "firmware_update"),
+    firmware: lookup("binary_sensor", "firmware_update", "firmware_update"),
     lanMode: find("binary_sensor", "developer_lan_mode"),
     activeTray,
     totalUsage: find("sensor", "total_usage"),
@@ -1015,14 +1015,15 @@ export function lastAtOrBefore<T extends { t: number }>(
 // Print sessions
 // ---------------------------------------------------------------------------
 
-function taskAt(tasks: StatePoint[], start: number): string | undefined {
+function taskAt(tasks: StatePoint[], { start, end }: PrintSession): string | undefined {
   let value: string | undefined;
   let stamp = -Infinity;
   for (const task of tasks) {
     // The task sensor holds its last value while the printer is idle. Use the
     // latest value at or before the print start instead of losing the name when
-    // the integration did not re-publish an unchanged task.
-    if (task.t > start + 10 * 60_000) continue;
+    // the integration did not re-publish an unchanged task. A new name can come
+    // a little later, but not after the end: that is the next print's.
+    if (task.t > Math.min(start + 10 * 60_000, end)) continue;
     const clean = task.state.trim();
     if (!clean || isUnavailable(clean) || clean === "?" || clean === "0") continue;
     if (task.t >= stamp) {
@@ -1117,7 +1118,7 @@ export function deriveSessions(
     sessions.push(open);
     open = undefined;
   }
-  for (const session of sessions) session.task = taskAt(tasks, session.start);
+  for (const session of sessions) session.task = taskAt(tasks, session);
   return sessions;
 }
 

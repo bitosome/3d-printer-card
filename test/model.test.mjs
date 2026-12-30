@@ -196,6 +196,17 @@ check("print sessions survive pauses and reconnect blips", () => {
   assert.equal(sessions[0].status, "finished");
 });
 
+check("two short prints after each other keep their own names", () => {
+  const statuses = points([
+    ["2026-10-27T10:00:00Z", "running"], ["2026-10-27T10:03:00Z", "finish"],
+    ["2026-10-27T10:05:00Z", "running"], ["2026-10-27T10:08:00Z", "finish"],
+  ]);
+  // The name can arrive a little after the start.
+  const tasks = points([["2026-10-27T10:00:20Z", "First"], ["2026-10-27T10:05:10Z", "Second"]]);
+  const sessions = deriveSessions(statuses, tasks, t("2026-10-27T12:00:00Z"), t("2026-10-27T08:00:00Z"));
+  assert.deepEqual(sessions.map(({ task }) => task), ["First", "Second"]);
+});
+
 check("a long offline period ends a session as partial", () => {
   const now = t("2026-10-27T13:00:00Z");
   const statuses = points([

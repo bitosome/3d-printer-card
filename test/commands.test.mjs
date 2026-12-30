@@ -55,6 +55,33 @@ pass("area-prefixed entities and AMS devices are found through the registry");
   pass("a renamed command entity is found by the integration's own name");
 }
 
+{
+  // A newer Bambu Lab integration names some sensors otherwise; its own keys for them have not changed.
+  const newNames = {
+    "binary_sensor.enclosure_door": ["door", "door_open"],
+    "binary_sensor.firmware_update": ["firmware", "firmware_update"],
+    "binary_sensor.extruder_filament_state": ["extruder_filament", "extruder_filament_state"],
+    "sensor.cooling_fan_speed": ["part_fan_speed", "part_fan_speed"],
+    "sensor.aux_fan_speed": ["left_aux_fan_speed", "left_aux_fan_speed"],
+    "sensor.chamber_fan_speed": ["exhaust_fan_speed", "exhaust_fan_speed"],
+  };
+  const states = { ...hass.states };
+  const entities = { ...hass.entities };
+  for (const [old, [suffix, key]] of Object.entries(newNames)) {
+    const [domain, name] = old.split(".");
+    const id = `${domain}.workshop_${previewPrefix}_${suffix}`;
+    states[id] = { ...states[`${domain}.${previewPrefix}_${name}`], entity_id: id };
+    delete states[`${domain}.${previewPrefix}_${name}`];
+    delete entities[`${domain}.${previewPrefix}_${name}`];
+    entities[id] = { entity_id: id, device_id: PRINTER_DEVICE, platform: "bambu_lab", translation_key: key };
+  }
+  const { door, firmware, filament, coolingFan, auxFan, chamberFan } = resolve(states, { entities, devices: hass.devices });
+  assert.deepEqual([door, firmware, filament, coolingFan, auxFan, chamberFan].map((entity) => entity?.entity_id.split(`${previewPrefix}_`)[1]),
+    Object.values(newNames).map(([suffix]) => suffix));
+  assert.equal(printing.door.entity_id, `binary_sensor.${previewPrefix}_enclosure_door`, "the old names are still found");
+  pass("sensors that a newer Bambu Lab integration has renamed are found");
+}
+
 // Control state -------------------------------------------------------------
 assert.equal(c.controlState(printing), "ready");
 assert.equal(c.controlState(scenario("lan-off")), "missing");
