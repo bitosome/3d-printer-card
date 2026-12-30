@@ -203,7 +203,7 @@ editor.setConfig({ type: "custom:bambu-printer-card", printer_entity: "sensor.pr
 document.body.append(editor);
 await editor.updateComplete;
 const switches = [...editor.shadowRoot.querySelectorAll("ha-switch")];
-assert.equal(switches.length, 2);
+assert.equal(switches.length, 3);
 for (const control of switches) {
   assert.ok(control.getAttribute("aria-label"));
   const helper = editor.shadowRoot.getElementById(control.getAttribute("aria-describedby"));

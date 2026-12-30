@@ -185,8 +185,12 @@ amsOpener.click();
 await tick(100);
 check(
   "the AMS modal shows both units and all eight trays",
-  root?.querySelectorAll(".ams-card").length === 2 &&
-    root?.querySelectorAll(".tray").length === 8,
+  root?.querySelectorAll(".ams-card:not(.external-card)").length === 2 &&
+    root?.querySelectorAll(".ams-card:not(.external-card) .tray").length === 8,
+);
+check(
+  "an empty external spool is offered so its filament can be set",
+  text(root?.querySelector(".external-card")).includes("Empty"),
 );
 check(
   "the active tray is highlighted with its filament",
@@ -202,7 +206,7 @@ check("AMS bottom menu opens the same modal", root.querySelector("dialog")?.getA
 root.querySelector("dialog").dispatchEvent(new Event("cancel", {cancelable:true})); await tick(80);
 check("AMS Escape restores its menu opener", root.activeElement === root.querySelector('[data-nav="ams"]'));
 check("main overview stays visible without a redundant launcher", !!root.querySelector(".metrics") && !root.querySelector('[data-nav="overview"]'));
-check("bottom menu exposes only AMS, History and Details dialogs", root.querySelectorAll("[data-nav]").length === 3 && [...root.querySelectorAll("[data-nav]")].every(button => button.getAttribute("aria-haspopup") === "dialog"));
+check("bottom menu exposes only Control, AMS, History and Details dialogs", [...root.querySelectorAll("[data-nav]")].map(button => button.dataset.nav).join() === "control,ams,history,details" && [...root.querySelectorAll("[data-nav]")].every(button => button.getAttribute("aria-haspopup") === "dialog"));
 
 // Clickable model preview ------------------------------------------------
 root?.querySelector("button.hero-art")?.click();

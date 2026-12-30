@@ -1,59 +1,59 @@
-function t(t,e,i,r){var a,n=arguments.length,s=n<3?e:null===r?r=Object.getOwnPropertyDescriptor(e,i):r;if("object"==typeof Reflect&&"function"==typeof Reflect.decorate)s=Reflect.decorate(t,e,i,r);else for(var o=t.length-1;o>=0;o--)(a=t[o])&&(s=(n<3?a(s):n>3?a(e,i,s):a(e,i))||s);return n>3&&s&&Object.defineProperty(e,i,s),s}"function"==typeof SuppressedError&&SuppressedError;
+function e(e,t,i,r){var a,n=arguments.length,s=n<3?t:null===r?r=Object.getOwnPropertyDescriptor(t,i):r;if("object"==typeof Reflect&&"function"==typeof Reflect.decorate)s=Reflect.decorate(e,t,i,r);else for(var o=e.length-1;o>=0;o--)(a=e[o])&&(s=(n<3?a(s):n>3?a(t,i,s):a(t,i))||s);return n>3&&s&&Object.defineProperty(t,i,s),s}"function"==typeof SuppressedError&&SuppressedError;
 /**
  * @license
  * Copyright 2019 Google LLC
  * SPDX-License-Identifier: BSD-3-Clause
  */
-const e=globalThis,i=e.ShadowRoot&&(void 0===e.ShadyCSS||e.ShadyCSS.nativeShadow)&&"adoptedStyleSheets"in Document.prototype&&"replace"in CSSStyleSheet.prototype,r=Symbol(),a=new WeakMap;let n=class{constructor(t,e,i){if(this._$cssResult$=!0,i!==r)throw Error("CSSResult is not constructable. Use `unsafeCSS` or `css` instead.");this.cssText=t,this.t=e}get styleSheet(){let t=this.o;const e=this.t;if(i&&void 0===t){const i=void 0!==e&&1===e.length;i&&(t=a.get(e)),void 0===t&&((this.o=t=new CSSStyleSheet).replaceSync(this.cssText),i&&a.set(e,t))}return t}toString(){return this.cssText}};const s=t=>new n("string"==typeof t?t:t+"",void 0,r),o=(t,...e)=>{const i=1===t.length?t[0]:e.reduce((e,i,r)=>e+(t=>{if(!0===t._$cssResult$)return t.cssText;if("number"==typeof t)return t;throw Error("Value passed to 'css' function must be a 'css' function result: "+t+". Use 'unsafeCSS' to pass non-literal values, but take care to ensure page security.")})(i)+t[r+1],t[0]);return new n(i,t,r)},l=i?t=>t:t=>t instanceof CSSStyleSheet?(t=>{let e="";for(const i of t.cssRules)e+=i.cssText;return s(e)})(t):t,{is:c,defineProperty:h,getOwnPropertyDescriptor:d,getOwnPropertyNames:p,getOwnPropertySymbols:m,getPrototypeOf:u}=Object,f=globalThis,g=f.trustedTypes,y=g?g.emptyScript:"",v=f.reactiveElementPolyfillSupport,x=(t,e)=>t,b={toAttribute(t,e){switch(e){case Boolean:t=t?y:null;break;case Object:case Array:t=null==t?t:JSON.stringify(t)}return t},fromAttribute(t,e){let i=t;switch(e){case Boolean:i=null!==t;break;case Number:i=null===t?null:Number(t);break;case Object:case Array:try{i=JSON.parse(t)}catch(t){i=null}}return i}},w=(t,e)=>!c(t,e),$={attribute:!0,type:String,converter:b,reflect:!1,useDefault:!1,hasChanged:w};
+const t=globalThis,i=t.ShadowRoot&&(void 0===t.ShadyCSS||t.ShadyCSS.nativeShadow)&&"adoptedStyleSheets"in Document.prototype&&"replace"in CSSStyleSheet.prototype,r=Symbol(),a=new WeakMap;let n=class{constructor(e,t,i){if(this._$cssResult$=!0,i!==r)throw Error("CSSResult is not constructable. Use `unsafeCSS` or `css` instead.");this.cssText=e,this.t=t}get styleSheet(){let e=this.o;const t=this.t;if(i&&void 0===e){const i=void 0!==t&&1===t.length;i&&(e=a.get(t)),void 0===e&&((this.o=e=new CSSStyleSheet).replaceSync(this.cssText),i&&a.set(t,e))}return e}toString(){return this.cssText}};const s=e=>new n("string"==typeof e?e:e+"",void 0,r),o=(e,...t)=>{const i=1===e.length?e[0]:t.reduce((t,i,r)=>t+(e=>{if(!0===e._$cssResult$)return e.cssText;if("number"==typeof e)return e;throw Error("Value passed to 'css' function must be a 'css' function result: "+e+". Use 'unsafeCSS' to pass non-literal values, but take care to ensure page security.")})(i)+e[r+1],e[0]);return new n(i,e,r)},l=i?e=>e:e=>e instanceof CSSStyleSheet?(e=>{let t="";for(const i of e.cssRules)t+=i.cssText;return s(t)})(e):e,{is:c,defineProperty:d,getOwnPropertyDescriptor:h,getOwnPropertyNames:p,getOwnPropertySymbols:m,getPrototypeOf:u}=Object,f=globalThis,g=f.trustedTypes,y=g?g.emptyScript:"",v=f.reactiveElementPolyfillSupport,b=(e,t)=>e,x={toAttribute(e,t){switch(t){case Boolean:e=e?y:null;break;case Object:case Array:e=null==e?e:JSON.stringify(e)}return e},fromAttribute(e,t){let i=e;switch(t){case Boolean:i=null!==e;break;case Number:i=null===e?null:Number(e);break;case Object:case Array:try{i=JSON.parse(e)}catch(e){i=null}}return i}},w=(e,t)=>!c(e,t),$={attribute:!0,type:String,converter:x,reflect:!1,useDefault:!1,hasChanged:w};
 /**
  * @license
  * Copyright 2017 Google LLC
  * SPDX-License-Identifier: BSD-3-Clause
- */Symbol.metadata??=Symbol("metadata"),f.litPropertyMetadata??=new WeakMap;let _=class extends HTMLElement{static addInitializer(t){this._$Ei(),(this.l??=[]).push(t)}static get observedAttributes(){return this.finalize(),this._$Eh&&[...this._$Eh.keys()]}static createProperty(t,e=$){if(e.state&&(e.attribute=!1),this._$Ei(),this.prototype.hasOwnProperty(t)&&((e=Object.create(e)).wrapped=!0),this.elementProperties.set(t,e),!e.noAccessor){const i=Symbol(),r=this.getPropertyDescriptor(t,i,e);void 0!==r&&h(this.prototype,t,r)}}static getPropertyDescriptor(t,e,i){const{get:r,set:a}=d(this.prototype,t)??{get(){return this[e]},set(t){this[e]=t}};return{get:r,set(e){const n=r?.call(this);a?.call(this,e),this.requestUpdate(t,n,i)},configurable:!0,enumerable:!0}}static getPropertyOptions(t){return this.elementProperties.get(t)??$}static _$Ei(){if(this.hasOwnProperty(x("elementProperties")))return;const t=u(this);t.finalize(),void 0!==t.l&&(this.l=[...t.l]),this.elementProperties=new Map(t.elementProperties)}static finalize(){if(this.hasOwnProperty(x("finalized")))return;if(this.finalized=!0,this._$Ei(),this.hasOwnProperty(x("properties"))){const t=this.properties,e=[...p(t),...m(t)];for(const i of e)this.createProperty(i,t[i])}const t=this[Symbol.metadata];if(null!==t){const e=litPropertyMetadata.get(t);if(void 0!==e)for(const[t,i]of e)this.elementProperties.set(t,i)}this._$Eh=new Map;for(const[t,e]of this.elementProperties){const i=this._$Eu(t,e);void 0!==i&&this._$Eh.set(i,t)}this.elementStyles=this.finalizeStyles(this.styles)}static finalizeStyles(t){const e=[];if(Array.isArray(t)){const i=new Set(t.flat(1/0).reverse());for(const t of i)e.unshift(l(t))}else void 0!==t&&e.push(l(t));return e}static _$Eu(t,e){const i=e.attribute;return!1===i?void 0:"string"==typeof i?i:"string"==typeof t?t.toLowerCase():void 0}constructor(){super(),this._$Ep=void 0,this.isUpdatePending=!1,this.hasUpdated=!1,this._$Em=null,this._$Ev()}_$Ev(){this._$ES=new Promise(t=>this.enableUpdating=t),this._$AL=new Map,this._$E_(),this.requestUpdate(),this.constructor.l?.forEach(t=>t(this))}addController(t){(this._$EO??=new Set).add(t),void 0!==this.renderRoot&&this.isConnected&&t.hostConnected?.()}removeController(t){this._$EO?.delete(t)}_$E_(){const t=new Map,e=this.constructor.elementProperties;for(const i of e.keys())this.hasOwnProperty(i)&&(t.set(i,this[i]),delete this[i]);t.size>0&&(this._$Ep=t)}createRenderRoot(){const t=this.shadowRoot??this.attachShadow(this.constructor.shadowRootOptions);return((t,r)=>{if(i)t.adoptedStyleSheets=r.map(t=>t instanceof CSSStyleSheet?t:t.styleSheet);else for(const i of r){const r=document.createElement("style"),a=e.litNonce;void 0!==a&&r.setAttribute("nonce",a),r.textContent=i.cssText,t.appendChild(r)}})(t,this.constructor.elementStyles),t}connectedCallback(){this.renderRoot??=this.createRenderRoot(),this.enableUpdating(!0),this._$EO?.forEach(t=>t.hostConnected?.())}enableUpdating(t){}disconnectedCallback(){this._$EO?.forEach(t=>t.hostDisconnected?.())}attributeChangedCallback(t,e,i){this._$AK(t,i)}_$ET(t,e){const i=this.constructor.elementProperties.get(t),r=this.constructor._$Eu(t,i);if(void 0!==r&&!0===i.reflect){const a=(void 0!==i.converter?.toAttribute?i.converter:b).toAttribute(e,i.type);this._$Em=t,null==a?this.removeAttribute(r):this.setAttribute(r,a),this._$Em=null}}_$AK(t,e){const i=this.constructor,r=i._$Eh.get(t);if(void 0!==r&&this._$Em!==r){const t=i.getPropertyOptions(r),a="function"==typeof t.converter?{fromAttribute:t.converter}:void 0!==t.converter?.fromAttribute?t.converter:b;this._$Em=r;const n=a.fromAttribute(e,t.type);this[r]=n??this._$Ej?.get(r)??n,this._$Em=null}}requestUpdate(t,e,i,r=!1,a){if(void 0!==t){const n=this.constructor;if(!1===r&&(a=this[t]),i??=n.getPropertyOptions(t),!((i.hasChanged??w)(a,e)||i.useDefault&&i.reflect&&a===this._$Ej?.get(t)&&!this.hasAttribute(n._$Eu(t,i))))return;this.C(t,e,i)}!1===this.isUpdatePending&&(this._$ES=this._$EP())}C(t,e,{useDefault:i,reflect:r,wrapped:a},n){i&&!(this._$Ej??=new Map).has(t)&&(this._$Ej.set(t,n??e??this[t]),!0!==a||void 0!==n)||(this._$AL.has(t)||(this.hasUpdated||i||(e=void 0),this._$AL.set(t,e)),!0===r&&this._$Em!==t&&(this._$Eq??=new Set).add(t))}async _$EP(){this.isUpdatePending=!0;try{await this._$ES}catch(t){Promise.reject(t)}const t=this.scheduleUpdate();return null!=t&&await t,!this.isUpdatePending}scheduleUpdate(){return this.performUpdate()}performUpdate(){if(!this.isUpdatePending)return;if(!this.hasUpdated){if(this.renderRoot??=this.createRenderRoot(),this._$Ep){for(const[t,e]of this._$Ep)this[t]=e;this._$Ep=void 0}const t=this.constructor.elementProperties;if(t.size>0)for(const[e,i]of t){const{wrapped:t}=i,r=this[e];!0!==t||this._$AL.has(e)||void 0===r||this.C(e,void 0,i,r)}}let t=!1;const e=this._$AL;try{t=this.shouldUpdate(e),t?(this.willUpdate(e),this._$EO?.forEach(t=>t.hostUpdate?.()),this.update(e)):this._$EM()}catch(e){throw t=!1,this._$EM(),e}t&&this._$AE(e)}willUpdate(t){}_$AE(t){this._$EO?.forEach(t=>t.hostUpdated?.()),this.hasUpdated||(this.hasUpdated=!0,this.firstUpdated(t)),this.updated(t)}_$EM(){this._$AL=new Map,this.isUpdatePending=!1}get updateComplete(){return this.getUpdateComplete()}getUpdateComplete(){return this._$ES}shouldUpdate(t){return!0}update(t){this._$Eq&&=this._$Eq.forEach(t=>this._$ET(t,this[t])),this._$EM()}updated(t){}firstUpdated(t){}};_.elementStyles=[],_.shadowRootOptions={mode:"open"},_[x("elementProperties")]=new Map,_[x("finalized")]=new Map,v?.({ReactiveElement:_}),(f.reactiveElementVersions??=[]).push("2.1.2");
-/**
- * @license
- * Copyright 2017 Google LLC
- * SPDX-License-Identifier: BSD-3-Clause
- */
-const k=globalThis,C=t=>t,S=k.trustedTypes,E=S?S.createPolicy("lit-html",{createHTML:t=>t}):void 0,A="$lit$",z=`lit$${Math.random().toFixed(9).slice(2)}$`,M="?"+z,P=`<${M}>`,R=document,T=()=>R.createComment(""),L=t=>null===t||"object"!=typeof t&&"function"!=typeof t,F=Array.isArray,N="[ \t\n\f\r]",D=/<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g,U=/-->/g,O=/>/g,H=RegExp(`>|${N}(?:([^\\s"'>=/]+)(${N}*=${N}*(?:[^ \t\n\f\r"'\`<>=]|("|')|))|$)`,"g"),I=/'/g,q=/"/g,j=/^(?:script|style|textarea|title)$/i,G=t=>(e,...i)=>({_$litType$:t,strings:e,values:i}),B=G(1),W=G(2),Z=Symbol.for("lit-noChange"),V=Symbol.for("lit-nothing"),K=new WeakMap,Y=R.createTreeWalker(R,129);function Q(t,e){if(!F(t)||!t.hasOwnProperty("raw"))throw Error("invalid template strings array");return void 0!==E?E.createHTML(e):e}class X{constructor({strings:t,_$litType$:e},i){let r;this.parts=[];let a=0,n=0;const s=t.length-1,o=this.parts,[l,c]=((t,e)=>{const i=t.length-1,r=[];let a,n=2===e?"<svg>":3===e?"<math>":"",s=D;for(let e=0;e<i;e++){const i=t[e];let o,l,c=-1,h=0;for(;h<i.length&&(s.lastIndex=h,l=s.exec(i),null!==l);)h=s.lastIndex,s===D?"!--"===l[1]?s=U:void 0!==l[1]?s=O:void 0!==l[2]?(j.test(l[2])&&(a=RegExp("</"+l[2],"g")),s=H):void 0!==l[3]&&(s=H):s===H?">"===l[0]?(s=a??D,c=-1):void 0===l[1]?c=-2:(c=s.lastIndex-l[2].length,o=l[1],s=void 0===l[3]?H:'"'===l[3]?q:I):s===q||s===I?s=H:s===U||s===O?s=D:(s=H,a=void 0);const d=s===H&&t[e+1].startsWith("/>")?" ":"";n+=s===D?i+P:c>=0?(r.push(o),i.slice(0,c)+A+i.slice(c)+z+d):i+z+(-2===c?e:d)}return[Q(t,n+(t[i]||"<?>")+(2===e?"</svg>":3===e?"</math>":"")),r]})(t,e);if(this.el=X.createElement(l,i),Y.currentNode=this.el.content,2===e||3===e){const t=this.el.content.firstChild;t.replaceWith(...t.childNodes)}for(;null!==(r=Y.nextNode())&&o.length<s;){if(1===r.nodeType){if(r.hasAttributes())for(const t of r.getAttributeNames())if(t.endsWith(A)){const e=c[n++],i=r.getAttribute(t).split(z),s=/([.?@])?(.*)/.exec(e);o.push({type:1,index:a,name:s[2],strings:i,ctor:"."===s[1]?rt:"?"===s[1]?at:"@"===s[1]?nt:it}),r.removeAttribute(t)}else t.startsWith(z)&&(o.push({type:6,index:a}),r.removeAttribute(t));if(j.test(r.tagName)){const t=r.textContent.split(z),e=t.length-1;if(e>0){r.textContent=S?S.emptyScript:"";for(let i=0;i<e;i++)r.append(t[i],T()),Y.nextNode(),o.push({type:2,index:++a});r.append(t[e],T())}}}else if(8===r.nodeType)if(r.data===M)o.push({type:2,index:a});else{let t=-1;for(;-1!==(t=r.data.indexOf(z,t+1));)o.push({type:7,index:a}),t+=z.length-1}a++}}static createElement(t,e){const i=R.createElement("template");return i.innerHTML=t,i}}function J(t,e,i=t,r){if(e===Z)return e;let a=void 0!==r?i._$Co?.[r]:i._$Cl;const n=L(e)?void 0:e._$litDirective$;return a?.constructor!==n&&(a?._$AO?.(!1),void 0===n?a=void 0:(a=new n(t),a._$AT(t,i,r)),void 0!==r?(i._$Co??=[])[r]=a:i._$Cl=a),void 0!==a&&(e=J(t,a._$AS(t,e.values),a,r)),e}class tt{constructor(t,e){this._$AV=[],this._$AN=void 0,this._$AD=t,this._$AM=e}get parentNode(){return this._$AM.parentNode}get _$AU(){return this._$AM._$AU}u(t){const{el:{content:e},parts:i}=this._$AD,r=(t?.creationScope??R).importNode(e,!0);Y.currentNode=r;let a=Y.nextNode(),n=0,s=0,o=i[0];for(;void 0!==o;){if(n===o.index){let e;2===o.type?e=new et(a,a.nextSibling,this,t):1===o.type?e=new o.ctor(a,o.name,o.strings,this,t):6===o.type&&(e=new st(a,this,t)),this._$AV.push(e),o=i[++s]}n!==o?.index&&(a=Y.nextNode(),n++)}return Y.currentNode=R,r}p(t){let e=0;for(const i of this._$AV)void 0!==i&&(void 0!==i.strings?(i._$AI(t,i,e),e+=i.strings.length-2):i._$AI(t[e])),e++}}class et{get _$AU(){return this._$AM?._$AU??this._$Cv}constructor(t,e,i,r){this.type=2,this._$AH=V,this._$AN=void 0,this._$AA=t,this._$AB=e,this._$AM=i,this.options=r,this._$Cv=r?.isConnected??!0}get parentNode(){let t=this._$AA.parentNode;const e=this._$AM;return void 0!==e&&11===t?.nodeType&&(t=e.parentNode),t}get startNode(){return this._$AA}get endNode(){return this._$AB}_$AI(t,e=this){t=J(this,t,e),L(t)?t===V||null==t||""===t?(this._$AH!==V&&this._$AR(),this._$AH=V):t!==this._$AH&&t!==Z&&this._(t):void 0!==t._$litType$?this.$(t):void 0!==t.nodeType?this.T(t):(t=>F(t)||"function"==typeof t?.[Symbol.iterator])(t)?this.k(t):this._(t)}O(t){return this._$AA.parentNode.insertBefore(t,this._$AB)}T(t){this._$AH!==t&&(this._$AR(),this._$AH=this.O(t))}_(t){this._$AH!==V&&L(this._$AH)?this._$AA.nextSibling.data=t:this.T(R.createTextNode(t)),this._$AH=t}$(t){const{values:e,_$litType$:i}=t,r="number"==typeof i?this._$AC(t):(void 0===i.el&&(i.el=X.createElement(Q(i.h,i.h[0]),this.options)),i);if(this._$AH?._$AD===r)this._$AH.p(e);else{const t=new tt(r,this),i=t.u(this.options);t.p(e),this.T(i),this._$AH=t}}_$AC(t){let e=K.get(t.strings);return void 0===e&&K.set(t.strings,e=new X(t)),e}k(t){F(this._$AH)||(this._$AH=[],this._$AR());const e=this._$AH;let i,r=0;for(const a of t)r===e.length?e.push(i=new et(this.O(T()),this.O(T()),this,this.options)):i=e[r],i._$AI(a),r++;r<e.length&&(this._$AR(i&&i._$AB.nextSibling,r),e.length=r)}_$AR(t=this._$AA.nextSibling,e){for(this._$AP?.(!1,!0,e);t!==this._$AB;){const e=C(t).nextSibling;C(t).remove(),t=e}}setConnected(t){void 0===this._$AM&&(this._$Cv=t,this._$AP?.(t))}}class it{get tagName(){return this.element.tagName}get _$AU(){return this._$AM._$AU}constructor(t,e,i,r,a){this.type=1,this._$AH=V,this._$AN=void 0,this.element=t,this.name=e,this._$AM=r,this.options=a,i.length>2||""!==i[0]||""!==i[1]?(this._$AH=Array(i.length-1).fill(new String),this.strings=i):this._$AH=V}_$AI(t,e=this,i,r){const a=this.strings;let n=!1;if(void 0===a)t=J(this,t,e,0),n=!L(t)||t!==this._$AH&&t!==Z,n&&(this._$AH=t);else{const r=t;let s,o;for(t=a[0],s=0;s<a.length-1;s++)o=J(this,r[i+s],e,s),o===Z&&(o=this._$AH[s]),n||=!L(o)||o!==this._$AH[s],o===V?t=V:t!==V&&(t+=(o??"")+a[s+1]),this._$AH[s]=o}n&&!r&&this.j(t)}j(t){t===V?this.element.removeAttribute(this.name):this.element.setAttribute(this.name,t??"")}}class rt extends it{constructor(){super(...arguments),this.type=3}j(t){this.element[this.name]=t===V?void 0:t}}class at extends it{constructor(){super(...arguments),this.type=4}j(t){this.element.toggleAttribute(this.name,!!t&&t!==V)}}class nt extends it{constructor(t,e,i,r,a){super(t,e,i,r,a),this.type=5}_$AI(t,e=this){if((t=J(this,t,e,0)??V)===Z)return;const i=this._$AH,r=t===V&&i!==V||t.capture!==i.capture||t.once!==i.once||t.passive!==i.passive,a=t!==V&&(i===V||r);r&&this.element.removeEventListener(this.name,this,i),a&&this.element.addEventListener(this.name,this,t),this._$AH=t}handleEvent(t){"function"==typeof this._$AH?this._$AH.call(this.options?.host??this.element,t):this._$AH.handleEvent(t)}}class st{constructor(t,e,i){this.element=t,this.type=6,this._$AN=void 0,this._$AM=e,this.options=i}get _$AU(){return this._$AM._$AU}_$AI(t){J(this,t)}}const ot={I:et},lt=k.litHtmlPolyfillSupport;lt?.(X,et),(k.litHtmlVersions??=[]).push("3.3.3");const ct=globalThis;
-/**
- * @license
- * Copyright 2017 Google LLC
- * SPDX-License-Identifier: BSD-3-Clause
- */let ht=class extends _{constructor(){super(...arguments),this.renderOptions={host:this},this._$Do=void 0}createRenderRoot(){const t=super.createRenderRoot();return this.renderOptions.renderBefore??=t.firstChild,t}update(t){const e=this.render();this.hasUpdated||(this.renderOptions.isConnected=this.isConnected),super.update(t),this._$Do=((t,e,i)=>{const r=i?.renderBefore??e;let a=r._$litPart$;if(void 0===a){const t=i?.renderBefore??null;r._$litPart$=a=new et(e.insertBefore(T(),t),t,void 0,i??{})}return a._$AI(t),a})(e,this.renderRoot,this.renderOptions)}connectedCallback(){super.connectedCallback(),this._$Do?.setConnected(!0)}disconnectedCallback(){super.disconnectedCallback(),this._$Do?.setConnected(!1)}render(){return Z}};ht._$litElement$=!0,ht.finalized=!0,ct.litElementHydrateSupport?.({LitElement:ht});const dt=ct.litElementPolyfillSupport;dt?.({LitElement:ht}),(ct.litElementVersions??=[]).push("4.2.2");
+ */Symbol.metadata??=Symbol("metadata"),f.litPropertyMetadata??=new WeakMap;let _=class extends HTMLElement{static addInitializer(e){this._$Ei(),(this.l??=[]).push(e)}static get observedAttributes(){return this.finalize(),this._$Eh&&[...this._$Eh.keys()]}static createProperty(e,t=$){if(t.state&&(t.attribute=!1),this._$Ei(),this.prototype.hasOwnProperty(e)&&((t=Object.create(t)).wrapped=!0),this.elementProperties.set(e,t),!t.noAccessor){const i=Symbol(),r=this.getPropertyDescriptor(e,i,t);void 0!==r&&d(this.prototype,e,r)}}static getPropertyDescriptor(e,t,i){const{get:r,set:a}=h(this.prototype,e)??{get(){return this[t]},set(e){this[t]=e}};return{get:r,set(t){const n=r?.call(this);a?.call(this,t),this.requestUpdate(e,n,i)},configurable:!0,enumerable:!0}}static getPropertyOptions(e){return this.elementProperties.get(e)??$}static _$Ei(){if(this.hasOwnProperty(b("elementProperties")))return;const e=u(this);e.finalize(),void 0!==e.l&&(this.l=[...e.l]),this.elementProperties=new Map(e.elementProperties)}static finalize(){if(this.hasOwnProperty(b("finalized")))return;if(this.finalized=!0,this._$Ei(),this.hasOwnProperty(b("properties"))){const e=this.properties,t=[...p(e),...m(e)];for(const i of t)this.createProperty(i,e[i])}const e=this[Symbol.metadata];if(null!==e){const t=litPropertyMetadata.get(e);if(void 0!==t)for(const[e,i]of t)this.elementProperties.set(e,i)}this._$Eh=new Map;for(const[e,t]of this.elementProperties){const i=this._$Eu(e,t);void 0!==i&&this._$Eh.set(i,e)}this.elementStyles=this.finalizeStyles(this.styles)}static finalizeStyles(e){const t=[];if(Array.isArray(e)){const i=new Set(e.flat(1/0).reverse());for(const e of i)t.unshift(l(e))}else void 0!==e&&t.push(l(e));return t}static _$Eu(e,t){const i=t.attribute;return!1===i?void 0:"string"==typeof i?i:"string"==typeof e?e.toLowerCase():void 0}constructor(){super(),this._$Ep=void 0,this.isUpdatePending=!1,this.hasUpdated=!1,this._$Em=null,this._$Ev()}_$Ev(){this._$ES=new Promise(e=>this.enableUpdating=e),this._$AL=new Map,this._$E_(),this.requestUpdate(),this.constructor.l?.forEach(e=>e(this))}addController(e){(this._$EO??=new Set).add(e),void 0!==this.renderRoot&&this.isConnected&&e.hostConnected?.()}removeController(e){this._$EO?.delete(e)}_$E_(){const e=new Map,t=this.constructor.elementProperties;for(const i of t.keys())this.hasOwnProperty(i)&&(e.set(i,this[i]),delete this[i]);e.size>0&&(this._$Ep=e)}createRenderRoot(){const e=this.shadowRoot??this.attachShadow(this.constructor.shadowRootOptions);return((e,r)=>{if(i)e.adoptedStyleSheets=r.map(e=>e instanceof CSSStyleSheet?e:e.styleSheet);else for(const i of r){const r=document.createElement("style"),a=t.litNonce;void 0!==a&&r.setAttribute("nonce",a),r.textContent=i.cssText,e.appendChild(r)}})(e,this.constructor.elementStyles),e}connectedCallback(){this.renderRoot??=this.createRenderRoot(),this.enableUpdating(!0),this._$EO?.forEach(e=>e.hostConnected?.())}enableUpdating(e){}disconnectedCallback(){this._$EO?.forEach(e=>e.hostDisconnected?.())}attributeChangedCallback(e,t,i){this._$AK(e,i)}_$ET(e,t){const i=this.constructor.elementProperties.get(e),r=this.constructor._$Eu(e,i);if(void 0!==r&&!0===i.reflect){const a=(void 0!==i.converter?.toAttribute?i.converter:x).toAttribute(t,i.type);this._$Em=e,null==a?this.removeAttribute(r):this.setAttribute(r,a),this._$Em=null}}_$AK(e,t){const i=this.constructor,r=i._$Eh.get(e);if(void 0!==r&&this._$Em!==r){const e=i.getPropertyOptions(r),a="function"==typeof e.converter?{fromAttribute:e.converter}:void 0!==e.converter?.fromAttribute?e.converter:x;this._$Em=r;const n=a.fromAttribute(t,e.type);this[r]=n??this._$Ej?.get(r)??n,this._$Em=null}}requestUpdate(e,t,i,r=!1,a){if(void 0!==e){const n=this.constructor;if(!1===r&&(a=this[e]),i??=n.getPropertyOptions(e),!((i.hasChanged??w)(a,t)||i.useDefault&&i.reflect&&a===this._$Ej?.get(e)&&!this.hasAttribute(n._$Eu(e,i))))return;this.C(e,t,i)}!1===this.isUpdatePending&&(this._$ES=this._$EP())}C(e,t,{useDefault:i,reflect:r,wrapped:a},n){i&&!(this._$Ej??=new Map).has(e)&&(this._$Ej.set(e,n??t??this[e]),!0!==a||void 0!==n)||(this._$AL.has(e)||(this.hasUpdated||i||(t=void 0),this._$AL.set(e,t)),!0===r&&this._$Em!==e&&(this._$Eq??=new Set).add(e))}async _$EP(){this.isUpdatePending=!0;try{await this._$ES}catch(e){Promise.reject(e)}const e=this.scheduleUpdate();return null!=e&&await e,!this.isUpdatePending}scheduleUpdate(){return this.performUpdate()}performUpdate(){if(!this.isUpdatePending)return;if(!this.hasUpdated){if(this.renderRoot??=this.createRenderRoot(),this._$Ep){for(const[e,t]of this._$Ep)this[e]=t;this._$Ep=void 0}const e=this.constructor.elementProperties;if(e.size>0)for(const[t,i]of e){const{wrapped:e}=i,r=this[t];!0!==e||this._$AL.has(t)||void 0===r||this.C(t,void 0,i,r)}}let e=!1;const t=this._$AL;try{e=this.shouldUpdate(t),e?(this.willUpdate(t),this._$EO?.forEach(e=>e.hostUpdate?.()),this.update(t)):this._$EM()}catch(t){throw e=!1,this._$EM(),t}e&&this._$AE(t)}willUpdate(e){}_$AE(e){this._$EO?.forEach(e=>e.hostUpdated?.()),this.hasUpdated||(this.hasUpdated=!0,this.firstUpdated(e)),this.updated(e)}_$EM(){this._$AL=new Map,this.isUpdatePending=!1}get updateComplete(){return this.getUpdateComplete()}getUpdateComplete(){return this._$ES}shouldUpdate(e){return!0}update(e){this._$Eq&&=this._$Eq.forEach(e=>this._$ET(e,this[e])),this._$EM()}updated(e){}firstUpdated(e){}};_.elementStyles=[],_.shadowRootOptions={mode:"open"},_[b("elementProperties")]=new Map,_[b("finalized")]=new Map,v?.({ReactiveElement:_}),(f.reactiveElementVersions??=[]).push("2.1.2");
 /**
  * @license
  * Copyright 2017 Google LLC
  * SPDX-License-Identifier: BSD-3-Clause
  */
-const pt=t=>(e,i)=>{void 0!==i?i.addInitializer(()=>{customElements.define(t,e)}):customElements.define(t,e)},mt={attribute:!0,type:String,converter:b,reflect:!1,hasChanged:w},ut=(t=mt,e,i)=>{const{kind:r,metadata:a}=i;let n=globalThis.litPropertyMetadata.get(a);if(void 0===n&&globalThis.litPropertyMetadata.set(a,n=new Map),"setter"===r&&((t=Object.create(t)).wrapped=!0),n.set(i.name,t),"accessor"===r){const{name:r}=i;return{set(i){const a=e.get.call(this);e.set.call(this,i),this.requestUpdate(r,a,t,!0,i)},init(e){return void 0!==e&&this.C(r,void 0,t,e),e}}}if("setter"===r){const{name:r}=i;return function(i){const a=this[r];e.call(this,i),this.requestUpdate(r,a,t,!0,i)}}throw Error("Unsupported decorator location: "+r)};
+const k=globalThis,S=e=>e,C=k.trustedTypes,z=C?C.createPolicy("lit-html",{createHTML:e=>e}):void 0,M="$lit$",A=`lit$${Math.random().toFixed(9).slice(2)}$`,E="?"+A,T=`<${E}>`,L=document,P=()=>L.createComment(""),F=e=>null===e||"object"!=typeof e&&"function"!=typeof e,R=Array.isArray,N="[ \t\n\f\r]",j=/<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g,D=/-->/g,I=/>/g,U=RegExp(`>|${N}(?:([^\\s"'>=/]+)(${N}*=${N}*(?:[^ \t\n\f\r"'\`<>=]|("|')|))|$)`,"g"),O=/'/g,H=/"/g,q=/^(?:script|style|textarea|title)$/i,B=e=>(t,...i)=>({_$litType$:e,strings:t,values:i}),G=B(1),W=B(2),V=Symbol.for("lit-noChange"),Z=Symbol.for("lit-nothing"),K=new WeakMap,Y=L.createTreeWalker(L,129);function Q(e,t){if(!R(e)||!e.hasOwnProperty("raw"))throw Error("invalid template strings array");return void 0!==z?z.createHTML(t):t}class X{constructor({strings:e,_$litType$:t},i){let r;this.parts=[];let a=0,n=0;const s=e.length-1,o=this.parts,[l,c]=((e,t)=>{const i=e.length-1,r=[];let a,n=2===t?"<svg>":3===t?"<math>":"",s=j;for(let t=0;t<i;t++){const i=e[t];let o,l,c=-1,d=0;for(;d<i.length&&(s.lastIndex=d,l=s.exec(i),null!==l);)d=s.lastIndex,s===j?"!--"===l[1]?s=D:void 0!==l[1]?s=I:void 0!==l[2]?(q.test(l[2])&&(a=RegExp("</"+l[2],"g")),s=U):void 0!==l[3]&&(s=U):s===U?">"===l[0]?(s=a??j,c=-1):void 0===l[1]?c=-2:(c=s.lastIndex-l[2].length,o=l[1],s=void 0===l[3]?U:'"'===l[3]?H:O):s===H||s===O?s=U:s===D||s===I?s=j:(s=U,a=void 0);const h=s===U&&e[t+1].startsWith("/>")?" ":"";n+=s===j?i+T:c>=0?(r.push(o),i.slice(0,c)+M+i.slice(c)+A+h):i+A+(-2===c?t:h)}return[Q(e,n+(e[i]||"<?>")+(2===t?"</svg>":3===t?"</math>":"")),r]})(e,t);if(this.el=X.createElement(l,i),Y.currentNode=this.el.content,2===t||3===t){const e=this.el.content.firstChild;e.replaceWith(...e.childNodes)}for(;null!==(r=Y.nextNode())&&o.length<s;){if(1===r.nodeType){if(r.hasAttributes())for(const e of r.getAttributeNames())if(e.endsWith(M)){const t=c[n++],i=r.getAttribute(e).split(A),s=/([.?@])?(.*)/.exec(t);o.push({type:1,index:a,name:s[2],strings:i,ctor:"."===s[1]?re:"?"===s[1]?ae:"@"===s[1]?ne:ie}),r.removeAttribute(e)}else e.startsWith(A)&&(o.push({type:6,index:a}),r.removeAttribute(e));if(q.test(r.tagName)){const e=r.textContent.split(A),t=e.length-1;if(t>0){r.textContent=C?C.emptyScript:"";for(let i=0;i<t;i++)r.append(e[i],P()),Y.nextNode(),o.push({type:2,index:++a});r.append(e[t],P())}}}else if(8===r.nodeType)if(r.data===E)o.push({type:2,index:a});else{let e=-1;for(;-1!==(e=r.data.indexOf(A,e+1));)o.push({type:7,index:a}),e+=A.length-1}a++}}static createElement(e,t){const i=L.createElement("template");return i.innerHTML=e,i}}function J(e,t,i=e,r){if(t===V)return t;let a=void 0!==r?i._$Co?.[r]:i._$Cl;const n=F(t)?void 0:t._$litDirective$;return a?.constructor!==n&&(a?._$AO?.(!1),void 0===n?a=void 0:(a=new n(e),a._$AT(e,i,r)),void 0!==r?(i._$Co??=[])[r]=a:i._$Cl=a),void 0!==a&&(t=J(e,a._$AS(e,t.values),a,r)),t}class ee{constructor(e,t){this._$AV=[],this._$AN=void 0,this._$AD=e,this._$AM=t}get parentNode(){return this._$AM.parentNode}get _$AU(){return this._$AM._$AU}u(e){const{el:{content:t},parts:i}=this._$AD,r=(e?.creationScope??L).importNode(t,!0);Y.currentNode=r;let a=Y.nextNode(),n=0,s=0,o=i[0];for(;void 0!==o;){if(n===o.index){let t;2===o.type?t=new te(a,a.nextSibling,this,e):1===o.type?t=new o.ctor(a,o.name,o.strings,this,e):6===o.type&&(t=new se(a,this,e)),this._$AV.push(t),o=i[++s]}n!==o?.index&&(a=Y.nextNode(),n++)}return Y.currentNode=L,r}p(e){let t=0;for(const i of this._$AV)void 0!==i&&(void 0!==i.strings?(i._$AI(e,i,t),t+=i.strings.length-2):i._$AI(e[t])),t++}}class te{get _$AU(){return this._$AM?._$AU??this._$Cv}constructor(e,t,i,r){this.type=2,this._$AH=Z,this._$AN=void 0,this._$AA=e,this._$AB=t,this._$AM=i,this.options=r,this._$Cv=r?.isConnected??!0}get parentNode(){let e=this._$AA.parentNode;const t=this._$AM;return void 0!==t&&11===e?.nodeType&&(e=t.parentNode),e}get startNode(){return this._$AA}get endNode(){return this._$AB}_$AI(e,t=this){e=J(this,e,t),F(e)?e===Z||null==e||""===e?(this._$AH!==Z&&this._$AR(),this._$AH=Z):e!==this._$AH&&e!==V&&this._(e):void 0!==e._$litType$?this.$(e):void 0!==e.nodeType?this.T(e):(e=>R(e)||"function"==typeof e?.[Symbol.iterator])(e)?this.k(e):this._(e)}O(e){return this._$AA.parentNode.insertBefore(e,this._$AB)}T(e){this._$AH!==e&&(this._$AR(),this._$AH=this.O(e))}_(e){this._$AH!==Z&&F(this._$AH)?this._$AA.nextSibling.data=e:this.T(L.createTextNode(e)),this._$AH=e}$(e){const{values:t,_$litType$:i}=e,r="number"==typeof i?this._$AC(e):(void 0===i.el&&(i.el=X.createElement(Q(i.h,i.h[0]),this.options)),i);if(this._$AH?._$AD===r)this._$AH.p(t);else{const e=new ee(r,this),i=e.u(this.options);e.p(t),this.T(i),this._$AH=e}}_$AC(e){let t=K.get(e.strings);return void 0===t&&K.set(e.strings,t=new X(e)),t}k(e){R(this._$AH)||(this._$AH=[],this._$AR());const t=this._$AH;let i,r=0;for(const a of e)r===t.length?t.push(i=new te(this.O(P()),this.O(P()),this,this.options)):i=t[r],i._$AI(a),r++;r<t.length&&(this._$AR(i&&i._$AB.nextSibling,r),t.length=r)}_$AR(e=this._$AA.nextSibling,t){for(this._$AP?.(!1,!0,t);e!==this._$AB;){const t=S(e).nextSibling;S(e).remove(),e=t}}setConnected(e){void 0===this._$AM&&(this._$Cv=e,this._$AP?.(e))}}class ie{get tagName(){return this.element.tagName}get _$AU(){return this._$AM._$AU}constructor(e,t,i,r,a){this.type=1,this._$AH=Z,this._$AN=void 0,this.element=e,this.name=t,this._$AM=r,this.options=a,i.length>2||""!==i[0]||""!==i[1]?(this._$AH=Array(i.length-1).fill(new String),this.strings=i):this._$AH=Z}_$AI(e,t=this,i,r){const a=this.strings;let n=!1;if(void 0===a)e=J(this,e,t,0),n=!F(e)||e!==this._$AH&&e!==V,n&&(this._$AH=e);else{const r=e;let s,o;for(e=a[0],s=0;s<a.length-1;s++)o=J(this,r[i+s],t,s),o===V&&(o=this._$AH[s]),n||=!F(o)||o!==this._$AH[s],o===Z?e=Z:e!==Z&&(e+=(o??"")+a[s+1]),this._$AH[s]=o}n&&!r&&this.j(e)}j(e){e===Z?this.element.removeAttribute(this.name):this.element.setAttribute(this.name,e??"")}}class re extends ie{constructor(){super(...arguments),this.type=3}j(e){this.element[this.name]=e===Z?void 0:e}}class ae extends ie{constructor(){super(...arguments),this.type=4}j(e){this.element.toggleAttribute(this.name,!!e&&e!==Z)}}class ne extends ie{constructor(e,t,i,r,a){super(e,t,i,r,a),this.type=5}_$AI(e,t=this){if((e=J(this,e,t,0)??Z)===V)return;const i=this._$AH,r=e===Z&&i!==Z||e.capture!==i.capture||e.once!==i.once||e.passive!==i.passive,a=e!==Z&&(i===Z||r);r&&this.element.removeEventListener(this.name,this,i),a&&this.element.addEventListener(this.name,this,e),this._$AH=e}handleEvent(e){"function"==typeof this._$AH?this._$AH.call(this.options?.host??this.element,e):this._$AH.handleEvent(e)}}class se{constructor(e,t,i){this.element=e,this.type=6,this._$AN=void 0,this._$AM=t,this.options=i}get _$AU(){return this._$AM._$AU}_$AI(e){J(this,e)}}const oe={I:te},le=k.litHtmlPolyfillSupport;le?.(X,te),(k.litHtmlVersions??=[]).push("3.3.3");const ce=globalThis;
 /**
  * @license
  * Copyright 2017 Google LLC
  * SPDX-License-Identifier: BSD-3-Clause
- */function ft(t){return(e,i)=>"object"==typeof i?ut(t,e,i):((t,e,i)=>{const r=e.hasOwnProperty(i);return e.constructor.createProperty(i,t),r?Object.getOwnPropertyDescriptor(e,i):void 0})(t,e,i)}
+ */let de=class extends _{constructor(){super(...arguments),this.renderOptions={host:this},this._$Do=void 0}createRenderRoot(){const e=super.createRenderRoot();return this.renderOptions.renderBefore??=e.firstChild,e}update(e){const t=this.render();this.hasUpdated||(this.renderOptions.isConnected=this.isConnected),super.update(e),this._$Do=((e,t,i)=>{const r=i?.renderBefore??t;let a=r._$litPart$;if(void 0===a){const e=i?.renderBefore??null;r._$litPart$=a=new te(t.insertBefore(P(),e),e,void 0,i??{})}return a._$AI(e),a})(t,this.renderRoot,this.renderOptions)}connectedCallback(){super.connectedCallback(),this._$Do?.setConnected(!0)}disconnectedCallback(){super.disconnectedCallback(),this._$Do?.setConnected(!1)}render(){return V}};de._$litElement$=!0,de.finalized=!0,ce.litElementHydrateSupport?.({LitElement:de});const he=ce.litElementPolyfillSupport;he?.({LitElement:de}),(ce.litElementVersions??=[]).push("4.2.2");
 /**
  * @license
  * Copyright 2017 Google LLC
  * SPDX-License-Identifier: BSD-3-Clause
- */function gt(t){return ft({...t,state:!0,attribute:!1})}
+ */
+const pe=e=>(t,i)=>{void 0!==i?i.addInitializer(()=>{customElements.define(e,t)}):customElements.define(e,t)},me={attribute:!0,type:String,converter:x,reflect:!1,hasChanged:w},ue=(e=me,t,i)=>{const{kind:r,metadata:a}=i;let n=globalThis.litPropertyMetadata.get(a);if(void 0===n&&globalThis.litPropertyMetadata.set(a,n=new Map),"setter"===r&&((e=Object.create(e)).wrapped=!0),n.set(i.name,e),"accessor"===r){const{name:r}=i;return{set(i){const a=t.get.call(this);t.set.call(this,i),this.requestUpdate(r,a,e,!0,i)},init(t){return void 0!==t&&this.C(r,void 0,e,t),t}}}if("setter"===r){const{name:r}=i;return function(i){const a=this[r];t.call(this,i),this.requestUpdate(r,a,e,!0,i)}}throw Error("Unsupported decorator location: "+r)};
 /**
  * @license
  * Copyright 2017 Google LLC
  * SPDX-License-Identifier: BSD-3-Clause
- */const yt=2,vt=t=>(...e)=>({_$litDirective$:t,values:e});let xt=class{constructor(t){}get _$AU(){return this._$AM._$AU}_$AT(t,e,i){this._$Ct=t,this._$AM=e,this._$Ci=i}_$AS(t,e){return this.update(t,e)}update(t,e){return this.render(...e)}};
+ */function fe(e){return(t,i)=>"object"==typeof i?ue(e,t,i):((e,t,i)=>{const r=t.hasOwnProperty(i);return t.constructor.createProperty(i,e),r?Object.getOwnPropertyDescriptor(t,i):void 0})(e,t,i)}
+/**
+ * @license
+ * Copyright 2017 Google LLC
+ * SPDX-License-Identifier: BSD-3-Clause
+ */function ge(e){return fe({...e,state:!0,attribute:!1})}
+/**
+ * @license
+ * Copyright 2017 Google LLC
+ * SPDX-License-Identifier: BSD-3-Clause
+ */const ye=1,ve=2,be=3,xe=4,we=e=>(...t)=>({_$litDirective$:e,values:t});let $e=class{constructor(e){}get _$AU(){return this._$AM._$AU}_$AT(e,t,i){this._$Ct=e,this._$AM=t,this._$Ci=i}_$AS(e,t){return this.update(e,t)}update(e,t){return this.render(...t)}};
 /**
  * @license
  * Copyright 2020 Google LLC
  * SPDX-License-Identifier: BSD-3-Clause
- */const{I:bt}=ot,wt=t=>t,$t=()=>document.createComment(""),_t=(t,e,i)=>{const r=t._$AA.parentNode,a=void 0===e?t._$AB:e._$AA;if(void 0===i){const e=r.insertBefore($t(),a),n=r.insertBefore($t(),a);i=new bt(e,n,t,t.options)}else{const e=i._$AB.nextSibling,n=i._$AM,s=n!==t;if(s){let e;i._$AQ?.(t),i._$AM=t,void 0!==i._$AP&&(e=t._$AU)!==n._$AU&&i._$AP(e)}if(e!==a||s){let t=i._$AA;for(;t!==e;){const e=wt(t).nextSibling;wt(r).insertBefore(t,a),t=e}}}return i},kt=(t,e,i=t)=>(t._$AI(e,i),t),Ct={},St=(t,e=Ct)=>t._$AH=e,Et=t=>{t._$AR(),t._$AA.remove()},At=(t,e,i)=>{const r=new Map;for(let a=e;a<=i;a++)r.set(t[a],a);return r},zt=vt(class extends xt{constructor(t){if(super(t),t.type!==yt)throw Error("repeat() can only be used in text expressions")}dt(t,e,i){let r;void 0===i?i=e:void 0!==e&&(r=e);const a=[],n=[];let s=0;for(const e of t)a[s]=r?r(e,s):s,n[s]=i(e,s),s++;return{values:n,keys:a}}render(t,e,i){return this.dt(t,e,i).values}update(t,[e,i,r]){const a=(t=>t._$AH)(t),{values:n,keys:s}=this.dt(e,i,r);if(!Array.isArray(a))return this.ut=s,n;const o=this.ut??=[],l=[];let c,h,d=0,p=a.length-1,m=0,u=n.length-1;for(;d<=p&&m<=u;)if(null===a[d])d++;else if(null===a[p])p--;else if(o[d]===s[m])l[m]=kt(a[d],n[m]),d++,m++;else if(o[p]===s[u])l[u]=kt(a[p],n[u]),p--,u--;else if(o[d]===s[u])l[u]=kt(a[d],n[u]),_t(t,l[u+1],a[d]),d++,u--;else if(o[p]===s[m])l[m]=kt(a[p],n[m]),_t(t,a[d],a[p]),p--,m++;else if(void 0===c&&(c=At(s,m,u),h=At(o,d,p)),c.has(o[d]))if(c.has(o[p])){const e=h.get(s[m]),i=void 0!==e?a[e]:null;if(null===i){const e=_t(t,a[d]);kt(e,n[m]),l[m]=e}else l[m]=kt(i,n[m]),_t(t,a[d],i),a[e]=null;m++}else Et(a[p]),p--;else Et(a[d]),d++;for(;m<=u;){const e=_t(t,l[u+1]);kt(e,n[m]),l[m++]=e}for(;d<=p;){const t=a[d++];null!==t&&Et(t)}return this.ut=s,St(t,l),Z}}),Mt=o`
+ */const{I:_e}=oe,ke=e=>e,Se=e=>void 0===e.strings,Ce=()=>document.createComment(""),ze=(e,t,i)=>{const r=e._$AA.parentNode,a=void 0===t?e._$AB:t._$AA;if(void 0===i){const t=r.insertBefore(Ce(),a),n=r.insertBefore(Ce(),a);i=new _e(t,n,e,e.options)}else{const t=i._$AB.nextSibling,n=i._$AM,s=n!==e;if(s){let t;i._$AQ?.(e),i._$AM=e,void 0!==i._$AP&&(t=e._$AU)!==n._$AU&&i._$AP(t)}if(t!==a||s){let e=i._$AA;for(;e!==t;){const t=ke(e).nextSibling;ke(r).insertBefore(e,a),e=t}}}return i},Me=(e,t,i=e)=>(e._$AI(t,i),e),Ae={},Ee=(e,t=Ae)=>e._$AH=t,Te=e=>{e._$AR(),e._$AA.remove()},Le=(e,t,i)=>{const r=new Map;for(let a=t;a<=i;a++)r.set(e[a],a);return r},Pe=we(class extends $e{constructor(e){if(super(e),e.type!==ve)throw Error("repeat() can only be used in text expressions")}dt(e,t,i){let r;void 0===i?i=t:void 0!==t&&(r=t);const a=[],n=[];let s=0;for(const t of e)a[s]=r?r(t,s):s,n[s]=i(t,s),s++;return{values:n,keys:a}}render(e,t,i){return this.dt(e,t,i).values}update(e,[t,i,r]){const a=(e=>e._$AH)(e),{values:n,keys:s}=this.dt(t,i,r);if(!Array.isArray(a))return this.ut=s,n;const o=this.ut??=[],l=[];let c,d,h=0,p=a.length-1,m=0,u=n.length-1;for(;h<=p&&m<=u;)if(null===a[h])h++;else if(null===a[p])p--;else if(o[h]===s[m])l[m]=Me(a[h],n[m]),h++,m++;else if(o[p]===s[u])l[u]=Me(a[p],n[u]),p--,u--;else if(o[h]===s[u])l[u]=Me(a[h],n[u]),ze(e,l[u+1],a[h]),h++,u--;else if(o[p]===s[m])l[m]=Me(a[p],n[m]),ze(e,a[h],a[p]),p--,m++;else if(void 0===c&&(c=Le(s,m,u),d=Le(o,h,p)),c.has(o[h]))if(c.has(o[p])){const t=d.get(s[m]),i=void 0!==t?a[t]:null;if(null===i){const t=ze(e,a[h]);Me(t,n[m]),l[m]=t}else l[m]=Me(i,n[m]),ze(e,a[h],i),a[t]=null;m++}else Te(a[p]),p--;else Te(a[h]),h++;for(;m<=u;){const t=ze(e,l[u+1]);Me(t,n[m]),l[m++]=t}for(;h<=p;){const e=a[h++];null!==e&&Te(e)}return this.ut=s,Ee(e,l),V}}),Fe=o`
   ${s("\n  :host {\n    display: block;\n    /* Chip styling variables */\n    --chip-padding: 2px 2px;\n    --chip-text-font-weight: 700;\n    --chip-text-font-size: var(--chip-font-size, 12px);\n    --chip-background-color: rgba(0,0,0,0.06);\n    --chip-border-radius: var(--ha-badge-border-radius, 999px);\n    --chip-gap: 6px;\n    --main-light-on-bg: linear-gradient(135deg,#ffcf57,#ffb200);\n    --main-light-off-bg: rgba(0,0,0,0.06);\n    --main-light-icon-on-color: #ffffff;\n    --main-light-icon-off-color: var(--secondary-text-color);\n    --switch-on-color: var(--switch-on-yellow, #ffc107);\n    --switch-smart-on-color: var(--switch-on-green, #00c853);\n    --switch-lock-unlocked-color: var(--switch-unlocked-red, #e53935);\n    --lock-spinner-color: var(--primary-text-color, #ffffff);\n    --switch-chip-bg: var(--chip-background-color, rgba(0,0,0,0.06));\n    --switch-icon-size: 28px;\n    --ac-chip-bg-off: rgba(158,158,158,0.95);\n    --ac-chip-bg-cool: #00aaff;\n    --ac-chip-bg-heat: #ff7043;\n    --ac-chip-bg-dry: #ffca28;\n    --ac-chip-bg-fan: #66bb6a;\n    --ac-chip-bg-auto: #26c6da;\n    --ac-chip-bg-default: rgba(0,0,0,0.06);\n    --ac-chip-icon-color: #ffffff;\n    --ac-chip-icon-off-color: #ffffff;\n    --ac-fan-color-off: gray;\n    --ac-fan-color-cool: #00aaff;\n    --ac-fan-color-heat: #ff7043;\n    --ac-fan-color-dry: #ffca28;\n    --ac-fan-color-fan: #66bb6a;\n    --ac-fan-color-auto: #26c6da;\n    --ac-fan-color-default: var(--paper-item-icon-color);\n    --thermostat-heating-color: #ff7043;\n    --thermostat-idle-color: #66bb6a;\n    --thermostat-off-color: gray;\n    --thermostat-pill-heating-bg: var(--state-climate-heat-color, #ff7043);\n    --thermostat-pill-heating-fg: var(--primary-background-color, #fff);\n    --thermostat-pill-idle-bg: var(--chip-background-color, rgba(0,0,0,0.06));\n    --thermostat-pill-idle-fg: var(--secondary-text-color);\n\n    /* Shared semantic status palette (single source of truth across cards) */\n    --status-on-color: #ffc107;\n    --status-active-color: #42a5f5;\n    --status-success-color: #66bb6a;\n    --status-alert-color: #e53935;\n    --status-warn-color: #ff9800;\n    --status-caution-color: #ffca28;\n    --status-cool-color: #00aaff;\n    --status-heat-color: #ff7043;\n    --status-dry-color: #ffca28;\n    --status-fan-color: #66bb6a;\n    --status-auto-color: #26c6da;\n    --status-smartplug-on-color: #ff9800;\n    --status-presence-color: #42a5f5;\n    --status-icon-on-color: #ffffff;\n\n    /* Positioning variables */\n    --tile-padding: 8px;\n    --tile-padding-large: 12px;\n    --chip-z-index: 3;\n    --tile-z-index: 2;\n    --glow-z-index: 1;\n\n    /* Tile shape control */\n    --tile-border-radius: var(--ha-card-border-radius, 12px);\n\n    /* Common gaps and spacing */\n    --small-gap: 2px;\n    --medium-gap: 6px;\n    --large-gap: 12px;\n\n    /* Shadow variables */\n    --tile-shadow-default: 0 6px 18px rgba(0,0,0,0.10);\n    --tile-shadow-hover: 0 12px 24px rgba(0,0,0,0.16);\n    --tile-shadow-active: 0 18px 40px var(--pulse-strong, rgba(0,0,0,0.18)), 0 6px 18px var(--pulse-weak, rgba(0,0,0,0.10));\n  }\n")}
-`,Pt={close:"mdi:close",settings:"mdi:cog-outline",details:"mdi:information-outline",history:"mdi:history",back:"mdi:arrow-left",next:"mdi:chevron-right",expand:"mdi:chevron-down",drag:"mdi:drag",add:"mdi:plus",remove:"mdi:minus",check:"mdi:check",edit:"mdi:pencil-outline",undo:"mdi:undo"};
+`,Re={close:"mdi:close",settings:"mdi:cog-outline",details:"mdi:information-outline",history:"mdi:history",back:"mdi:arrow-left",next:"mdi:chevron-right",expand:"mdi:chevron-down",drag:"mdi:drag",add:"mdi:plus",remove:"mdi:minus",check:"mdi:check",edit:"mdi:pencil-outline",undo:"mdi:undo"};
 /**
  * @license
  * Copyright 2017 Google LLC
  * SPDX-License-Identifier: BSD-3-Clause
- */function Rt(t){return B`<ha-icon .icon=${Pt[t]} aria-hidden="true"></ha-icon>`}const Tt=o`
+ */function Ne(e){return G`<ha-icon .icon=${Re[e]} aria-hidden="true"></ha-icon>`}const je=o`
   :host {
     --family-gap: 12px;
     --family-grid-gap: 8px;
@@ -202,7 +202,7 @@ const pt=t=>(e,i)=>{void 0!==i?i.addInitializer(()=>{customElements.define(t,e)}
       animation: none !important;
     }
   }
-`,Lt=o`
+`,De=o`
   .family-header {
     display: flex;
     align-items: center;
@@ -242,7 +242,7 @@ const pt=t=>(e,i)=>{void 0!==i?i.addInitializer(()=>{customElements.define(t,e)}
     line-height: 1.4;
     overflow-wrap: anywhere;
   }
-`,Ft=o`
+`,Ie=o`
   .family-metrics {
     display: grid;
     grid-template-columns: repeat(
@@ -323,7 +323,7 @@ const pt=t=>(e,i)=>{void 0!==i?i.addInitializer(()=>{customElements.define(t,e)}
       padding: 10px;
     }
   }
-`,Nt=o`
+`,Ue=o`
   .family-telemetry {
     display: grid;
     grid-template-columns: repeat(
@@ -370,7 +370,7 @@ const pt=t=>(e,i)=>{void 0!==i?i.addInitializer(()=>{customElements.define(t,e)}
       padding-inline: 10px;
     }
   }
-`,Dt=o`
+`,Oe=o`
   .family-navigation {
     display: grid;
     grid-template-columns: repeat(var(--family-nav-columns, 4), minmax(0, 1fr));
@@ -406,7 +406,7 @@ const pt=t=>(e,i)=>{void 0!==i?i.addInitializer(()=>{customElements.define(t,e)}
     outline: 3px solid var(--primary-color);
     outline-offset: 1px;
   }
-`,Ut=o`
+`,He=o`
   .family-dialog {
     --family-safe-top: var(
       --safe-area-inset-top,
@@ -528,80 +528,80 @@ const pt=t=>(e,i)=>{void 0!==i?i.addInitializer(()=>{customElements.define(t,e)}
       transition: none !important;
     }
   }
-`,Ot=new WeakMap;function Ht(t,e={}){if(t.open)return;Ot.get(t)?.cleanup();const i=e.opener||function(t){let e=t.activeElement;for(;e&&e.shadowRoot&&e.shadowRoot.activeElement;)e=e.shadowRoot.activeElement;return e instanceof HTMLElement?e:void 0}(t.ownerDocument);let r=!1;const a=e=>{const i=t.getBoundingClientRect();return e.target===t&&(e.clientX<i.left||e.clientX>i.right||e.clientY<i.top||e.clientY>i.bottom)},n=t=>{r=a(t)},s=t=>{const i=r&&a(t);r=!1,i&&e.onBackdrop?.()},o=()=>{r=!1},l=()=>{t.removeEventListener("close",c),t.removeEventListener("pointerdown",n),t.removeEventListener("pointerup",s),t.removeEventListener("pointercancel",o),Ot.delete(t)},c=()=>{l(),i?.isConnected&&!i.closest("[inert]")&&i.focus({preventScroll:!0})};t.addEventListener("close",c),t.addEventListener("pointerdown",n),t.addEventListener("pointerup",s),t.addEventListener("pointercancel",o),Ot.set(t,{opener:i,cleanup:l});try{t.showModal()}catch(t){throw l(),t}e.initialFocus?.focus({preventScroll:!0})}function It(t){t&&(Ot.get(t)?.cleanup(),t.open&&t.close())}
+`,qe=new WeakMap;function Be(e,t={}){if(e.open)return;qe.get(e)?.cleanup();const i=t.opener||function(e){let t=e.activeElement;for(;t&&t.shadowRoot&&t.shadowRoot.activeElement;)t=t.shadowRoot.activeElement;return t instanceof HTMLElement?t:void 0}(e.ownerDocument);let r=!1;const a=t=>{const i=e.getBoundingClientRect();return t.target===e&&(t.clientX<i.left||t.clientX>i.right||t.clientY<i.top||t.clientY>i.bottom)},n=e=>{r=a(e)},s=e=>{const i=r&&a(e);r=!1,i&&t.onBackdrop?.()},o=()=>{r=!1},l=()=>{e.removeEventListener("close",c),e.removeEventListener("pointerdown",n),e.removeEventListener("pointerup",s),e.removeEventListener("pointercancel",o),qe.delete(e)},c=()=>{l(),i?.isConnected&&!i.closest("[inert]")&&i.focus({preventScroll:!0})};e.addEventListener("close",c),e.addEventListener("pointerdown",n),e.addEventListener("pointerup",s),e.addEventListener("pointercancel",o),qe.set(e,{opener:i,cleanup:l});try{e.showModal()}catch(e){throw l(),e}t.initialFocus?.focus({preventScroll:!0})}function Ge(e){e&&(qe.get(e)?.cleanup(),e.open&&e.close())}
 /**
  * @license
  * Copyright 2017 Google LLC
  * SPDX-License-Identifier: BSD-3-Clause
- */const qt=(t,e)=>{const i=t._$AN;if(void 0===i)return!1;for(const t of i)t._$AO?.(e,!1),qt(t,e);return!0},jt=t=>{let e,i;do{if(void 0===(e=t._$AM))break;i=e._$AN,i.delete(t),t=e}while(0===i?.size)},Gt=t=>{for(let e;e=t._$AM;t=e){let i=e._$AN;if(void 0===i)e._$AN=i=new Set;else if(i.has(t))break;i.add(t),Zt(e)}};function Bt(t){void 0!==this._$AN?(jt(this),this._$AM=t,Gt(this)):this._$AM=t}function Wt(t,e=!1,i=0){const r=this._$AH,a=this._$AN;if(void 0!==a&&0!==a.size)if(e)if(Array.isArray(r))for(let t=i;t<r.length;t++)qt(r[t],!1),jt(r[t]);else null!=r&&(qt(r,!1),jt(r));else qt(this,t)}const Zt=t=>{t.type==yt&&(t._$AP??=Wt,t._$AQ??=Bt)};class Vt extends xt{constructor(){super(...arguments),this._$AN=void 0}_$AT(t,e,i){super._$AT(t,e,i),Gt(this),this.isConnected=t._$AU}_$AO(t,e=!0){t!==this.isConnected&&(this.isConnected=t,t?this.reconnected?.():this.disconnected?.()),e&&(qt(this,t),jt(this))}setValue(t){if((t=>void 0===t.strings)(this._$Ct))this._$Ct._$AI(t,this);else{const e=[...this._$Ct._$AH];e[this._$Ci]=t,this._$Ct._$AI(e,this,0)}}disconnected(){}reconnected(){}}const Kt=new WeakMap,Yt=vt(class extends Vt{render(t){return V}update(t,[e]){const i=e!==this.G;return i&&this.rt(void 0),(i||this.lt!==this.ct)&&(this.G=e,this.ht=t.options?.host,this.rt(this.ct=t.element)),V}rt(t){if(void 0!==this.G)if(this.isConnected||(t=void 0),"function"==typeof this.G){const e=this.ht??globalThis;let i=Kt.get(e);void 0===i&&(i=new WeakMap,Kt.set(e,i)),void 0!==i.get(this.G)&&this.G.call(this.ht,void 0),i.set(this.G,t),void 0!==t&&this.G.call(this.ht,t)}else this.G.value=t}get lt(){return"function"==typeof this.G?Kt.get(this.ht??globalThis)?.get(this.G):this.G?.value}disconnected(){this.lt===this.ct&&this.rt(void 0)}reconnected(){this.rt(this.ct)}});class Qt{constructor(t,e={}){this.host=t,this.options=e,this.routes=[],this.focusAfterUpdate=!1,this.revision=0,this.scrollPositions=new Map,this.confirmationScroll=0,this.returnToDraft=!1,this.confirmation="",this.notice="",this.back=()=>this.canBack?this.attempt("back",()=>{const t=this.current;this.routes.pop(),this.update(t)}):this.close(),this.close=()=>this.attempt("close",()=>this.forceClose()),this.requestBack=()=>this.back(),this.requestClose=()=>this.close(),this.keepEditing=()=>{this.confirmation="",this.deferred=void 0,this.notice="",this.returnToDraft=!0,this.focusAfterUpdate=!0,this.host.requestUpdate()},this.discardAndContinue=()=>{this.deferred?.()},this.onCancel=t=>{t.preventDefault(),this.confirmation?this.keepEditing():this.close()},this.dialogRef=t=>{const e=t;this.dialog&&e!==this.dialog&&It(this.dialog),this.dialog=e},t.addController?.(this)}get current(){return this.routes[this.routes.length-1]}get stack(){return[...this.routes]}get active(){return this.routes.length>0}get canBack(){return this.routes.length>1}get generation(){return this.revision}isCurrent(t){return this.active&&t===this.revision}configure(t){this.options=t}update(t){t&&this.dialog&&this.scrollPositions.set(t,this.dialog.querySelector(".family-dialog-body")?.scrollTop||0),this.confirmation="",this.notice="",this.deferred=void 0,this.revision++,this.focusAfterUpdate=!0,this.options.onChange?.(this.current,t),this.host.requestUpdate()}open(t,e){return this.attempt("navigate",()=>{const i=this.current;this.active||(this.opener=e),this.scrollPositions.clear(),this.routes=[t],this.update(i)})}push(t){return this.attempt("navigate",()=>{const e=this.current;this.routes.push(t),this.update(e)})}replace(t){return this.attempt("navigate",()=>{const e=this.current;this.routes.splice(Math.max(0,this.routes.length-1),1,t),this.update(e)})}forceClose(t=!0){if(!this.active)return;const e=this.current;var i;t?(i=this.dialog,i?.open&&i.close()):It(this.dialog),this.routes=[],this.update(e),this.options.onClose?.()}handoff(t){return this.attempt("close",()=>{this.forceClose(!1),t()})}attempt(t,e){const i=this.active?this.options.guard?.(t,this.current):void 0;if(i?.pending)return this.notice=i.message||"Wait for the current request to finish.",this.host.requestUpdate(),!1;if(i?.dirty){if(!this.confirmation){const t=this.dialog?.getRootNode();this.confirmationFocus=t?.activeElement instanceof HTMLElement?t.activeElement:void 0,this.confirmationScroll=this.dialog?.querySelector(".family-dialog-body")?.scrollTop||0}return this.confirmation=i.message||"Discard unsaved changes?",this.deferred=()=>{const i=this.options.guard?.(t,this.current);if(i?.pending)return this.notice=i.message||"Wait for the current request to finish.",void this.host.requestUpdate();i?.discard?.(),e()},this.focusAfterUpdate=!0,this.host.requestUpdate(),!1}return e(),!0}hostUpdated(){if(this.dialog&&this.active&&(Ht(this.dialog,{opener:this.opener,onBackdrop:this.close}),this.focusAfterUpdate)){this.focusAfterUpdate=!1;const t=this.dialog.querySelector(".family-dialog-body");if(this.returnToDraft&&(this.returnToDraft=!1,t&&(t.scrollTop=this.confirmationScroll),this.confirmationFocus?.isConnected&&this.dialog.contains(this.confirmationFocus)))return void this.confirmationFocus.focus({preventScroll:!0});t&&!this.confirmation&&this.current&&(t.scrollTop=this.scrollPositions.get(this.current)||0);const e=this.dialog.querySelector("[data-family-initial-focus]");(this.confirmation?this.dialog.querySelector("[data-family-keep]"):e||this.dialog.querySelector("[data-family-heading]"))?.focus({preventScroll:!0})}}hostDisconnected(){It(this.dialog),this.dialog=void 0,this.routes=[],this.scrollPositions.clear(),this.confirmationFocus=void 0,this.returnToDraft=!1,this.deferred=void 0,this.confirmation="",this.notice="",this.revision++}}function Xt(t,e){return t.active?B`<dialog
-    class="family-dialog ${e.long?"long":""} ${e.className||""}"
-    id=${e.id||V}
-    style=${e.wide?"--family-dialog-width:720px":""}
-    aria-label=${e.title}
-    aria-describedby=${e.ariaDescribedBy||V}
-    @cancel=${t.onCancel}
-    ${Yt(t.dialogRef)}
+ */const We=(e,t)=>{const i=e._$AN;if(void 0===i)return!1;for(const e of i)e._$AO?.(t,!1),We(e,t);return!0},Ve=e=>{let t,i;do{if(void 0===(t=e._$AM))break;i=t._$AN,i.delete(e),e=t}while(0===i?.size)},Ze=e=>{for(let t;t=e._$AM;e=t){let i=t._$AN;if(void 0===i)t._$AN=i=new Set;else if(i.has(e))break;i.add(e),Qe(t)}};function Ke(e){void 0!==this._$AN?(Ve(this),this._$AM=e,Ze(this)):this._$AM=e}function Ye(e,t=!1,i=0){const r=this._$AH,a=this._$AN;if(void 0!==a&&0!==a.size)if(t)if(Array.isArray(r))for(let e=i;e<r.length;e++)We(r[e],!1),Ve(r[e]);else null!=r&&(We(r,!1),Ve(r));else We(this,e)}const Qe=e=>{e.type==ve&&(e._$AP??=Ye,e._$AQ??=Ke)};class Xe extends $e{constructor(){super(...arguments),this._$AN=void 0}_$AT(e,t,i){super._$AT(e,t,i),Ze(this),this.isConnected=e._$AU}_$AO(e,t=!0){e!==this.isConnected&&(this.isConnected=e,e?this.reconnected?.():this.disconnected?.()),t&&(We(this,e),Ve(this))}setValue(e){if(Se(this._$Ct))this._$Ct._$AI(e,this);else{const t=[...this._$Ct._$AH];t[this._$Ci]=e,this._$Ct._$AI(t,this,0)}}disconnected(){}reconnected(){}}const Je=new WeakMap,et=we(class extends Xe{render(e){return Z}update(e,[t]){const i=t!==this.G;return i&&this.rt(void 0),(i||this.lt!==this.ct)&&(this.G=t,this.ht=e.options?.host,this.rt(this.ct=e.element)),Z}rt(e){if(void 0!==this.G)if(this.isConnected||(e=void 0),"function"==typeof this.G){const t=this.ht??globalThis;let i=Je.get(t);void 0===i&&(i=new WeakMap,Je.set(t,i)),void 0!==i.get(this.G)&&this.G.call(this.ht,void 0),i.set(this.G,e),void 0!==e&&this.G.call(this.ht,e)}else this.G.value=e}get lt(){return"function"==typeof this.G?Je.get(this.ht??globalThis)?.get(this.G):this.G?.value}disconnected(){this.lt===this.ct&&this.rt(void 0)}reconnected(){this.rt(this.ct)}});class tt{constructor(e,t={}){this.host=e,this.options=t,this.routes=[],this.focusAfterUpdate=!1,this.revision=0,this.scrollPositions=new Map,this.confirmationScroll=0,this.returnToDraft=!1,this.confirmation="",this.notice="",this.back=()=>this.canBack?this.attempt("back",()=>{const e=this.current;this.routes.pop(),this.update(e)}):this.close(),this.close=()=>this.attempt("close",()=>this.forceClose()),this.requestBack=()=>this.back(),this.requestClose=()=>this.close(),this.keepEditing=()=>{this.confirmation="",this.deferred=void 0,this.notice="",this.returnToDraft=!0,this.focusAfterUpdate=!0,this.host.requestUpdate()},this.discardAndContinue=()=>{this.deferred?.()},this.onCancel=e=>{e.preventDefault(),this.confirmation?this.keepEditing():this.close()},this.dialogRef=e=>{const t=e;this.dialog&&t!==this.dialog&&Ge(this.dialog),this.dialog=t},e.addController?.(this)}get current(){return this.routes[this.routes.length-1]}get stack(){return[...this.routes]}get active(){return this.routes.length>0}get canBack(){return this.routes.length>1}get generation(){return this.revision}isCurrent(e){return this.active&&e===this.revision}configure(e){this.options=e}update(e){e&&this.dialog&&this.scrollPositions.set(e,this.dialog.querySelector(".family-dialog-body")?.scrollTop||0),this.confirmation="",this.notice="",this.deferred=void 0,this.revision++,this.focusAfterUpdate=!0,this.options.onChange?.(this.current,e),this.host.requestUpdate()}open(e,t){return this.attempt("navigate",()=>{const i=this.current;this.active||(this.opener=t),this.scrollPositions.clear(),this.routes=[e],this.update(i)})}push(e){return this.attempt("navigate",()=>{const t=this.current;this.routes.push(e),this.update(t)})}replace(e){return this.attempt("navigate",()=>{const t=this.current;this.routes.splice(Math.max(0,this.routes.length-1),1,e),this.update(t)})}forceClose(e=!0){if(!this.active)return;const t=this.current;var i;e?(i=this.dialog,i?.open&&i.close()):Ge(this.dialog),this.routes=[],this.update(t),this.options.onClose?.()}handoff(e){return this.attempt("close",()=>{this.forceClose(!1),e()})}attempt(e,t){const i=this.active?this.options.guard?.(e,this.current):void 0;if(i?.pending)return this.notice=i.message||"Wait for the current request to finish.",this.host.requestUpdate(),!1;if(i?.dirty){if(!this.confirmation){const e=this.dialog?.getRootNode();this.confirmationFocus=e?.activeElement instanceof HTMLElement?e.activeElement:void 0,this.confirmationScroll=this.dialog?.querySelector(".family-dialog-body")?.scrollTop||0}return this.confirmation=i.message||"Discard unsaved changes?",this.deferred=()=>{const i=this.options.guard?.(e,this.current);if(i?.pending)return this.notice=i.message||"Wait for the current request to finish.",void this.host.requestUpdate();i?.discard?.(),t()},this.focusAfterUpdate=!0,this.host.requestUpdate(),!1}return t(),!0}hostUpdated(){if(this.dialog&&this.active&&(Be(this.dialog,{opener:this.opener,onBackdrop:this.close}),this.focusAfterUpdate)){this.focusAfterUpdate=!1;const e=this.dialog.querySelector(".family-dialog-body");if(this.returnToDraft&&(this.returnToDraft=!1,e&&(e.scrollTop=this.confirmationScroll),this.confirmationFocus?.isConnected&&this.dialog.contains(this.confirmationFocus)))return void this.confirmationFocus.focus({preventScroll:!0});e&&!this.confirmation&&this.current&&(e.scrollTop=this.scrollPositions.get(this.current)||0);const t=this.dialog.querySelector("[data-family-initial-focus]");(this.confirmation?this.dialog.querySelector("[data-family-keep]"):t||this.dialog.querySelector("[data-family-heading]"))?.focus({preventScroll:!0})}}hostDisconnected(){Ge(this.dialog),this.dialog=void 0,this.routes=[],this.scrollPositions.clear(),this.confirmationFocus=void 0,this.returnToDraft=!1,this.deferred=void 0,this.confirmation="",this.notice="",this.revision++}}function it(e,t){return e.active?G`<dialog
+    class="family-dialog ${t.long?"long":""} ${t.className||""}"
+    id=${t.id||Z}
+    style=${t.wide?"--family-dialog-width:720px":""}
+    aria-label=${t.title}
+    aria-describedby=${t.ariaDescribedBy||Z}
+    @cancel=${e.onCancel}
+    ${et(e.dialogRef)}
   >
     <header class="family-dialog-header">
-      ${t.canBack&&!t.confirmation?B`<button
+      ${e.canBack&&!e.confirmation?G`<button
             type="button"
             class="family-icon-button"
             title="Back"
             aria-label="Back"
-            @click=${t.back}
+            @click=${e.back}
           >
-            ${Rt("back")}
-          </button>`:V}
-      <h2 tabindex="-1" data-family-heading>${e.title}</h2>
-      ${i=`Close ${e.title}`,r=t.close,B`<button
+            ${Ne("back")}
+          </button>`:Z}
+      <h2 tabindex="-1" data-family-heading>${t.title}</h2>
+      ${i=`Close ${t.title}`,r=e.close,G`<button
     type="button"
     class="family-icon-button"
     title="Close"
     aria-label=${i}
     @click=${r}
   >
-    ${Rt("close")}
+    ${Ne("close")}
   </button>`}
     </header>
-    <div class="family-dialog-body ${e.bodyClass||""}">
-      ${t.notice?B`<p class="family-notice" role="status">${t.notice}</p>`:V}
-      ${t.confirmation?B`<section aria-label="Unsaved changes">
-            <p>${t.confirmation}</p>
+    <div class="family-dialog-body ${t.bodyClass||""}">
+      ${e.notice?G`<p class="family-notice" role="status">${e.notice}</p>`:Z}
+      ${e.confirmation?G`<section aria-label="Unsaved changes">
+            <p>${e.confirmation}</p>
             <div class="family-actions">
               <button
                 class="family-action"
                 type="button"
                 data-family-keep
-                @click=${t.keepEditing}
+                @click=${e.keepEditing}
               >
                 Keep editing
               </button>
               <button
                 class="family-action destructive"
                 type="button"
-                @click=${t.discardAndContinue}
+                @click=${e.discardAndContinue}
               >
                 Discard changes
               </button>
             </div>
-          </section>`:V}
-      <div ?hidden=${!!t.confirmation}>${e.content}</div>
+          </section>`:Z}
+      <div ?hidden=${!!e.confirmation}>${t.content}</div>
     </div>
-    ${null==e.footer||e.footer===V||!1===e.footer||t.confirmation?V:B`<footer class="family-dialog-footer ${"equal"===e.footerLayout?"equal":""}">${e.footer}</footer>`}
-  </dialog>`:V;var i,r}
+    ${null==t.footer||t.footer===Z||!1===t.footer||e.confirmation?Z:G`<footer class="family-dialog-footer ${"equal"===t.footerLayout?"equal":""}">${t.footer}</footer>`}
+  </dialog>`:Z;var i,r}
 /**
  * @license
  * Copyright 2018 Google LLC
  * SPDX-License-Identifier: BSD-3-Clause
- */const Jt=t=>t??V,te=t=>null!=t&&Number.isFinite(t)?Math.min(100,Math.max(0,t)):void 0;function ee(t){const{value:e,target:i,tone:r,valueText:a}=function(t){const e=te(t.value);return{value:e,target:te(t.target),tone:t.tone||"accent",valueText:t.valueText??(void 0===e?"Unavailable":`${Math.round(e)}%`)}}(t);return B`<div
-    class="family-level-meter ${t.className||""}"
-    role=${t.role||"meter"}
-    aria-label=${t.label}
+ */const rt=e=>e??Z,at=e=>null!=e&&Number.isFinite(e)?Math.min(100,Math.max(0,e)):void 0;function nt(e){const{value:t,target:i,tone:r,valueText:a,range:n}=function(e){const t=at(e.value),i=at(e.target),r=at(e.range?.from),a=at(e.range?.to);return{value:t,target:i,range:void 0!==r&&void 0!==a&&a>r?{from:r,width:a-r}:void 0,tone:e.tone||"accent",valueText:e.valueText??(void 0===t?"Unavailable":`${Math.round(t)}%`)}}(e);return G`<div
+    class="family-level-meter ${e.className||""}"
+    role=${e.role||"meter"}
+    aria-label=${e.label}
     aria-valuemin="0"
     aria-valuemax="100"
-    aria-valuenow=${Jt(e)}
+    aria-valuenow=${rt(t)}
     aria-valuetext=${a}
-  ><span class="family-level-fill" data-tone=${r} style=${`width:${e??0}%`}></span>${void 0===i?V:B`<span class="family-level-target" style=${`left:clamp(1px, ${i}%, calc(100% - 1px))`}></span>`}</div>`}const ie=o`
+  >${void 0===n?Z:G`<span class="family-level-range" style=${`left:${n.from}%;width:${n.width}%`}></span>`}<span class="family-level-fill" data-tone=${r} style=${`width:${t??0}%`}></span>${void 0===i?Z:G`<span class="family-level-target" style=${`left:clamp(1px, ${i}%, calc(100% - 1px))`}></span>`}</div>`}const st=o`
   .family-level-meter {
     position: relative;
     height: 6px;
@@ -609,7 +609,19 @@ const pt=t=>(e,i)=>{void 0!==i?i.addInitializer(()=>{customElements.define(t,e)}
     background: color-mix(in srgb, var(--primary-text-color) 12%, transparent);
     overflow: hidden;
   }
+  /* Behind the fill: a level already above the range's start covers that part. */
+  .family-level-range {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    background: repeating-linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--primary-text-color) 38%, transparent) 0 1.5px,
+      transparent 1.5px 4.5px
+    );
+  }
   .family-level-fill {
+    position: relative;
     display: block;
     height: 100%;
     border-radius: inherit;
@@ -630,51 +642,66 @@ const pt=t=>(e,i)=>{void 0!==i?i.addInitializer(()=>{customElements.define(t,e)}
       transition: none;
     }
   }
-`,re={accent:"mdi:information-outline",success:"mdi:check-circle-outline",caution:"mdi:alert-outline",warning:"mdi:alert-outline",error:"mdi:alert-circle-outline",unavailable:"mdi:help-circle-outline"},ae=t=>t?B`<ha-icon .icon=${t} aria-hidden="true"></ha-icon>`:V;function ne(){return B`<span class="family-pending-indicator" aria-hidden="true"></span>`}function se(t){return B`<button
+`,ot={accent:"mdi:information-outline",success:"mdi:check-circle-outline",caution:"mdi:alert-outline",warning:"mdi:alert-outline",error:"mdi:alert-circle-outline",unavailable:"mdi:help-circle-outline"},lt=e=>e?G`<ha-icon .icon=${e} aria-hidden="true"></ha-icon>`:Z;function ct(){return G`<span class="family-pending-indicator" aria-hidden="true"></span>`}function dt(e){return G`<button
     type="button"
-    class="family-action ${function(t){return t.emphasis&&"secondary"!==t.emphasis?t.emphasis:[t.primary?"primary":"",t.destructive?"destructive":""].filter(Boolean).join(" ")}(t)} ${t.className||""}"
-    title=${t.title||t.label}
-    aria-label=${Jt(t.ariaLabel)}
-    aria-haspopup=${Jt(t.hasPopup)}
-    ?data-family-initial-focus=${!!t.initialFocus}
-    ?disabled=${t.disabled||t.pending}
-    aria-busy=${t.pending?"true":"false"}
-    @click=${t.onClick}
+    class="family-action ${function(e){return e.emphasis&&"secondary"!==e.emphasis?e.emphasis:[e.primary?"primary":"",e.destructive?"destructive":""].filter(Boolean).join(" ")}(e)} ${e.className||""}"
+    title=${e.title||e.label}
+    aria-label=${rt(e.ariaLabel)}
+    aria-haspopup=${rt(e.hasPopup)}
+    ?data-family-initial-focus=${!!e.initialFocus}
+    ?disabled=${e.disabled||e.pending}
+    aria-busy=${e.pending?"true":"false"}
+    @click=${e.onClick}
   >
-    ${t.pending?ne():ae(t.icon)}${t.pending?t.pendingLabel||"Saving…":t.label}
-  </button>`}function oe(t){const e=t.ariaLabel?[t.ariaLabel,t.secondary].filter(Boolean).join(", "):void 0,i=B`${ae(t.icon)}<span
+    ${e.pending?ct():lt(e.icon)}${e.pending?e.pendingLabel||"Saving…":e.label}
+  </button>`}function ht(e){const t=e.pending?ct():lt(e.icon);return G`<button
+    type="button"
+    class="family-action family-toggle ${e.className||""}"
+    aria-pressed=${e.pressed?"true":"false"}
+    title=${e.title||e.label}
+    aria-label=${rt(e.ariaLabel)}
+    ?disabled=${e.disabled||e.pending}
+    aria-busy=${e.pending?"true":"false"}
+    @click=${e.onClick}
+  >
+    ${t}<span>${e.label}</span><ha-icon
+      class="family-toggle-check"
+      .icon=${Re.check}
+      aria-hidden="true"
+    ></ha-icon>
+  </button>`}function pt(e){const t=e.ariaLabel?[e.ariaLabel,e.secondary].filter(Boolean).join(", "):void 0,i=G`${lt(e.icon)}<span
       class="family-chip-text"
-      aria-hidden=${Jt(e?"true":void 0)}
-      ><span>${t.label}</span>${t.secondary?B`<span class="family-chip-secondary">${t.secondary}</span>`:V}</span
-    >${e&&!t.onClick?B`<span class="family-visually-hidden">${e}</span>`:V}`,r=`family-chip ${t.className||""}`;return t.onClick?B`<button
+      aria-hidden=${rt(t?"true":void 0)}
+      ><span>${e.label}</span>${e.secondary?G`<span class="family-chip-secondary">${e.secondary}</span>`:Z}</span
+    >${t&&!e.onClick?G`<span class="family-visually-hidden">${t}</span>`:Z}`,r=`family-chip ${e.className||""}`;return e.onClick?G`<button
         type="button"
         class=${r}
-        data-tone=${t.tone||"neutral"}
-        title=${t.title||t.label}
-        aria-label=${Jt(e)}
-        aria-haspopup=${Jt(t.hasPopup)}
-        @click=${t.onClick}
+        data-tone=${e.tone||"neutral"}
+        title=${e.title||e.label}
+        aria-label=${rt(t)}
+        aria-haspopup=${rt(e.hasPopup)}
+        @click=${e.onClick}
       >
         ${i}
-      </button>`:B`<span
+      </button>`:G`<span
         class=${r}
-        data-tone=${t.tone||"neutral"}
-        title=${t.title||t.label}
+        data-tone=${e.tone||"neutral"}
+        title=${e.title||e.label}
         >${i}</span
-      >`}function le(t){const e=t.tone||"neutral",i=!1===t.icon?void 0:t.icon||re[e],r=[...t.action?[t.action]:[],...t.actions||[]];return B`<div
-    class="family-notice ${t.className||""}"
-    data-tone=${e}
-    role=${t.role||("error"===e?"alert":"status")}
+      >`}function mt(e){const t=e.tone||"neutral",i=!1===e.icon?void 0:e.icon||ot[t],r=[...e.action?[e.action]:[],...e.actions||[]];return G`<div
+    class="family-notice ${e.className||""}"
+    data-tone=${t}
+    role=${e.role||("error"===t?"alert":"status")}
   >
-    ${i?B`<ha-icon class="family-notice-icon" .icon=${i} aria-hidden="true"></ha-icon>`:V}<div class="family-notice-content">
-      ${t.title?B`<strong class="family-notice-title">${t.title}</strong>`:V}<span class="family-notice-message">${t.message}</span>${t.body?B`<div class="family-notice-body">${t.body}</div>`:V}
-    </div>${r.length?B`<div class="family-notice-actions">${r.map(t=>se(t))}</div>`:V}
-  </div>`}function ce(t){return"loading"===t.state?B`<div class="family-async-state" role="status">
-      ${ne()}<span>${t.message||"Loading…"}</span>
-    </div>`:"empty"===t.state?B`<div class="family-async-state" role="status">
-      <span>${t.message||"Nothing to show yet"}</span>
-    </div>`:le({tone:"error",message:t.message||"Could not load data",action:t.onRetry?{label:t.retryLabel||"Try again",icon:"mdi:refresh",onClick:t.onRetry,pending:t.retrying,pendingLabel:"Retrying…"}:void 0})}const he=o`
-  ${ie}
+    ${i?G`<ha-icon class="family-notice-icon" .icon=${i} aria-hidden="true"></ha-icon>`:Z}<div class="family-notice-content">
+      ${e.title?G`<strong class="family-notice-title">${e.title}</strong>`:Z}<span class="family-notice-message">${e.message}</span>${e.body?G`<div class="family-notice-body">${e.body}</div>`:Z}
+    </div>${r.length?G`<div class="family-notice-actions">${r.map(e=>dt(e))}</div>`:Z}
+  </div>`}function ut(e){return"loading"===e.state?G`<div class="family-async-state" role="status">
+      ${ct()}<span>${e.message||"Loading…"}</span>
+    </div>`:"empty"===e.state?G`<div class="family-async-state" role="status">
+      <span>${e.message||"Nothing to show yet"}</span>
+    </div>`:mt({tone:"error",message:e.message||"Could not load data",action:e.onRetry?{label:e.retryLabel||"Try again",icon:"mdi:refresh",onClick:e.onRetry,pending:e.retrying,pendingLabel:"Retrying…"}:void 0})}const ft=o`
+  ${st}
   .family-pending-indicator {
     display: inline-block;
     width: 22px;
@@ -885,7 +912,183 @@ const pt=t=>(e,i)=>{void 0!==i?i.addInitializer(()=>{customElements.define(t,e)}
   .family-dialog [hidden] {
     display: none !important;
   }
-`;function de(t,e){t.dispatchEvent(new CustomEvent("hass-more-info",{detail:{entityId:e},bubbles:!0,composed:!0}))}const pe=o`
+`;function gt(e,t){e.dispatchEvent(new CustomEvent("hass-more-info",{detail:{entityId:t},bubbles:!0,composed:!0}))}
+/**
+ * @license
+ * Copyright 2020 Google LLC
+ * SPDX-License-Identifier: BSD-3-Clause
+ */const yt=we(class extends $e{constructor(e){if(super(e),e.type!==be&&e.type!==ye&&e.type!==xe)throw Error("The `live` directive is not allowed on child or event bindings");if(!Se(e))throw Error("`live` bindings can only contain a single expression")}render(e){return e}update(e,[t]){if(t===V||t===Z)return t;const i=e.element,r=e.name;if(e.type===be){if(t===i[r])return V}else if(e.type===xe){if(!!t===i.hasAttribute(r))return V}else if(e.type===ye&&i.getAttribute(r)===t+"")return V;return Ee(e),t}});function vt(e){const{field:t}=e,i=!!e.disabled||!!e.pending,r=(t,r)=>G`<button
+    type="button"
+    data-step=${t<0?"down":"up"}
+    aria-label=${`${t<0?"Decrease":"Increase"} ${e.label}`}
+    ?disabled=${i||!r}
+    @click=${()=>e.onStep(t)}
+  >
+    <ha-icon .icon=${t<0?Re.remove:Re.add} aria-hidden="true"></ha-icon>
+  </button>`;return G`<div
+    class="family-stepper ${e.className||""}"
+    role="group"
+    aria-label=${e.label}
+    aria-busy=${e.pending?"true":"false"}
+  >
+    ${r(-1,!1!==e.canDecrease)}
+    ${t?G`<label class="family-stepper-field"
+          ><input
+            type="number"
+            inputmode="numeric"
+            aria-label=${e.unit?`${e.label}, ${e.unit}`:e.label}
+            min=${rt(t.min)}
+            max=${rt(t.max)}
+            step=${rt(t.step)}
+            .value=${void 0===t.value?"":String(t.value)}
+            ?disabled=${i}
+            @input=${e=>{const i=e.target.valueAsNumber;Number.isFinite(i)&&t.onInput?.(i)}}
+            @change=${e=>{const i=e.target,r=""===i.value.trim()?NaN:Number(i.value);if(!Number.isFinite(r))return void(i.value=void 0===t.value?"":String(t.value));const a=Math.min(t.max??r,Math.max(t.min??r,r));i.value=String(a),t.onChange(a)}}
+          />${e.unit?G`<span aria-hidden="true">${e.unit}</span>`:Z}</label
+        >`:G`<output
+          >${e.value}${e.unit?G`<small>${e.unit}</small>`:Z}</output
+        >`}
+    ${r(1,!1!==e.canIncrease)}
+  </div>`}function bt(e){return G`<div class="family-control-row ${e.className||""}">
+    ${e.icon?G`<ha-icon .icon=${e.icon} aria-hidden="true"></ha-icon>`:Z}<span class="family-control-copy"
+      ><strong>${e.label}</strong>${e.secondary?G`<small>${e.secondary}</small>`:Z}</span
+    >
+    <div class="family-control-end">${e.control}</div>
+  </div>`}const xt=o`
+  .family-stepper {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    gap: 3px;
+    padding: 3px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--primary-text-color) 6%, transparent);
+  }
+  .family-stepper button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    color: inherit;
+    background: var(--family-surface);
+    cursor: pointer;
+  }
+  .family-stepper button:disabled {
+    cursor: default;
+    opacity: 0.45;
+  }
+  .family-stepper output,
+  .family-stepper-field {
+    display: inline-flex;
+    align-items: baseline;
+    justify-content: center;
+    min-width: 49px;
+    gap: 2px;
+    font-size: 14px;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+  }
+  .family-stepper output small,
+  .family-stepper-field span {
+    color: var(--secondary-text-color);
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .family-stepper-field input {
+    box-sizing: border-box;
+    width: 4ch;
+    min-width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    color: inherit;
+    background: transparent;
+    font: inherit;
+    /* 16px keeps iOS from zooming the page when the field takes focus. */
+    font-size: 16px;
+    text-align: end;
+    appearance: textfield;
+    -moz-appearance: textfield;
+  }
+  .family-stepper-field input::-webkit-inner-spin-button,
+  .family-stepper-field input::-webkit-outer-spin-button {
+    margin: 0;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+  .family-stepper button:focus-visible,
+  .family-stepper-field input:focus-visible,
+  .family-range input:focus-visible {
+    outline: 3px solid var(--primary-color);
+    outline-offset: 2px;
+  }
+  .family-range {
+    display: grid;
+    min-width: 0;
+    font-size: 13px;
+  }
+  .family-range-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 24px;
+  }
+  .family-range-value {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-variant-numeric: tabular-nums;
+  }
+  .family-range input {
+    width: 100%;
+    height: 44px;
+    margin: 0;
+    accent-color: var(--primary-color);
+    cursor: pointer;
+    /* Vertical page scrolling still starts on the slider. */
+    touch-action: pan-y;
+  }
+  .family-range input[aria-disabled="true"] {
+    cursor: default;
+    opacity: 0.45;
+  }
+  .family-control-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    min-height: 44px;
+  }
+  .family-control-copy {
+    display: grid;
+    flex: 1 1 120px;
+    gap: 2px;
+    min-width: 0;
+  }
+  .family-control-copy strong {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+  .family-control-copy small {
+    color: var(--secondary-text-color);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .family-control-end {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-inline-start: auto;
+  }
+`;const wt=o`
   .family-tile-group {
     isolation: isolate;
   }
@@ -973,7 +1176,7 @@ const pt=t=>(e,i)=>{void 0!==i?i.addInitializer(()=>{customElements.define(t,e)}
     overflow: hidden;
     position: relative;
   }
-`;function me(t,e,i){const r=Math.min(5,Math.max(1,t.scale)),a=Math.max(0,e)*(r-1)/2,n=Math.max(0,i)*(r-1)/2;return{scale:r,x:Math.max(-a,Math.min(a,t.x)),y:Math.max(-n,Math.min(n,t.y))}}const ue=t=>t.composedPath().some(t=>{const e=t;return"function"==typeof e.matches&&e.matches("button, a, input, select, textarea, [role=button], [data-media-control]")});class fe{constructor(t,e){this.host=t,this.options=e,this.state={scale:1,x:0,y:0},this.suppressClick=!1,this.reset=()=>{const t=1!==this.state.scale||0!==this.state.x||0!==this.state.y;this.state={scale:1,x:0,y:0},this.gesture=void 0,this.suppressClick=!1,t&&this.host.requestUpdate()},this.dispose=()=>{this.reset()},this.touchStart=Object.assign(t=>{if(!this.options.enabled()||ue(t))return void(this.gesture=void 0);const e=this.points(t);2===e.length||1===e.length&&this.state.scale>1?(t.preventDefault(),this.suppressClick=!0,this.gesture={points:e,state:this.state}):(this.gesture=void 0,this.suppressClick=!1)},{passive:!1}),this.touchMove=Object.assign(t=>{if(!this.options.enabled()||!this.gesture)return;t.preventDefault();const e=t.currentTarget;this.state=function(t,e,i,r,a){if(!e.length||e.length!==i.length)return t;if(1===e.length)return me({...t,x:t.x+i[0].x-e[0].x,y:t.y+i[0].y-e[0].y},r,a);const n=t=>Math.hypot(t[1].x-t[0].x,t[1].y-t[0].y);if(n(e)<1)return t;const s=t=>({x:(t[0].x+t[1].x)/2-r/2,y:(t[0].y+t[1].y)/2-a/2}),o=s(e),l=s(i),c=Math.min(5,Math.max(1,t.scale*n(i)/n(e))),h=c/t.scale;return me({scale:c,x:l.x-(o.x-t.x)*h,y:l.y-(o.y-t.y)*h},r,a)}(this.gesture.state,this.gesture.points,this.points(t),e.clientWidth,e.clientHeight),this.host.requestUpdate()},{passive:!1}),this.touchEnd=Object.assign(t=>{this.gesture=void 0,"touchcancel"!==t.type&&t.touches.length&&this.touchStart(t)},{passive:!1}),this.consumeClick=t=>!(ue(t)||!this.suppressClick)&&(this.suppressClick=!1,t.preventDefault(),t.stopPropagation(),!0),t.addController?.(this)}get transform(){return`translate(${this.state.x}px, ${this.state.y}px) scale(${this.state.scale})`}hostDisconnected(){this.dispose()}points(t){const e=t.currentTarget.getBoundingClientRect();return Array.from(t.touches).slice(0,2).map(t=>({x:t.clientX-e.left,y:t.clientY-e.top}))}}const ge=new WeakMap;const ye=(t,e)=>t.isEnabled&&t.isFullscreen&&(t.element===e||function(t){const e=t.getRootNode?.();if(e&&(e.fullscreenElement??e.webkitFullscreenElement)===t)return!0;for(const e of[":fullscreen",":-webkit-full-screen"])try{if(t.matches(e))return!0}catch{}return!1}(e));async function ve(t,e=600){const i=Date.now();for(;!t();){if(Date.now()-i>=e)return!1;await new Promise(t=>setTimeout(t,30))}return!0}function xe(t){const e=t,i=t=>t.fullscreenElement??t.webkitFullscreenElement??null;return{get isEnabled(){return!0===e.fullscreenEnabled||!0===e.webkitFullscreenEnabled},get isFullscreen(){return null!==i(e)},get element(){let t=i(e);const r=new Set;for(;t?.shadowRoot&&!r.has(t);){r.add(t);const e=i(t.shadowRoot);if(!e)break;t=e}return t},async request(t){const e=t,i=e.requestFullscreen??e.webkitRequestFullscreen;if(!i)throw new Error("Native fullscreen is not supported.");await i.call(e)},async exit(){const t=e.exitFullscreen??e.webkitExitFullscreen;if(!t)throw new Error("Native fullscreen is not supported.");await t.call(e)}}}const be=o`
+`;function $t(e,t,i){const r=Math.min(5,Math.max(1,e.scale)),a=Math.max(0,t)*(r-1)/2,n=Math.max(0,i)*(r-1)/2;return{scale:r,x:Math.max(-a,Math.min(a,e.x)),y:Math.max(-n,Math.min(n,e.y))}}const _t=e=>e.composedPath().some(e=>{const t=e;return"function"==typeof t.matches&&t.matches("button, a, input, select, textarea, [role=button], [data-media-control]")});class kt{constructor(e,t){this.host=e,this.options=t,this.state={scale:1,x:0,y:0},this.suppressClick=!1,this.reset=()=>{const e=1!==this.state.scale||0!==this.state.x||0!==this.state.y;this.state={scale:1,x:0,y:0},this.gesture=void 0,this.suppressClick=!1,e&&this.host.requestUpdate()},this.dispose=()=>{this.reset()},this.touchStart=Object.assign(e=>{if(!this.options.enabled()||_t(e))return void(this.gesture=void 0);const t=this.points(e);2===t.length||1===t.length&&this.state.scale>1?(e.preventDefault(),this.suppressClick=!0,this.gesture={points:t,state:this.state}):(this.gesture=void 0,this.suppressClick=!1)},{passive:!1}),this.touchMove=Object.assign(e=>{if(!this.options.enabled()||!this.gesture)return;e.preventDefault();const t=e.currentTarget;this.state=function(e,t,i,r,a){if(!t.length||t.length!==i.length)return e;if(1===t.length)return $t({...e,x:e.x+i[0].x-t[0].x,y:e.y+i[0].y-t[0].y},r,a);const n=e=>Math.hypot(e[1].x-e[0].x,e[1].y-e[0].y);if(n(t)<1)return e;const s=e=>({x:(e[0].x+e[1].x)/2-r/2,y:(e[0].y+e[1].y)/2-a/2}),o=s(t),l=s(i),c=Math.min(5,Math.max(1,e.scale*n(i)/n(t))),d=c/e.scale;return $t({scale:c,x:l.x-(o.x-e.x)*d,y:l.y-(o.y-e.y)*d},r,a)}(this.gesture.state,this.gesture.points,this.points(e),t.clientWidth,t.clientHeight),this.host.requestUpdate()},{passive:!1}),this.touchEnd=Object.assign(e=>{this.gesture=void 0,"touchcancel"!==e.type&&e.touches.length&&this.touchStart(e)},{passive:!1}),this.consumeClick=e=>!(_t(e)||!this.suppressClick)&&(this.suppressClick=!1,e.preventDefault(),e.stopPropagation(),!0),e.addController?.(this)}get transform(){return`translate(${this.state.x}px, ${this.state.y}px) scale(${this.state.scale})`}hostDisconnected(){this.dispose()}points(e){const t=e.currentTarget.getBoundingClientRect();return Array.from(e.touches).slice(0,2).map(e=>({x:e.clientX-t.left,y:e.clientY-t.top}))}}const St=new WeakMap;const Ct=(e,t)=>e.isEnabled&&e.isFullscreen&&(e.element===t||function(e){const t=e.getRootNode?.();if(t&&(t.fullscreenElement??t.webkitFullscreenElement)===e)return!0;for(const t of[":fullscreen",":-webkit-full-screen"])try{if(e.matches(t))return!0}catch{}return!1}(t));async function zt(e,t=600){const i=Date.now();for(;!e();){if(Date.now()-i>=t)return!1;await new Promise(e=>setTimeout(e,30))}return!0}function Mt(e){const t=e,i=e=>e.fullscreenElement??e.webkitFullscreenElement??null;return{get isEnabled(){return!0===t.fullscreenEnabled||!0===t.webkitFullscreenEnabled},get isFullscreen(){return null!==i(t)},get element(){let e=i(t);const r=new Set;for(;e?.shadowRoot&&!r.has(e);){r.add(e);const t=i(e.shadowRoot);if(!t)break;e=t}return e},async request(e){const t=e,i=t.requestFullscreen??t.webkitRequestFullscreen;if(!i)throw new Error("Native fullscreen is not supported.");await i.call(t)},async exit(){const e=t.exitFullscreen??t.webkitExitFullscreen;if(!e)throw new Error("Native fullscreen is not supported.");await e.call(t)}}}const At=o`
   :host([data-media-fullscreen]),
   [data-media-fullscreen] {
     position: fixed !important;
@@ -996,24 +1199,24 @@ const pt=t=>(e,i)=>{void 0!==i?i.addInitializer(()=>{customElements.define(t,e)}
   [data-media-fullscreen]::backdrop {
     background: black;
   }
-`,we=Symbol.for("bitosome.ha-card-ui.media-viewport-lock.v1"),$e=t=>({value:t.style.getPropertyValue("overflow"),priority:t.style.getPropertyPriority("overflow")}),_e=(t,e)=>{"hidden"===t.style.getPropertyValue("overflow")&&(e.value?t.style.setProperty("overflow",e.value,e.priority):t.style.removeProperty("overflow"))},ke=t=>{let e=t.activeElement;for(;e?.shadowRoot?.activeElement;)e=e.shadowRoot.activeElement;return e instanceof(t.defaultView?.HTMLElement??HTMLElement)?e:void 0},Ce=t=>{const e=[],i=t=>{for(const r of Array.from(t.children)){const t=r;if(t.matches("[hidden], [inert], [disabled]"))continue;const a=t.ownerDocument.defaultView?.getComputedStyle(t);"none"!==a?.display&&"hidden"!==a?.visibility&&(t.tabIndex>=0&&t.matches("button, a[href], input, select, textarea, [tabindex]")&&e.push(t),t.shadowRoot?i(t.shadowRoot):i(t))}};return t.shadowRoot?i(t.shadowRoot):i(t),e};class Se{constructor(t,e={}){this.host=t,this.options=e,this.previousPopover=null,this.previousTabIndex=null,this.popoverOpen=!1,this.onToggle=t=>{if("closed"===t.newState&&this.popoverOpen){try{if(this.target?.matches(":popover-open"))return}catch{}this.close()}},this.onKeyDown=t=>{const e=this.target;if(!e)return;const i=e.ownerDocument,r=i[we]?.owners;if(r?.[r.length-1]===this)if("Escape"===t.key)t.preventDefault(),t.stopImmediatePropagation(),this.close();else if("Tab"===t.key){const r=Ce(e),a=ke(i),n=a?r.indexOf(a):-1,s=r.length?t.shiftKey?r[(n<=0?r.length:n)-1]:r[(n+1)%r.length]:e;t.preventDefault(),t.stopImmediatePropagation(),s.focus({preventScroll:!0})}},t.addController?.(this)}get active(){return!!this.target}open(t,e){if(this.target===t||!t.isConnected)return;this.close(!1),this.target=t,this.opener=e??ke(t.ownerDocument),this.previousPopover=t.getAttribute("popover"),this.previousTabIndex=t.getAttribute("tabindex"),t.setAttribute("data-media-fullscreen",""),null===this.previousTabIndex&&(t.tabIndex=-1);const i=t.ownerDocument;let r=i[we];if(r||(r={owners:[],root:$e(i.documentElement),body:i.body?$e(i.body):void 0},i[we]=r,i.documentElement.style.setProperty("overflow","hidden"),i.body?.style.setProperty("overflow","hidden")),r.owners.push(this),i.addEventListener("keydown",this.onKeyDown,!0),t.addEventListener("toggle",this.onToggle),"function"==typeof t.showPopover)try{t.setAttribute("popover","manual"),t.showPopover(),this.popoverOpen=!0}catch{this.restorePopover(t)}this.options.onChange?.(!0),this.host.requestUpdate();const a=Ce(t);(this.opener&&a.includes(this.opener)?this.opener:a[0]??t).focus({preventScroll:!0})}close(t=!0){const e=this.target;if(!e)return;this.target=void 0;const i=e.ownerDocument;if(i.removeEventListener("keydown",this.onKeyDown,!0),e.removeEventListener("toggle",this.onToggle),this.popoverOpen)try{e.hidePopover()}catch{}this.popoverOpen=!1,this.restorePopover(e),e.removeAttribute("data-media-fullscreen"),null===this.previousTabIndex?e.removeAttribute("tabindex"):e.setAttribute("tabindex",this.previousTabIndex);const r=i[we],a=r?.owners[r.owners.length-1]===this;r&&(r.owners=r.owners.filter(t=>t!==this),r.owners.length||(_e(i.documentElement,r.root),i.body&&r.body&&_e(i.body,r.body),delete i[we])),this.options.onChange?.(!1),this.host.requestUpdate();const n=this.opener;this.opener=void 0,t&&a&&n?.isConnected&&n.focus({preventScroll:!0})}hostDisconnected(){this.close(!1)}hostUpdated(){this.target&&!this.target.isConnected&&this.close(!1)}restorePopover(t){null===this.previousPopover?t.removeAttribute("popover"):t.setAttribute("popover",this.previousPopover)}}const Ee="Unavailable",Ae=t=>t?.locale?.language||t?.language||"en";const ze=/^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i;function Me(t){try{return t()}catch{return Ee}}const Pe=t=>"none"!==t?.locale?.number_format;function Re(t,e,i={}){const r=function(t){if("number"==typeof t)return Number.isFinite(t)?t:void 0;if("string"!=typeof t||!ze.test(t.trim()))return;const e=Number(t.trim());return Number.isFinite(e)?e:void 0}(e);if(void 0===r)return Ee;const a=Me(()=>new Intl.NumberFormat(function(t){switch(t?.locale?.number_format){case"comma_decimal":case"none":return"en-US";case"decimal_comma":return"de";case"space_comma":return"fr";case"system":return;default:return Ae(t)}}(t),{minimumFractionDigits:i.digits??i.minimumFractionDigits,maximumFractionDigits:i.digits??i.maximumFractionDigits,signDisplay:i.signDisplay,useGrouping:Pe(t)}).format(r));return i.unit&&a!==Ee?`${a} ${i.unit}`:a}function Te(t,e,i){const r=function(t){if(null==t||""===t)return;const e=t instanceof Date?t:new Date(t);return Number.isFinite(e.getTime())?e:void 0}(e);if(!r)return Ee;const a="hour"in i||"minute"in i?function(t){switch(t?.locale?.time_format){case"12":return!0;case"24":return!1;case"system":{const t=new Intl.DateTimeFormat(void 0,{hour:"numeric"}).resolvedOptions().hourCycle;return"h11"===t||"h12"===t}default:return}}(t):void 0,n=void 0===a?{}:{hourCycle:a?"h12":"h23"},s=e=>new Intl.DateTimeFormat(Ae(t),{...i,...n,timeZone:e}).format(r);return Me(()=>{try{return s(function(t){const e=(new Intl.DateTimeFormat).resolvedOptions().timeZone;if("local"!==t?.locale?.time_zone||!e||"UTC"===e)return t?.config?.time_zone||void 0}(t))}catch{return s(void 0)}})}function Le(t){const e=t.active&&t.activeIcon?t.activeIcon:t.icon;return B`<button
+`,Et=Symbol.for("bitosome.ha-card-ui.media-viewport-lock.v1"),Tt=e=>({value:e.style.getPropertyValue("overflow"),priority:e.style.getPropertyPriority("overflow")}),Lt=(e,t)=>{"hidden"===e.style.getPropertyValue("overflow")&&(t.value?e.style.setProperty("overflow",t.value,t.priority):e.style.removeProperty("overflow"))},Pt=e=>{let t=e.activeElement;for(;t?.shadowRoot?.activeElement;)t=t.shadowRoot.activeElement;return t instanceof(e.defaultView?.HTMLElement??HTMLElement)?t:void 0},Ft=e=>{const t=[],i=e=>{for(const r of Array.from(e.children)){const e=r;if(e.matches("[hidden], [inert], [disabled]"))continue;const a=e.ownerDocument.defaultView?.getComputedStyle(e);"none"!==a?.display&&"hidden"!==a?.visibility&&(e.tabIndex>=0&&e.matches("button, a[href], input, select, textarea, [tabindex]")&&t.push(e),e.shadowRoot?i(e.shadowRoot):i(e))}};return e.shadowRoot?i(e.shadowRoot):i(e),t};class Rt{constructor(e,t={}){this.host=e,this.options=t,this.previousPopover=null,this.previousTabIndex=null,this.popoverOpen=!1,this.onToggle=e=>{if("closed"===e.newState&&this.popoverOpen){try{if(this.target?.matches(":popover-open"))return}catch{}this.close()}},this.onKeyDown=e=>{const t=this.target;if(!t)return;const i=t.ownerDocument,r=i[Et]?.owners;if(r?.[r.length-1]===this)if("Escape"===e.key)e.preventDefault(),e.stopImmediatePropagation(),this.close();else if("Tab"===e.key){const r=Ft(t),a=Pt(i),n=a?r.indexOf(a):-1,s=r.length?e.shiftKey?r[(n<=0?r.length:n)-1]:r[(n+1)%r.length]:t;e.preventDefault(),e.stopImmediatePropagation(),s.focus({preventScroll:!0})}},e.addController?.(this)}get active(){return!!this.target}open(e,t){if(this.target===e||!e.isConnected)return;this.close(!1),this.target=e,this.opener=t??Pt(e.ownerDocument),this.previousPopover=e.getAttribute("popover"),this.previousTabIndex=e.getAttribute("tabindex"),e.setAttribute("data-media-fullscreen",""),null===this.previousTabIndex&&(e.tabIndex=-1);const i=e.ownerDocument;let r=i[Et];if(r||(r={owners:[],root:Tt(i.documentElement),body:i.body?Tt(i.body):void 0},i[Et]=r,i.documentElement.style.setProperty("overflow","hidden"),i.body?.style.setProperty("overflow","hidden")),r.owners.push(this),i.addEventListener("keydown",this.onKeyDown,!0),e.addEventListener("toggle",this.onToggle),"function"==typeof e.showPopover)try{e.setAttribute("popover","manual"),e.showPopover(),this.popoverOpen=!0}catch{this.restorePopover(e)}this.options.onChange?.(!0),this.host.requestUpdate();const a=Ft(e);(this.opener&&a.includes(this.opener)?this.opener:a[0]??e).focus({preventScroll:!0})}close(e=!0){const t=this.target;if(!t)return;this.target=void 0;const i=t.ownerDocument;if(i.removeEventListener("keydown",this.onKeyDown,!0),t.removeEventListener("toggle",this.onToggle),this.popoverOpen)try{t.hidePopover()}catch{}this.popoverOpen=!1,this.restorePopover(t),t.removeAttribute("data-media-fullscreen"),null===this.previousTabIndex?t.removeAttribute("tabindex"):t.setAttribute("tabindex",this.previousTabIndex);const r=i[Et],a=r?.owners[r.owners.length-1]===this;r&&(r.owners=r.owners.filter(e=>e!==this),r.owners.length||(Lt(i.documentElement,r.root),i.body&&r.body&&Lt(i.body,r.body),delete i[Et])),this.options.onChange?.(!1),this.host.requestUpdate();const n=this.opener;this.opener=void 0,e&&a&&n?.isConnected&&n.focus({preventScroll:!0})}hostDisconnected(){this.close(!1)}hostUpdated(){this.target&&!this.target.isConnected&&this.close(!1)}restorePopover(e){null===this.previousPopover?e.removeAttribute("popover"):e.setAttribute("popover",this.previousPopover)}}const Nt="Unavailable",jt=e=>e?.locale?.language||e?.language||"en";const Dt=/^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i;function It(e){try{return e()}catch{return Nt}}const Ut=e=>"none"!==e?.locale?.number_format;function Ot(e,t,i={}){const r=function(e){if("number"==typeof e)return Number.isFinite(e)?e:void 0;if("string"!=typeof e||!Dt.test(e.trim()))return;const t=Number(e.trim());return Number.isFinite(t)?t:void 0}(t);if(void 0===r)return Nt;const a=It(()=>new Intl.NumberFormat(function(e){switch(e?.locale?.number_format){case"comma_decimal":case"none":return"en-US";case"decimal_comma":return"de";case"space_comma":return"fr";case"system":return;default:return jt(e)}}(e),{minimumFractionDigits:i.digits??i.minimumFractionDigits,maximumFractionDigits:i.digits??i.maximumFractionDigits,signDisplay:i.signDisplay,useGrouping:Ut(e)}).format(r));return i.unit&&a!==Nt?`${a} ${i.unit}`:a}function Ht(e,t,i){const r=function(e){if(null==e||""===e)return;const t=e instanceof Date?e:new Date(e);return Number.isFinite(t.getTime())?t:void 0}(t);if(!r)return Nt;const a="hour"in i||"minute"in i?function(e){switch(e?.locale?.time_format){case"12":return!0;case"24":return!1;case"system":{const e=new Intl.DateTimeFormat(void 0,{hour:"numeric"}).resolvedOptions().hourCycle;return"h11"===e||"h12"===e}default:return}}(e):void 0,n=void 0===a?{}:{hourCycle:a?"h12":"h23"},s=t=>new Intl.DateTimeFormat(jt(e),{...i,...n,timeZone:t}).format(r);return It(()=>{try{return s(function(e){const t=(new Intl.DateTimeFormat).resolvedOptions().timeZone;if("local"!==e?.locale?.time_zone||!t||"UTC"===t)return e?.config?.time_zone||void 0}(e))}catch{return s(void 0)}})}function qt(e){const t=e.active&&e.activeIcon?e.activeIcon:e.icon;return G`<button
     type="button"
-    class="family-media-button ${t.active?"active":""} ${t.className||""}"
-    title=${t.label}
-    aria-label=${t.label}
-    aria-pressed=${void 0===t.pressed?V:String(t.pressed)}
-    aria-busy=${t.pending?"true":V}
-    ?disabled=${t.disabled}
+    class="family-media-button ${e.active?"active":""} ${e.className||""}"
+    title=${e.label}
+    aria-label=${e.label}
+    aria-pressed=${void 0===e.pressed?Z:String(e.pressed)}
+    aria-busy=${e.pending?"true":Z}
+    ?disabled=${e.disabled}
     data-media-control
-    @click=${t.onClick}
+    @click=${e.onClick}
   >
-    ${t.pending?ne():B`<ha-icon .icon=${e} aria-hidden="true"></ha-icon>`}
-  </button>`}const Fe=o`
+    ${e.pending?ct():G`<ha-icon .icon=${t} aria-hidden="true"></ha-icon>`}
+  </button>`}const Bt=o`
   --family-media-inset-top: max(8px, var(--safe-area-inset-top, 0px), env(safe-area-inset-top, 0px));
   --family-media-inset-right: max(8px, var(--safe-area-inset-right, 0px), env(safe-area-inset-right, 0px));
   --family-media-inset-bottom: max(8px, var(--safe-area-inset-bottom, 0px), env(safe-area-inset-bottom, 0px));
   --family-media-inset-left: max(8px, var(--safe-area-inset-left, 0px), env(safe-area-inset-left, 0px));
-`,Ne=o`
+`,Gt=o`
   .family-media-controls {
     position: absolute;
     top: var(--family-media-inset-top, 8px);
@@ -1153,105 +1356,136 @@ const pt=t=>(e,i)=>{void 0!==i?i.addInitializer(()=>{customElements.define(t,e)}
   /* Fullscreen keeps the row and spacing; the insets only grow for notches. */
   .family-media-fullscreen,
   [data-media-fullscreen] {
-    ${Fe}
+    ${Bt}
   }
   :fullscreen {
-    ${Fe}
+    ${Bt}
   }
   :-webkit-full-screen {
-    ${Fe}
+    ${Bt}
   }
-`,De=15,Ue=24,Oe=8,He=36,Ie=36e5,qe=[9e5,18e5,Ie,72e5,108e5,144e5,216e5,288e5,432e5,576e5,864e5,1728e5,6048e5],je=[82,360],Ge=.25,Be=(t,e,i)=>Math.min(i,Math.max(e,t)),We=t=>"number"==typeof t&&Number.isFinite(t),Ze=t=>Number(t.toPrecision(12));function Ve(t){return Be(Math.round(t)||0,je[0],je[1])}function Ke(t,e){const[i,r]=t,[a,n]=e,s=r-i,o=t=>0===s?(a+n)/2:a+(t-i)/s*(n-a);return o.invert=t=>n===a||0===s?i:i+(t-a)/(n-a)*s,o.domain=[i,r],o.range=[a,n],o}const Ye=[1,2,2.5,3,4,5,6,8];function Qe(t,e={}){if(!(t>0&&Number.isFinite(t)))return 1;if(e.integer&&t<=1)return 1;const i=Math.pow(10,Math.floor(Math.log10(t))),r=t/i,a=e.integer&&i<10?Ye.filter(t=>2.5!==t):Ye,n=a.find(t=>t>=r-1e-9)??10;return Ze(n*i)}const Xe=[1,1.2,1.25,1.5,2,2.5,3,4,5,6,7.5,8];function Je(t){if(!(t>0&&Number.isFinite(t)))return 0;const e=Be(2-Math.floor(Math.log10(t)),0,12);let i=0;for(;i<e;){const e=t*Math.pow(10,i),r=Math.round(e);if(r>0&&Math.abs(e-r)<1e-6*e)break;i++}return i}const ti=t=>Be(Math.round(t)||5,2,9);function ei(t,e){const i=ti(e.lines),r=i-1,a=We(e.min)?e.min:void 0;let n=We(e.max)?e.max:void 0;void 0===a||void 0===n||n>a||(n=void 0);const s=(t,e)=>{const a=Array.from({length:i},(i,r)=>{const a=Ze(t+e*r);return Math.abs(a)<1e-9*Math.abs(e)?0:a});return{min:a[0],max:a[r],step:Ze(e),ticks:a}};if(void 0!==a&&void 0!==n)return s(a,(n-a)/r);const o=t.filter(We);let l=o.length?Math.min(...o):0,c=o.length?Math.max(...o):0;e.includeZero&&(l=Math.min(l,0),c=Math.max(c,0)),void 0!==a&&(l=a),void 0!==n&&(c=n);const h=We(e.minSpan)&&e.minSpan>0?e.minSpan:0,d=Math.max(h,c>l?0:1),p=c-l<d;if(p)if(void 0!==a||0===l)c=l+d;else if(void 0!==n||0===c)l=c-d;else{const t=(l+c)/2;l=t-d/2,c=t+d/2}const m=l,u=c,f=p?0:(c-l)*(We(e.pad)?Math.max(0,e.pad):.04);void 0===n&&0!==c&&(c=c<0?Math.min(0,c+f):c+f),void 0===a&&0!==l&&(l=l>0?Math.max(0,l-f):l-f);const g=Qe((u-m)/r,e),y=We(e.decimals)?Be(Math.round(e.decimals),0,12):0,v=t=>void 0!==n?(m-t.min)/(t.max-t.min):(t.max-u)/(t.max-t.min),x=t=>s(void 0!==n?c-t*r:l,t),b=t=>{if(v(t)<=Ge)return t;const i=Math.max(y,Je(t.step)),a=t=>Je(t.step)<=i&&!(void 0!==n?t.min<0&&m>=0:t.max>0&&u<=0);let s=t;const o=x(g);if(g<t.step&&v(o)>=-1e-9&&a(o)){if(v(o)<=Ge)return o;s=o}const h=(c-l)/r,d=x(function(t,e,i){if(e)return Math.max(1,Math.ceil(t-1e-9));const r=Math.pow(10,Math.floor(Math.log10(t)));return Xe.map(t=>Ze(t*r)).find(e=>e>=t-1e-9*r&&Je(e)<=i)??Ze(10*r)}(h,e.integer,i));if(d.step<s.step&&v(d)<=Ge&&a(d))return d;const p=x(h);return e.integer||!a(p)?s:p};if(void 0!==n){const t=Qe((c-l)/r,e);return b(l>=0&&c-t*r<0&&c>0?s(0,c/r):s(c-t*r,t))}if(void 0!==a){const t=Qe((c-l)/r,e);return b(s(l,c<=0&&l+t*r>0&&l<0?-l/r:t))}const w=(t,e,i)=>{const a=Math.floor(Ze(e/t));return(a+r)*t>=i-1e-9*Math.abs(t)?a:void 0},$=(t,a)=>{for(let n=0;n<40;n++){const n=(a?w(t,l,c):void 0)??w(t,m,u);if(void 0!==n){const e=Array.from({length:i},(e,i)=>Ze((n+i)*t));return{min:e[0],max:e[r],step:t,ticks:e}}t=Qe(1.000001*t,e)}},_=$(Qe((c-l)/r,e),!0);if(_){const t=_.max-_.min;if(t-(u-m)<=Ge*t)return _;const e=$(g,!1);return e&&e.step<_.step&&Je(e.step)<=Math.max(y,Je(_.step))?e:_}const k=Qe((c-l)/4,e),C=[Ze(Math.floor(Ze(l/k))*k),Ze(Math.ceil(Ze(c/k))*k)];return{min:C[0],max:C[1],step:k,ticks:C}}function ii(t,e=5.8){return t.length*e}const ri=(t,e)=>`${t.toFixed(2)} ${e.toFixed(2)}`,ai=t=>`M ${ri(t.x,t.y)} L ${ri(t.x,t.y)}`;function ni(t,e,i,r){return t?`${t} L ${ri(i,r)} L ${ri(e,r)} Z`:""}function si(t,e,i,r){const a=Math.max(0,e-t),n=Be(.9*a,2,14);return{x:t+Math.max(0,(a-n)/2),y:Math.min(i,r),width:n,height:Math.max(1,Math.abs(r-i))}}function oi(t,e){if(!t.length)return-1;let i=0;for(let r=1;r<t.length&&!(t[r].t>e);r++)i=r;return i}function li(t,e){let i=-1,r=Number.POSITIVE_INFINITY;return t.forEach((t,a)=>{const n=Math.abs(t.t-e);n<r&&(r=n,i=a)}),i}function ci(t,e){const{start:i,end:r,bucketMs:a}=e;if(!(r>i))return[];const n=Math.max(1,Math.min(e.maxBuckets??1440,Math.ceil((r-i)/a))),s=(r-i)/n,o=[...t].sort((t,e)=>t.t-e.t),l=[];let c=0,h=null;for(;c<o.length&&o[c].t<=i;)h=o[c++].v;for(let t=0;t<n;t++){const e=i+t*s,r=e+s;for(;c<o.length&&o[c].t<r;)h=o[c++].v;l.push({t:e,v:We(h)?h:null})}return l}function hi(t){return String(t).replace(/[^a-z0-9_-]/gi,"-")}function di(t,e,i){return`family-chart-${hi(t)}-${hi(e)}-${function(t){let e=2166136261;for(let i=0;i<t.length;i++)e^=t.charCodeAt(i),e=Math.imul(e,16777619);return(e>>>0).toString(36)}(`${t}\0${e}`)}-${i}`}function pi(t){return t.color||("secondary"===t.emphasis?"var(--family-chart-series-2, color-mix(in srgb, var(--primary-text-color) 55%, transparent))":"var(--family-chart-series-1, var(--family-active, var(--primary-color)))")}const mi=t=>"bar"===t.kind||"step"===t.curve;function ui(t,e,i){const r=e.filter(t=>We(t.v));if(mi(t)){const e=r[oi(r,i)];return e&&i>=e.t&&i<e.t+t.intervalMs?e:void 0}const a=r[li(r,i)],n=(t.maxGapMs??t.intervalMs??1/0)/2;if(!a||Math.abs(a.t-i)>n)return;const s=Math.abs(a.t-i);return e.some(t=>!We(t.v)&&Math.abs(t.t-i)<=s)?void 0:a}function fi(t){return e=>function(t,e,i={}){return Te(t,e,{day:"numeric",month:"short",...!1===i.year?{}:{year:"numeric"},hour:"numeric",minute:"2-digit",...i.seconds?{second:"2-digit"}:{}})}(t,e,{year:!1})}function gi(t,e){const i=Math.max(120,Math.round(e.width)||0),r=Ve(t.height),a=ti(t.lines??5),n=t.timeLabel??fi(t.hass);for(const e of t.series)if(mi(e)&&!((e.intervalMs??0)>0))throw new Error(`Chart "${t.id}": series "${e.id}" needs intervalMs for a ${"bar"===e.kind?"bar":"step"} series.`);const s=t.series.map(t=>({series:t,points:[...t.points].filter(t=>Number.isFinite(t.t)).sort((t,e)=>t.t-e.t)})),o=Math.min(...s.map(({points:t})=>t.length?t[0].t:1/0)),l=Math.max(...s.map(({series:t,points:e})=>e.length?e[e.length-1].t+(mi(t)?t.intervalMs??0:0):-1/0)),c=Math.max(0,...t.series.map(t=>t.maxGapMs??0))/2||18e5,h=t.domain??(l===o&&Number.isFinite(o)?{start:o-c,end:l+c}:{start:o,end:l}),d=s.map(({series:t,points:e})=>({series:t,points:e.filter(e=>((t,e)=>mi(t)?e.t<h.end&&e.t+t.intervalMs>h.start:e.t>=h.start&&e.t<=h.end)(t,e))})),p=t.axes.secondary,m=t=>!!p&&"secondary"===t.axis,u=t=>d.filter(({series:e})=>m(e)===t).flatMap(({points:t})=>t.map(t=>t.v).filter(We)),f=u(!1),g=u(!0),y=!(h.end>h.start)||!f.length&&!g.length,v=ei(f,{...t.axes.primary,lines:a}),x=p&&g.length?ei(g,{...p,lines:a}):void 0,b=f.length>0||!x,w=b?v.ticks.map(e=>t.axes.primary.format(e,v)):[],$=x&&p?x.ticks.map(t=>p.format(t,x)):void 0,_=t=>Math.max(He,function(t){return Math.max(0,...t.map(t=>ii(t)))}(t)+12),k={left:$?_($):Oe,right:i-(y?He:b?_(w):Oe),top:De,bottom:r-Ue},C=Ke(h.end>h.start?[h.start,h.end]:[0,1],[k.left,Math.max(k.left+1,k.right)]),S=Ke([v.min,v.max],[k.bottom,k.top]),E=x?Ke([x.min,x.max],[k.bottom,k.top]):void 0,A={width:i,height:r,plot:k,x:C,y:{primary:S,secondary:E},xPercent:t=>C(t)/i*100};if(y)return{...A,empty:!0,gridY:[],axisLabels:{primary:[]},ticks:[],series:[],extremes:[],selectable:[],intervalSelection:!1,hasGaps:!1};const z=!b&&x&&E?x.ticks.map(t=>E(t)):v.ticks.map(t=>S(t)),M={primary:b?v.ticks.map((t,e)=>({y:S(t),text:w[e]})):[],secondary:x&&E&&$?x.ticks.map((t,e)=>({y:E(t),text:$[e]})):void 0},P=function(t,e,i,r={}){const{start:a,end:n}=t;if(!(n>a))return Number.isFinite(a)?[a]:[];const s=n-a,o=r.charPx??5.8,l=r.gapPx??8,c=new Map,h=t=>{let e=c.get(t);return void 0===e&&(e=ii(i(t),o),c.set(t,e)),e},d=[...r.stepsMs??qe].filter(t=>t>0).sort((t,e)=>t-e);for(const t of d){const i=Math.floor(s/t+1e-9)+1;if(i<2)continue;const r=t/s*e;if(r<l+o)continue;const c=Array.from({length:i},(e,i)=>a+i*t),d=c[i-1],p=Math.abs(n-d)<1,m=c.slice(1).every((t,e)=>(0===e?h(c[0]):h(c[e])/2)+(e+1===i-1&&p?h(t):h(t)/2)+l<=r),u=p||h(d)/2<=(n-d)/s*e+He;if(m&&u)return c}return h(a)+h(n)+l<=e?[a,n]:[a]}(h,k.right-k.left,n,{stepsMs:t.tickStepsMs}),R=P.map((t,e)=>({t:t,x:C(t),text:n(t),anchor:0===e?"start":e===P.length-1&&Math.abs(h.end-t)<1?"end":"middle"})),T=t=>m(t)&&E?E:S,L=(t,e)=>Be(t(e),k.top,k.bottom),F=(t,e)=>Math.min(e.t+t.intervalMs,h.end),N=(t,e)=>mi(t)?C((Math.max(e.t,h.start)+F(t,e))/2):C(e.t);let D=!1;const U=[],O=d.map(({series:t,points:e})=>{const i=T(t),r=mi(t),a=function(t,e={}){const i=[];let r=[];const a=()=>{r.length&&i.push(r),r=[]};for(const i of t){if(!We(i.v)){a();continue}const t=r[r.length-1];if(t){const r=i.t-t.t,n=void 0!==e.intervalMs&&Math.abs(r-e.intervalMs)>=6e4,s=void 0!==e.maxGapMs&&r>e.maxGapMs;(n||s)&&a()}r.push(i)}return a(),i}(e,{intervalMs:r?t.intervalMs:void 0,maxGapMs:t.maxGapMs});(a.length>1||e.some(t=>!We(t.v)))&&(D=!0);const n=a.flat(),s={series:t,segments:[]},o=t=>C(Math.max(t.t,h.start));if("bar"===t.kind){const e=i(Be(0,i.domain[0],i.domain[1])),r=pi(t);s.bars=n.map(a=>({...si(o(a),C(F(t,a)),L(i,a.v),e),point:a,fill:t.colorAt?.(a)||r}))}else{const e=t.area??"secondary"!==t.emphasis;if(s.segments=a.map(a=>{const n=a.map(e=>({x:o(e),y:L(i,e.v),x1:r?C(F(t,e)):o(e)})),s=r?function(t){return t.map((t,e)=>`${e?"L":"M"} ${ri(t.x,t.y)} L ${ri(t.x1,t.y)}`).join(" ")}(n):"smooth"===t.curve?function(t){if(!t.length)return"";if(1===t.length)return ai(t[0]);let e=`M ${ri(t[0].x,t[0].y)}`;for(let i=0;i<t.length-1;i++){const r=t[i],a=t[i+1],n=t[i-1]||r,s=t[i+2]||a,o=r.x+(a.x-n.x)/6,l=r.y+(a.y-n.y)/6,c=a.x-(s.x-r.x)/6,h=a.y-(s.y-r.y)/6;e+=` C ${ri(o,l)}, ${ri(c,h)}, ${ri(a.x,a.y)}`}return e}(n):function(t){return 1===t.length?ai(t[0]):t.map((t,e)=>`${e?"L":"M"} ${ri(t.x,t.y)}`).join(" ")}(n),l=r?n[n.length-1].x1:n[n.length-1].x;return e?{line:s,area:ni(s,n[0].x,l,k.bottom)}:{line:s}}),t.colorAt){const e=t.colorBlend??(r?"hard":"smooth"),i=Math.max(1,k.right-k.left),a=t=>Be((t-k.left)/i,0,1);s.stops=n.flatMap((i,s)=>{const l=t.colorAt?.(i);if("smooth"===e)return[{offset:a(C(i.t)),color:l}];const c=n[s+1],h=r?C(F(t,i)):c?C(c.t):o(i);return[{offset:a(o(i)),color:l},{offset:a(h),color:l}]})}}if(t.extremes){const{min:e,max:r}=function(t){let e,i;for(const r of t)We(r.v)&&((!e||r.v<e.v)&&(e=r),(!i||r.v>i.v)&&(i=r));return{min:e,max:i}}(n);if(e&&r&&e.v<r.v)for(const[a,n]of[[r,"H"],[e,"L"]]){const e=L(i,a.v),r="bar"===t.kind&&e>i(0);U.push({x:N(t,a),y:r?Math.min(e+9,k.bottom+9):Math.max(11,e-9),text:n})}}return s}),H=d.find(({series:t,points:e})=>!m(t)&&e.some(t=>We(t.v)))??d.find(({points:t})=>t.some(t=>We(t.v))),I=H?.series,q=(H?.points??[]).filter(t=>We(t.v)),j=mi(I),G=!We(e.selectedT),B=e.now;let W,Z,V,K=!0;if(G)if(B<h.start||B>h.end)W=B<h.start?0:q.length-1,Z=q[W].t,V=N(I,q[W]);else if(j){W=oi(q,B);const t=q[W],e=B>=t.t&&B<t.t+I.intervalMs;Z=e?B:t.t,V=e?C(B):N(I,t)}else W=li(q,B),Z=q[W].t,V=C(Z);else{const t=e.selectedT;W=j?oi(q,t):li(q,t),ui(I,H?.points??[],t)===q[W]?(Z=q[W].t,V=N(I,q[W])):(K=!1,Z=t,V=C(Be(t,h.start,h.end)))}const Y=K?q[W]:void 0,Q={t:Z,x:V,index:W,followsNow:G,values:d.map(({series:t,points:e})=>{let i;return i=t===I?Y:ui(t,e,mi(t)?Z:Y?.t??Z),i?{series:t,point:i,y:L(T(t),i.v)}:{series:t}})},X=C(B),J=!1!==t.nowMarker&&B>=h.start&&B<=h.end&&X>=k.left&&X<=k.right;return{...A,empty:!1,gridY:z,axisLabels:M,ticks:R,series:O,now:J?{x:X}:void 0,extremes:U,selection:Q,selectable:q,selectableSeries:I,intervalSelection:j,hasGaps:D}}const yi="No data";class vi{constructor(t,e={}){this.host=t,this.widths=new Map,this.selections=new Map,this.previews=new Map,this.dragging=new Set,this.bodies=new Map,this.bodyIds=new WeakMap,this.refs=new Map,this.clockWanted=!1,this.connected=!1,this.fallbackWidth=e.fallbackWidth??360,this.clockMs=e.clockMs??3e4,t.addController(this)}width(t){return this.widths.get(t)??this.fallbackWidth}setWidth(t,e){const i=Math.round(e);i>0&&this.widths.get(t)!==i&&(this.widths.set(t,i),this.host.requestUpdate())}selected(t){return this.previews.get(t)??this.selections.get(t)}select(t,e){(this.previews.delete(t)||this.selections.get(t)!==e)&&(void 0===e?this.selections.delete(t):this.selections.set(t,e),this.host.requestUpdate())}preview(t,e){this.previews.get(t)!==e&&(void 0===e?this.previews.delete(t):this.previews.set(t,e),this.host.requestUpdate())}hostConnected(){this.connected=!0,this.clockWanted&&this.host.requestUpdate(),this.observer||"undefined"==typeof ResizeObserver||(this.observer=new ResizeObserver(t=>{for(const e of t){const t=this.bodyIds.get(e.target);t&&this.setWidth(t,e.contentRect.width)}}),this.bodies.forEach(t=>this.observer?.observe(t)))}hostUpdate(){this.clockWanted=!1}hostUpdated(){this.clockWanted&&this.connected&&void 0===this.clock?this.clock=setInterval(()=>this.host.requestUpdate(),this.clockMs):this.clockWanted&&this.connected||void 0===this.clock||(clearInterval(this.clock),this.clock=void 0)}hostDisconnected(){this.connected=!1,this.observer?.disconnect(),this.observer=void 0,void 0!==this.clock&&clearInterval(this.clock),this.clock=void 0,this.dragging.clear(),this.previews.clear()}bodyRef(t){let e=this.refs.get(t);return e||(e=e=>{const i=this.bodies.get(t);i!==e&&(i&&this.observer?.unobserve(i),e?(this.bodies.set(t,e),this.bodyIds.set(e,t),this.observer?.observe(e)):this.bodies.delete(t))},this.refs.set(t,e)),e}render(t){const e=t.id,i=t.selectionGroup??e,r=t.timeLabel??fi(t.hass),a=t.now??Date.now(),n=gi(t,{width:this.width(e),selectedT:this.selected(i),now:a}),[s,o]=n.x.domain;(n.now||!n.empty&&n.selection?.followsNow&&a>=s&&a<=o)&&(this.clockWanted=!0);const l=function(t,e={}){const i=t.selection;if(t.empty||!i)return V;const r=e.timeLabel??fi(e.hass);return B`<div class="family-chart-readout">
+`,Wt=15,Vt=24,Zt=8,Kt=36,Yt=22,Qt=36e5,Xt=[9e5,18e5,Qt,72e5,108e5,144e5,216e5,288e5,432e5,576e5,864e5,1728e5,6048e5],Jt=[82,360],ei=.25,ti=(e,t,i)=>Math.min(i,Math.max(t,e)),ii=e=>"number"==typeof e&&Number.isFinite(e),ri=e=>Number(e.toPrecision(12));function ai(e){return ti(Math.round(e)||0,Jt[0],Jt[1])}function ni(e,t=0){const i=Math.max(0,Math.floor(t)||0);return ai(e)+(i?i*Yt+6:0)}function si(e,t){const[i,r]=e,[a,n]=t,s=r-i,o=e=>0===s?(a+n)/2:a+(e-i)/s*(n-a);return o.invert=e=>n===a||0===s?i:i+(e-a)/(n-a)*s,o.domain=[i,r],o.range=[a,n],o}const oi=[1,2,2.5,3,4,5,6,8];function li(e,t={}){if(!(e>0&&Number.isFinite(e)))return 1;if(t.integer&&e<=1)return 1;const i=Math.pow(10,Math.floor(Math.log10(e))),r=e/i,a=t.integer&&i<10?oi.filter(e=>2.5!==e):oi,n=a.find(e=>e>=r-1e-9)??10;return ri(n*i)}const ci=[1,1.2,1.25,1.5,2,2.5,3,4,5,6,7.5,8];function di(e){if(!(e>0&&Number.isFinite(e)))return 0;const t=ti(2-Math.floor(Math.log10(e)),0,12);let i=0;for(;i<t;){const t=e*Math.pow(10,i),r=Math.round(t);if(r>0&&Math.abs(t-r)<1e-6*t)break;i++}return i}const hi=e=>ti(Math.round(e)||5,2,9);function pi(e,t){const i=hi(t.lines),r=i-1,a=ii(t.min)?t.min:void 0;let n=ii(t.max)?t.max:void 0;void 0===a||void 0===n||n>a||(n=void 0);const s=(e,t)=>{const a=Array.from({length:i},(i,r)=>{const a=ri(e+t*r);return Math.abs(a)<1e-9*Math.abs(t)?0:a});return{min:a[0],max:a[r],step:ri(t),ticks:a}};if(void 0!==a&&void 0!==n)return s(a,(n-a)/r);const o=e.filter(ii);let l=o.length?Math.min(...o):0,c=o.length?Math.max(...o):0;t.includeZero&&(l=Math.min(l,0),c=Math.max(c,0)),void 0!==a&&(l=a),void 0!==n&&(c=n);const d=ii(t.minSpan)&&t.minSpan>0?t.minSpan:0,h=Math.max(d,c>l?0:1),p=c-l<h;if(p)if(void 0!==a||0===l)c=l+h;else if(void 0!==n||0===c)l=c-h;else{const e=(l+c)/2;l=e-h/2,c=e+h/2}const m=l,u=c,f=p?0:(c-l)*(ii(t.pad)?Math.max(0,t.pad):.04);void 0===n&&0!==c&&(c=c<0?Math.min(0,c+f):c+f),void 0===a&&0!==l&&(l=l>0?Math.max(0,l-f):l-f);const g=li((u-m)/r,t),y=ii(t.decimals)?ti(Math.round(t.decimals),0,12):0,v=e=>void 0!==n?(m-e.min)/(e.max-e.min):(e.max-u)/(e.max-e.min),b=e=>s(void 0!==n?c-e*r:l,e),x=e=>{if(v(e)<=ei)return e;const i=Math.max(y,di(e.step)),a=e=>di(e.step)<=i&&!(void 0!==n?e.min<0&&m>=0:e.max>0&&u<=0);let s=e;const o=b(g);if(g<e.step&&v(o)>=-1e-9&&a(o)){if(v(o)<=ei)return o;s=o}const d=(c-l)/r,h=b(function(e,t,i){if(t)return Math.max(1,Math.ceil(e-1e-9));const r=Math.pow(10,Math.floor(Math.log10(e)));return ci.map(e=>ri(e*r)).find(t=>t>=e-1e-9*r&&di(t)<=i)??ri(10*r)}(d,t.integer,i));if(h.step<s.step&&v(h)<=ei&&a(h))return h;const p=b(d);return t.integer||!a(p)?s:p};if(void 0!==n){const e=li((c-l)/r,t);return x(l>=0&&c-e*r<0&&c>0?s(0,c/r):s(c-e*r,e))}if(void 0!==a){const e=li((c-l)/r,t);return x(s(l,c<=0&&l+e*r>0&&l<0?-l/r:e))}const w=(e,t,i)=>{const a=Math.floor(ri(t/e));return(a+r)*e>=i-1e-9*Math.abs(e)?a:void 0},$=(e,a)=>{for(let n=0;n<40;n++){const n=(a?w(e,l,c):void 0)??w(e,m,u);if(void 0!==n){const t=Array.from({length:i},(t,i)=>ri((n+i)*e));return{min:t[0],max:t[r],step:e,ticks:t}}e=li(1.000001*e,t)}},_=$(li((c-l)/r,t),!0);if(_){const e=_.max-_.min;if(e-(u-m)<=ei*e)return _;const t=$(g,!1);return t&&t.step<_.step&&di(t.step)<=Math.max(y,di(_.step))?t:_}const k=li((c-l)/4,t),S=[ri(Math.floor(ri(l/k))*k),ri(Math.ceil(ri(c/k))*k)];return{min:S[0],max:S[1],step:k,ticks:S}}function mi(e,t=5.8){return e.length*t}const ui=/[\u1100-\u115F\u2E80-\uA4CF\uAC00-\uD7A3\uF900-\uFAFF\uFE30-\uFE4F\uFF00-\uFF60\uFFE0-\uFFE6]/,fi=/\p{Extended_Pictographic}|\p{Regional_Indicator}/u,gi={emoji:[14,14],wide:[12,11.2],ellipsis:[11,11],capsWide:[10.4,9.8],caps:[7.6,7.2],lowerWide:[9.8,9],lower:[6,5.6],digit:[6.6,6.1],other:[4,3.2]};let yi;function vi(e){if(/^[\x20-\x7e]*$/.test(e))return e.split("");if(void 0===yi){const e=Intl.Segmenter;yi=e?new e(void 0,{granularity:"grapheme"}):null}return yi?Array.from(yi.segment(e),e=>e.segment):[...e]}function bi(e,t="reserve"){const i="typical"===t?1:0;let r=0;for(const t of vi(String(e??""))){const e=1===t.length&&t.charCodeAt(0)<128,a=!e&&fi.test(t)?"emoji":!e&&ui.test(t)?"wide":"…"===t?"ellipsis":/^[0-9]/.test(t)?"digit":t.toLowerCase()!==t?/^[MW]/.test(t)?"capsWide":"caps":t.toUpperCase()!==t?/^[mw]/.test(t)?"lowerWide":"lower":"other";r+=gi[a][i]}return r}const xi=(e,t)=>`${e.toFixed(2)} ${t.toFixed(2)}`,wi=e=>`M ${xi(e.x,e.y)} L ${xi(e.x,e.y)}`;function $i(e,t,i,r){return e?`${e} L ${xi(i,r)} L ${xi(t,r)} Z`:""}function _i(e,t,i,r,a="narrow"){const n=Math.max(0,t-e),s="interval"===a?Math.max(1,n-Math.min(2,.25*n)):ti(.9*n,2,14);return{x:e+Math.max(0,(n-s)/2),y:Math.min(i,r),width:s,height:Math.max(1,Math.abs(r-i))}}function ki(e){let t,i;for(const r of e)ii(r.v)&&((!t||r.v<t.v)&&(t=r),(!i||r.v>i.v)&&(i=r));return{min:t,max:i}}function Si(e,t){if(!e.length)return-1;let i=0;for(let r=1;r<e.length&&!(e[r].t>t);r++)i=r;return i}function Ci(e,t){let i=-1,r=Number.POSITIVE_INFINITY;return e.forEach((e,a)=>{const n=Math.abs(e.t-t);n<r&&(r=n,i=a)}),i}function zi(e,t){const{start:i,end:r,bucketMs:a}=t;if(!(r>i))return[];const n=Math.max(1,Math.min(t.maxBuckets??1440,Math.ceil((r-i)/a))),s=(r-i)/n,o=[...e].sort((e,t)=>e.t-t.t),l=[];let c=0,d=null;for(;c<o.length&&o[c].t<=i;)d=o[c++].v;for(let e=0;e<n;e++){const t=i+e*s,r=t+s;for(;c<o.length&&o[c].t<r;)d=o[c++].v;l.push({t:t,v:ii(d)?d:null})}return l}function Mi(e){return String(e).replace(/[^a-z0-9_-]/gi,"-")}function Ai(e,t,i){return`family-chart-${Mi(e)}-${Mi(t)}-${function(e){let t=2166136261;for(let i=0;i<e.length;i++)t^=e.charCodeAt(i),t=Math.imul(t,16777619);return(t>>>0).toString(36)}(`${e}\0${t}`)}-${i}`}const Ei="var(--family-chart-series-1, var(--family-active, var(--primary-color)))";function Ti(e){return e.color||("secondary"===e.emphasis?"var(--family-chart-series-2, color-mix(in srgb, var(--primary-text-color) 55%, transparent))":Ei)}const Li=`var(--family-chart-period-planned, color-mix(in srgb, ${Ei} 75%, transparent))`,Pi="var(--family-chart-period-active, var(--family-success, var(--success-color, #43a047)))",Fi={planned:Li,active:Pi,done:`var(--family-chart-period-done, color-mix(in srgb, ${Pi} 48%, transparent))`,extra:`var(--family-chart-period-extra, color-mix(in srgb, ${Li} 46%, transparent))`,warning:"var(--family-chart-period-warning, var(--family-warning, var(--warning-color, #ff9800)))",muted:"var(--family-chart-period-muted, color-mix(in srgb, var(--primary-text-color) 22%, transparent))"};function Ri(e,t){return e.muted?"muted":t.tone&&t.tone in Fi?t.tone:"planned"}const Ni=/^(?:[a-z]{3,32}|#[0-9a-f]{3,8}|(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix|var)\([-\w\s.,%/#()+*]*\))$/i;function ji(e){if("string"!=typeof e)return;const t=e.trim();if(!t||t.length>200||!Ni.test(t)||/url\s*\(/i.test(t))return;let i=0;for(const e of t)if("("===e)i++;else if(")"===e&&--i<0)return;return 0===i?t:void 0}function Di(e="planned",t){return ji(t)||Fi[e]||Fi.planned}function Ii(e,t){const i=t.label||Ri({},t),r=e.muted?e.mutedLabel||`${i} (paused)`:i;return`${e.label??""} ${r}`.trim()}const Ui=e=>"bar"===e.kind||"step"===e.curve;function Oi(e,t,i,r=1/0){const a=t.filter(e=>ii(e.v));if(Ui(e)){const t=a[Si(a,i)];return t&&i>=t.t&&i<t.t+e.intervalMs?t:void 0}const n=a[Ci(a,i)],s=void 0!==e.maxGapMs||void 0!==e.intervalMs?(e.maxGapMs??e.intervalMs??1/0)/2:r;if(!n||Math.abs(n.t-i)>s)return;const o=Math.abs(n.t-i);return t.some(e=>!ii(e.v)&&Math.abs(e.t-i)<=o)?void 0:n}function Hi(e){return t=>function(e,t,i={}){return Ht(e,t,{day:"numeric",month:"short",...!1===i.year?{}:{year:"numeric"},hour:"numeric",minute:"2-digit",...i.seconds?{second:"2-digit"}:{}})}(e,t,{year:!1})}function qi(e,t){const i=Math.max(120,Math.round(t.width)||0),r=ai(e.height),a=e.lanes??[],n=ni(e.height,a.length),s=hi(e.lines??5),o=e.timeLabel??Hi(e.hass);for(const t of e.series)if(Ui(t)&&!((t.intervalMs??0)>0))throw new Error(`Chart "${e.id}": series "${t.id}" needs intervalMs for a ${"bar"===t.kind?"bar":"step"} series.`);const l=e.series.map(e=>({series:e,points:[...e.points].filter(e=>Number.isFinite(e.t)).sort((e,t)=>e.t-t.t)})),c=Math.min(...l.map(({points:e})=>e.length?e[0].t:1/0)),d=Math.max(...l.map(({series:e,points:t})=>t.length?t[t.length-1].t+(Ui(e)?e.intervalMs??0:0):-1/0)),h=Math.max(0,...e.series.map(e=>e.maxGapMs??0))/2||18e5,p=e.domain??(d===c&&Number.isFinite(c)?{start:c-h,end:d+h}:{start:c,end:d}),m=l.map(({series:e,points:t})=>({series:e,points:t.filter(t=>((e,t)=>Ui(e)?t.t<p.end&&t.t+e.intervalMs>p.start:t.t>=p.start&&t.t<=p.end)(e,t))})),u=e.axes.secondary,f=e=>!!u&&"secondary"===e.axis,g=e=>m.filter(({series:t})=>f(t)===e).flatMap(({points:e})=>e.map(e=>e.v).filter(ii)),y=g(!1),v=g(!0),b=!(p.end>p.start)||!y.length&&!v.length,x=pi(y,{...e.axes.primary,lines:s}),w=u&&v.length?pi(v,{...u,lines:s}):void 0,$=y.length>0||!w,_=$?x.ticks.map(t=>e.axes.primary.format(t,x)):[],k=w&&u?w.ticks.map(e=>u.format(e,w)):void 0,S=e=>Math.max(Kt,function(e){return Math.max(0,...e.map(e=>mi(e)))}(e)+12),C=a.map(e=>function(e){const t=vi(String(e??""));return t.length>8?`${t.slice(0,7).join("")}…`:t.join("")}(e.label)),z=C.some(Boolean)?Math.max(Kt,Math.max(...C.map(e=>bi(e)))+12):0,M=Math.max($?S(_):Zt,z),A={left:k?S(k):Zt,right:i-(b?Kt:M),top:Wt,bottom:r-Vt},E=si(p.end>p.start?[p.start,p.end]:[0,1],[A.left,Math.max(A.left+1,A.right)]),T=si([x.min,x.max],[A.bottom,A.top]),L=w?si([w.min,w.max],[A.bottom,A.top]):void 0,P={width:i,height:r,totalHeight:n,plot:A,x:E,y:{primary:T,secondary:L},xPercent:e=>E(e)/i*100};if(b)return{...P,empty:!0,gridY:[],axisLabels:{primary:[]},ticks:[],series:[],extremes:[],lanes:[],bands:[],markers:[],selectable:[],intervalSelection:!1,hasGaps:!1};const F=!$&&w&&L?w.ticks.map(e=>L(e)):x.ticks.map(e=>T(e)),R={primary:$?x.ticks.map((e,t)=>({y:T(e),text:_[t]})):[],secondary:w&&L&&k?w.ticks.map((e,t)=>({y:L(e),text:k[t]})):void 0},N=function(e,t,i,r={}){const{start:a,end:n}=e;if(!(n>a))return Number.isFinite(a)?[a]:[];const s=n-a,o=r.charPx??5.8,l=r.gapPx??8,c=new Map,d=e=>{let t=c.get(e);return void 0===t&&(t=mi(i(e),o),c.set(e,t)),t},h=[...r.stepsMs??Xt].filter(e=>e>0).sort((e,t)=>e-t);for(const e of h){const i=Math.floor(s/e+1e-9)+1;if(i<2)continue;const r=e/s*t;if(r<l+o)continue;const c=Array.from({length:i},(t,i)=>a+i*e),h=c[i-1],p=Math.abs(n-h)<1,m=c.slice(1).every((e,t)=>(0===t?d(c[0]):d(c[t])/2)+(t+1===i-1&&p?d(e):d(e)/2)+l<=r),u=p||d(h)/2<=(n-h)/s*t+Kt;if(m&&u)return c}return d(a)+d(n)+l<=t?[a,n]:[a]}(p,A.right-A.left,o,{stepsMs:e.tickStepsMs}),j=N.map((e,t)=>({t:e,x:E(e),text:o(e),anchor:0===t?"start":t===N.length-1&&Math.abs(p.end-e)<1?"end":"middle"})),D=e=>f(e)&&L?L:T,I=(e,t)=>ti(e(t),A.top,A.bottom),U=(e,t)=>Math.min(t.t+e.intervalMs,p.end),O=(e,t)=>Ui(e)?E((Math.max(t.t,p.start)+U(e,t))/2):E(t.t);let H=!1;const q=[],B=m.map(({series:e,points:t})=>{const i=D(e),r=Ui(e),a=function(e,t={}){const i=[];let r=[];const a=()=>{r.length&&i.push(r),r=[]};for(const i of e){if(!ii(i.v)){a();continue}const e=r[r.length-1];if(e){const r=i.t-e.t,n=void 0!==t.intervalMs&&Math.abs(r-t.intervalMs)>=6e4,s=void 0!==t.maxGapMs&&r>t.maxGapMs;(n||s)&&a()}r.push(i)}return a(),i}(t,{intervalMs:r?e.intervalMs:void 0,maxGapMs:e.maxGapMs});(a.length>1||t.some(e=>!ii(e.v)))&&(H=!0);const n=a.flat(),s={series:e,segments:[]},o=e=>E(Math.max(e.t,p.start));if("bar"===e.kind){const t=i(ti(0,i.domain[0],i.domain[1])),r=Ti(e);s.bars=n.map(a=>({..._i(o(a),E(U(e,a)),I(i,a.v),t,e.barFit),point:a,fill:e.colorAt?.(a)||r}))}else{const t=e.area??"secondary"!==e.emphasis;if(s.segments=a.map(a=>{const n=a.map(t=>({x:o(t),y:I(i,t.v),x1:r?E(U(e,t)):o(t)})),s=r?function(e){return e.map((e,t)=>`${t?"L":"M"} ${xi(e.x,e.y)} L ${xi(e.x1,e.y)}`).join(" ")}(n):"smooth"===e.curve?function(e){if(!e.length)return"";if(1===e.length)return wi(e[0]);let t=`M ${xi(e[0].x,e[0].y)}`;for(let i=0;i<e.length-1;i++){const r=e[i],a=e[i+1],n=e[i-1]||r,s=e[i+2]||a,o=r.x+(a.x-n.x)/6,l=r.y+(a.y-n.y)/6,c=a.x-(s.x-r.x)/6,d=a.y-(s.y-r.y)/6;t+=` C ${xi(o,l)}, ${xi(c,d)}, ${xi(a.x,a.y)}`}return t}(n):function(e){return 1===e.length?wi(e[0]):e.map((e,t)=>`${t?"L":"M"} ${xi(e.x,e.y)}`).join(" ")}(n),l=r?n[n.length-1].x1:n[n.length-1].x;return t?{line:s,area:$i(s,n[0].x,l,A.bottom)}:{line:s}}),e.colorAt){const t=e.colorBlend??(r?"hard":"smooth"),i=Math.max(1,A.right-A.left),a=e=>ti((e-A.left)/i,0,1);s.stops=n.flatMap((i,s)=>{const l=e.colorAt?.(i);if("smooth"===t)return[{offset:a(E(i.t)),color:l}];const c=n[s+1],d=r?E(U(e,i)):c?E(c.t):o(i);return[{offset:a(o(i)),color:l},{offset:a(d),color:l}]})}}if(e.extremes){const{min:t,max:r}=ki(n);if(t&&r&&t.v<r.v)for(const[a,n]of[[r,"H"],[t,"L"]]){const t=I(i,a.v),r="bar"===e.kind&&t>i(0);q.push({x:O(e,a),y:r?Math.min(t+9,A.bottom+9):Math.max(11,t-9),text:n})}}return s}),G=Math.max(0,A.right-A.left),W=a.map((e,t)=>{const a=r+6+t*Yt,n={x:A.left,y:a+6,width:G,height:10},s=(e.periods??[]).flatMap(t=>{const i=Math.max(t.start,p.start),r=Math.min(t.end,p.end);if(!(r>i))return[];const a=Math.min(G,Math.max(3,E(r)-E(i)));return[{period:t,tone:Ri(e,t),x:ti(E(i),A.left,A.left+G-a),width:a}]}),o=e.marker?.t,l=A.right+12-2;return{lane:e,y:a,track:n,label:{x:l,y:a+11,text:C[t],room:Math.max(0,i-l)},periods:s,marker:ii(o)&&o>=p.start&&o<=p.end?{x:E(o)}:void 0}}),V=(e.bands??[]).flatMap(e=>{const t=Math.max(e.start,p.start),i=Math.min(e.end,p.end);if(!(i>t))return[];const r=E(t),a=Math.max(0,Math.min(E(i),A.left+G)-r);return[{band:e,x:r,width:a,label:!!e.label&&a>=bi(e.label,"typical")+8?{x:r+4,y:A.top+8,text:e.label}:void 0}]}),Z=[],K=(e.markers??[]).map((e,t)=>({marker:e,order:t})).filter(({marker:e})=>ii(e.t)&&e.t>=p.start&&e.t<=p.end).sort((e,t)=>e.marker.t-t.marker.t||e.order-t.order).map(({marker:e,order:t})=>{const i=E(e.t);let r;if(e.label){const t=bi(e.label),a=i-A.left<=A.right-i?"start":"end";for(const n of[a,"start"===a?"end":"start"]){const a="start"===n?i+4:i-4-t,s=a+t,o=Z.every(([e,t])=>s+8<=e||a>=t+8);if(a>=A.left&&s<=A.right&&o){Z.push([a,s]),r={x:"start"===n?a:s,y:Wt-7,text:e.label,anchor:n};break}}}return{order:t,entry:{marker:e,x:i,label:r}}}).sort((e,t)=>e.order-t.order).map(({entry:e})=>e),Y=m.find(({series:e,points:t})=>!f(e)&&t.some(e=>ii(e.v)))??m.find(({points:e})=>e.some(e=>ii(e.v))),Q=Y?.series,X=(Y?.points??[]).filter(e=>ii(e.v)),J=Ui(Q),ee=!ii(t.selectedT),te=t.now;let ie,re,ae,ne,se,oe,le,ce,de=1/0,he=!1;if(a.length){const e=Y?.points??[],i=ee?te:t.selectedT,r=Q.intervalMs;if(J)le=function(e,t,i){const r=[],a=e=>{(!r.length||e>r[r.length-1])&&r.push(e)},n=(i.end-i.start)/t<=1500;let s=i.start;for(const i of e){if(n&&i.t>s)for(let e=Math.ceil((i.t-s)/t-1e-9);e>=1;e--)a(Math.max(s,i.t-e*t));a(i.t),s=Math.max(s,i.t+t)}if(n)for(let e=s;e<i.end;e+=t)a(e);return r}(X,r,p),de=r/2;else{const e=function(e,t,i){const r=t.end-t.start,a=e.map(e=>e.t),n=a.slice(1).map((e,t)=>e-a[t]).filter(e=>e>0).sort((e,t)=>e-t),s=Math.max(1,r/1500,n.length?n[Math.floor(n.length/2)]:r/24),o=new Set(a),l=(e,t)=>{for(let i=e+s;i<t-s/2;i+=s)o.add(Math.round(i))};if(a.length){for(let e=a[0]-s;e>t.start+s/2;e-=s)o.add(Math.round(e));a.slice(1).forEach((e,t)=>{e-a[t]>1.5*s&&l(a[t],e)}),l(a[a.length-1],t.end)}else l(t.start,t.end);for(const e of[t.start,t.end,...i])Number.isFinite(e)&&e>=t.start&&e<=t.end&&o.add(e);return{steps:[...o].sort((e,t)=>e-t),spacing:s}}(X,p,W.flatMap(({lane:e,periods:t})=>[...t.flatMap(({period:e})=>[Math.max(e.start,p.start),Math.min(e.end,p.end)]),...ii(e.marker?.t)?[e.marker?.t]:[]]));le=e.steps,de=e.spacing/2}const a=le.length-1,n=i<Math.min(p.start,le[0])||(J?i>=p.end:i>p.end);if(!ee&&n)ie=i<p.start?0:a,re=i,ae=E(ti(i,p.start,p.end)),se=oe=i,ce={start:i,end:i},he=!0;else if(J){ie=i<le[0]?0:n?a:Si(le.map(e=>({t:e})),i);const t=le[ie],s=Math.min(t+r,le[ie+1]??1/0,p.end),o=ee&&!n;re=o?te:t,ae=E(o?te:(Math.max(t,p.start)+s)/2),se=re,oe=t,ce=o?{start:te,end:te}:{start:t,end:s},ne=Oi(Q,e,se)}else ie=Ci(le.map(e=>({t:e})),ti(i,p.start,p.end)),re=le[ie],ae=E(re),se=oe=re,ce={start:re,end:re},ne=Oi(Q,e,re,de)}else{let e=!0;if(ee)if(te<p.start||te>p.end)ie=te<p.start?0:X.length-1,re=X[ie].t,ae=O(Q,X[ie]);else if(J){ie=Si(X,te);const e=X[ie],t=te>=e.t&&te<e.t+Q.intervalMs;re=t?te:e.t,ae=t?E(te):O(Q,e)}else ie=Ci(X,te),re=X[ie].t,ae=E(re);else{const i=t.selectedT;ie=J?Si(X,i):Ci(X,i),Oi(Q,Y?.points??[],i)===X[ie]?(re=X[ie].t,ae=O(Q,X[ie])):(e=!1,re=i,ae=E(ti(i,p.start,p.end)))}ne=e?X[ie]:void 0,se=re,oe=ne?.t??re}const pe=e=>{if(!ce||he)return;let t,i=0;for(const{period:r}of e){const e=ce.end>ce.start?Math.min(r.end,ce.end)-Math.max(r.start,ce.start):ce.start>=r.start&&ce.start<r.end?1:0;e>0&&e>=i&&(t=r,i=e)}return t},me={t:re,x:ae,index:ie,followsNow:ee,values:m.map(({series:e,points:t})=>{let i;return i=e===Q?ne:Oi(e,t,Ui(e)?se:oe,de),i?{series:e,point:i,y:I(D(e),i.v)}:{series:e}}),periods:W.map(({lane:e,periods:t})=>({lane:e,period:pe(t)})),...ce?{range:ce}:{}},ue=E(te),fe=!1!==e.nowMarker&&te>=p.start&&te<=p.end&&ue>=A.left&&ue<=A.right;return{...P,empty:!1,gridY:F,axisLabels:R,ticks:j,series:B,now:fe?{x:ue}:void 0,extremes:q,lanes:W,bands:V,markers:K,selection:me,selectable:X,selectableSeries:Q,intervalSelection:J,hasGaps:H,...le?{steps:le}:{}}}const Bi="No data";function Gi(e){const t=e.selection;if(!t)return[];const i=t.range??{start:t.t,end:t.t};return t.periods.flatMap(({lane:e,period:t})=>{const r=[];t&&r.push({laneId:e.id,kind:"period",tone:Ri(e,t),color:e.muted?void 0:t.color,text:Ii(e,t)});const a=e.marker;return a?.label&&(i.end>i.start?a.t>=i.start&&a.t<i.end:a.t===i.start)&&r.push({laneId:e.id,kind:"marker",text:`${e.label} ${a.label}`.trim()}),r})}function Wi(e){const t=e.selection;if(!t)return[];const i=t.range??{start:t.t,end:t.t};return e.bands.flatMap(({band:e})=>e.label&&(e=>i.end>i.start?Math.min(e.end,i.end)>Math.max(e.start,i.start):i.start>=e.start&&i.start<e.end)(e)?[e.label]:[])}const Vi="var(--family-chart-period-hatch, color-mix(in srgb, var(--primary-text-color) 50%, transparent))",Zi="var(--family-chart-band, color-mix(in srgb, var(--primary-text-color) 14%, transparent))",Ki="var(--family-chart-period-outline, color-mix(in srgb, var(--primary-text-color) 60%, transparent))";function Yi(e,t){const i=Di(e,t);return"extra"===e?`repeating-linear-gradient(135deg, ${Vi} 0 1px, transparent 1px 4px), ${i}`:"warning"===e?`repeating-linear-gradient(90deg, ${Vi} 0 1.5px, transparent 1.5px 4px), ${i}`:i}class Qi{constructor(e,t={}){this.host=e,this.widths=new Map,this.selections=new Map,this.previews=new Map,this.dragging=new Set,this.bodies=new Map,this.bodyIds=new WeakMap,this.refs=new Map,this.descriptions=new Map,this.clockWanted=!1,this.connected=!1,this.fallbackWidth=t.fallbackWidth??360,this.clockMs=t.clockMs??3e4,e.addController(this)}width(e){return this.widths.get(e)??this.fallbackWidth}setWidth(e,t){const i=Math.round(t);i>0&&this.widths.get(e)!==i&&(this.widths.set(e,i),this.host.requestUpdate())}selected(e){return this.previews.get(e)??this.selections.get(e)}select(e,t){(this.previews.delete(e)||this.selections.get(e)!==t)&&(void 0===t?this.selections.delete(e):this.selections.set(e,t),this.host.requestUpdate())}preview(e,t){this.previews.get(e)!==t&&(void 0===t?this.previews.delete(e):this.previews.set(e,t),this.host.requestUpdate())}hostConnected(){this.connected=!0,this.clockWanted&&this.host.requestUpdate(),this.observer||"undefined"==typeof ResizeObserver||(this.observer=new ResizeObserver(e=>{for(const t of e){const e=this.bodyIds.get(t.target);e&&this.setWidth(e,t.contentRect.width)}}),this.bodies.forEach(e=>this.observer?.observe(e)))}hostUpdate(){this.clockWanted=!1}hostUpdated(){this.clockWanted&&this.connected&&void 0===this.clock?this.clock=setInterval(()=>this.host.requestUpdate(),this.clockMs):this.clockWanted&&this.connected||void 0===this.clock||(clearInterval(this.clock),this.clock=void 0),this.fitLaneLabels()}fitLaneLabels(){for(const e of this.bodies.values())for(const t of e.querySelectorAll("text.family-chart-lane-label")){const e=`${t.dataset.room}|${t.textContent}`;if(t.dataset.fit===e||"function"!=typeof t.getComputedTextLength)continue;t.dataset.fit=e,t.removeAttribute("textLength"),t.removeAttribute("lengthAdjust");const i=Number(t.dataset.room);i>0&&t.getComputedTextLength()>i&&(t.setAttribute("textLength",String(i)),t.setAttribute("lengthAdjust","spacingAndGlyphs"))}}hostDisconnected(){this.connected=!1,this.observer?.disconnect(),this.observer=void 0,void 0!==this.clock&&clearInterval(this.clock),this.clock=void 0,this.dragging.clear(),this.previews.clear()}bodyRef(e){let t=this.refs.get(e);return t||(t=t=>{const i=this.bodies.get(e);i!==t&&(i&&this.observer?.unobserve(i),t?(this.bodies.set(e,t),this.bodyIds.set(t,e),this.observer?.observe(t)):this.bodies.delete(e))},this.refs.set(e,t)),t}describe(e,t,i){const[r,a]=t.x.domain,n=`${t.selectable.length} points from ${i(r)} to ${i(a)}.`;if(!t.lanes.length&&!t.markers.length&&!t.bands.length)return n;const s=JSON.stringify([n,t.lanes.map(({lane:e,periods:t,marker:i})=>[e.label,e.muted,e.mutedLabel,i?[e.marker?.t,e.marker?.label]:0,t.map(({period:e})=>[e.start,e.end,e.label,e.tone])]),t.markers.map(({marker:e})=>[e.t,e.label]),t.bands.map(({band:e})=>[e.start,e.end,e.label])]),o=this.descriptions.get(e);if(o?.key===s)return o.text;const l=(e,t)=>`${i(Math.max(e,r))}–${i(Math.min(t,a))}`,c=[n,...t.lanes.map(({lane:e,periods:t,marker:r})=>{const a=t.map(({period:t})=>`${Ii({...e,label:""},t)} ${l(t.start,t.end)}`);return r&&e.marker&&a.push(e.marker.label?`${e.marker.label} (${i(e.marker.t)})`:`marker at ${i(e.marker.t)}`),`${e.label}: ${a.join(", ")||"no periods"}.`}),...t.markers.flatMap(({marker:e})=>e.label?[`${e.label}: ${i(e.t)}.`]:[]),...t.bands.map(({band:e})=>`${e.label||"Shaded"}: ${l(e.start,e.end)}.`)].join(" ");return this.descriptions.set(e,{key:s,text:c}),c}render(e){const t=e.id,i=e.selectionGroup??t,r=e.timeLabel??Hi(e.hass),a=e.now??Date.now(),n=qi(e,{width:this.width(t),selectedT:this.selected(i),now:a}),[s,o]=n.x.domain;(n.now||!n.empty&&n.selection?.followsNow&&a>=s&&a<=o)&&(this.clockWanted=!0);const l=function(e,t={}){const i=e.selection;if(e.empty||!i)return Z;const r=t.timeLabel??Hi(t.hass);return G`<div class="family-chart-readout">
     <span>${r(i.t)}</span>
-    ${i.values.map(({series:t,point:e})=>{if(!e)return B`<strong class="family-chart-no-value" data-series=${t.id} role="img" aria-label=${yi}>–</strong>`;const i=("secondary"===t.emphasis||"secondary"===t.axis)&&!t.colorAt?pi(t):void 0;return B`<strong data-series=${t.id} style=${i?`color:${i}`:V}>${t.format(e.v)}</strong>`})}
-    ${e.extra??V}
-  </div>`}(n,{timeLabel:r}),c=wi(t.series);return n.empty?{model:n,readout:l,legend:c,svg:ki(n.height,{state:"empty",message:t.emptyMessage||"No data for this period"},this.bodyRef(e))}:{model:n,readout:l,legend:c,svg:this.renderSvg(t,n,i,r)}}renderSvg(t,e,i,r){const{id:a}=t,{plot:n,width:s,height:o}=e,l=e.selection,{selectable:c,intervalSelection:h}=e,d=function(t,e){const i=t.selection;if(!i)return"";const r=i.values.length>1;return[e(i.t),...i.values.map(({series:t,point:e})=>{const i=e?t.format(e.v):yi;return r?`${t.label} ${i}`:i})].join(" · ")}(e,r),p=(t,e)=>di(a,t.id,e),m=(t,r=!1)=>{const a=t.currentTarget.getBoundingClientRect();if(!a.width||!c.length)return;const o=(t.clientX-a.left)/a.width*s,l=e.x.invert(Math.min(n.right,Math.max(n.left,o))),d=h?oi(c,l):li(c,l);d<0||(r?this.preview(i,c[d].t):this.select(i,c[d].t))},u=t=>{this.dragging.delete(a);try{const e=t.currentTarget;e.hasPointerCapture?.(t.pointerId)&&e.releasePointerCapture(t.pointerId)}catch{}},f=t=>{"Enter"!==t.key&&" "!==t.key||t.stopPropagation()},g=e.series.map(({series:t,stops:e,segments:i})=>i.some(t=>t.area)||e?W`
-        ${e?W`<linearGradient id=${p(t,"stroke")} gradientUnits="userSpaceOnUse"
+    ${[...i.values.map(({series:t,point:i})=>{if(!i){const i=e.steps?function(e){const{min:t,max:i}=ki(e.points),r=[t,i].map(t=>t?e.format(t.v):"");return r[0].length>r[1].length?r[0]:r[1]}(t):"";return i?G`<strong class="family-chart-no-value family-chart-no-value-sized" data-series=${t.id} role="img" aria-label=${Bi}><b>–</b><i
+              class="family-chart-value-sizer" aria-hidden="true">${i}</i></strong>`:G`<strong class="family-chart-no-value" data-series=${t.id} role="img" aria-label=${Bi}>–</strong>`}const r=("secondary"===t.emphasis||"secondary"===t.axis)&&!t.colorAt?Ti(t):void 0;return G`<strong data-series=${t.id} style=${r?`color:${r}`:Z}>${t.format(i.v)}</strong>`}),...t.periods?Gi(e).map(Ji):[]]}
+    ${t.extra??Z}
+  </div>`}(n,{timeLabel:r}),c=tr(e.series),d=e.lanes?.length?function(e){return G`<div class="family-chart-periods">${Gi(e).map(Ji)}</div>`}(n):Z;return n.empty?{model:n,readout:l,legend:c,periods:d,svg:ar(n.totalHeight,{state:"empty",message:e.emptyMessage||"No data for this period"},this.bodyRef(t))}:{model:n,readout:l,legend:c,periods:d,svg:this.renderSvg(e,n,i,r)}}renderSvg(e,t,i,r){const{id:a}=e,{plot:n,width:s,height:o,totalHeight:l}=t,c=t.selection,{selectable:d,intervalSelection:h}=t,p=t.steps?t.steps.map(e=>({t:e})):d,m=function(e,t){const i=e.selection;if(!i)return"";const r=i.values.length>1;return[t(i.t),...i.values.map(({series:e,point:t})=>{const i=t?e.format(t.v):Bi;return r?`${e.label} ${i}`:i}),...Gi(e).map(e=>e.text),...Wi(e)].join(" · ")}(t,r),u=(e,t)=>Ai(a,e.id,t),f=(e,r=!1)=>{const a=e.currentTarget.getBoundingClientRect();if(!a.width||!p.length)return;const o=(e.clientX-a.left)/a.width*s,l=t.x.invert(Math.min(n.right,Math.max(n.left,o))),c=h?Si(p,l):Ci(p,l);c<0||(r?this.preview(i,p[c].t):this.select(i,p[c].t))},g=e=>{this.dragging.delete(a);try{const t=e.currentTarget;t.hasPointerCapture?.(e.pointerId)&&t.releasePointerCapture(e.pointerId)}catch{}},y=e=>{"Enter"!==e.key&&" "!==e.key||e.stopPropagation()},v=t.series.map(({series:e,stops:t,segments:i})=>i.some(e=>e.area)||t?W`
+        ${t?W`<linearGradient id=${u(e,"stroke")} gradientUnits="userSpaceOnUse"
               x1=${n.left} x2=${n.right} y1="0" y2="0">
-              ${e.map(t=>W`<stop offset=${`${(100*t.offset).toFixed(2)}%`} stop-color=${t.color}></stop>`)}
-            </linearGradient>`:V}
-        ${i.some(t=>t.area)?W`<linearGradient id=${p(t,"area")} gradientUnits="userSpaceOnUse"
+              ${t.map(e=>W`<stop offset=${`${(100*e.offset).toFixed(2)}%`} stop-color=${e.color}></stop>`)}
+            </linearGradient>`:Z}
+        ${i.some(e=>e.area)?W`<linearGradient id=${u(e,"area")} gradientUnits="userSpaceOnUse"
               x1="0" x2="0" y1=${n.top} y2=${n.bottom}>
               <stop offset="0%" stop-color="white" stop-opacity="0.28"></stop>
               <stop offset="100%" stop-color="white" stop-opacity="0.04"></stop>
             </linearGradient>
-            <mask id=${p(t,"fade")} maskUnits="userSpaceOnUse" x="0" y="0" width=${s} height=${o}>
-              <rect x="0" y="0" width=${s} height=${o} fill=${`url(#${p(t,"area")})`}></rect>
-            </mask>`:V}
-      `:V),y=new Set(l?.values.map(t=>t.point).filter(Boolean)),v=e.series.map(({series:t,segments:e,bars:i,stops:r})=>{if(i)return i.map(e=>W`<rect class=${"family-chart-bar"+(y.has(e.point)?" selected":"")}
-            data-series=${t.id} x=${e.x} y=${e.y} width=${e.width} height=${e.height} rx="2.5"
-            style=${`fill:${e.fill}`}></rect>`);const a="secondary"===t.emphasis?"secondary":"primary",n=((t,e)=>e?`url(#${p(t,"stroke")})`:pi(t))(t,r);return W`
-        ${e.map(e=>e.area?W`<path class="family-chart-area" data-series=${t.id} d=${e.area}
-                mask=${`url(#${p(t,"fade")})`}
-                style=${`fill:${t.areaColor||n}`}></path>`:V)}
-        ${"primary"===a?e.map(t=>W`<path class="family-chart-shadow" d=${t.line}></path>`):V}
-        ${e.map(e=>W`<path class="family-chart-line" data-series=${t.id} data-emphasis=${a}
-            d=${e.line} style=${`stroke:${n}`}></path>`)}
-      `}),x=e.series.find(({series:t})=>"secondary"===t.axis)?.series,b=t.axes.secondary?.color??(x?pi(x):void 0);return B`<div class="family-chart-body" ${Yt(this.bodyRef(a))}>
+            <mask id=${u(e,"fade")} maskUnits="userSpaceOnUse" x="0" y="0" width=${s} height=${o}>
+              <rect x="0" y="0" width=${s} height=${o} fill=${`url(#${u(e,"area")})`}></rect>
+            </mask>`:Z}
+      `:Z),b=e=>Ai(a,String(e),"band"),x=(e,t)=>Ai(a,e,"warning"===t?"bars":"hatch"),w=[...t.bands.map(({band:e},t)=>{const i=ji(e.color);return"tint"===e.pattern?Z:W`<pattern id=${b(t)} patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)">
+              <line class="family-chart-band-line" x1="3" x2="3" y1="0" y2="6"
+                style=${i?`stroke:${i}`:Z}></line>
+            </pattern>`}),...t.lanes.flatMap(({lane:e,periods:t})=>[t.some(e=>"extra"===e.tone)?W`<pattern id=${x(e.id,"extra")} patternUnits="userSpaceOnUse" width="4" height="4" patternTransform="rotate(45)">
+              <line class="family-chart-period-hatch-line" x1="2" x2="2" y1="0" y2="4"></line>
+            </pattern>`:Z,t.some(e=>"warning"===e.tone)?W`<pattern id=${x(e.id,"warning")} patternUnits="userSpaceOnUse" width="5" height="5">
+              <line class="family-chart-period-hatch-line family-chart-period-bars-line" x1="2.5" x2="2.5" y1="0" y2="5"></line>
+            </pattern>`:Z])],$=t.bands.map(({band:e,x:t,width:i,label:r},a)=>{const s="tint"===e.pattern,o=ji(e.color);return W`<rect class="family-chart-band" data-pattern=${s?"tint":"hatched"}
+          x=${t} y=${n.top} width=${i} height=${n.bottom-n.top}
+          style=${s?o?`fill:${o}`:Z:`fill:url(#${b(a)})`}></rect>
+        ${r?W`<text class="family-chart-band-label" x=${r.x} y=${r.y}>${r.text}</text>`:Z}`}),_=t.lanes.length?t.lanes[0].y:l,k=t.lanes.length?t.lanes[t.lanes.length-1].y+Yt:l,S=(e,i,r)=>t.lanes.length?W`<line class=${e} data-part="lanes" x1=${i} x2=${i} y1=${_} y2=${k}
+            style=${r??Z}></line>`:Z,C=e=>"family-chart-marker"+(e?" family-chart-marker-dash":""),z=e=>{const t=ji(e);return t?`stroke:${t}`:void 0},M=t.markers.map(({marker:e,x:t,label:i})=>W`<line class=${C(e.dash)} x1=${t} x2=${t} y1=${i?1:n.top} y2=${n.bottom}
+          style=${z(e.color)??Z}></line>
+        ${i?W`<text class=${"family-chart-marker-label"+("end"===i.anchor?" family-chart-marker-label-end":"")}
+              x=${i.x} y=${i.y}>${i.text}</text>`:Z}`),A=t.lanes.length?t.markers.map(({marker:e,x:t})=>S(C(e.dash),t,z(e.color))):[],E=t.lanes.map(({lane:e,y:t,track:i,label:r,periods:a,marker:n})=>W`<g class="family-chart-lane" data-lane=${e.id} ?data-muted=${!!e.muted}>
+        <title>${e.label}</title>
+        <rect class="family-chart-lane-track" x=${i.x} y=${i.y} width=${i.width} height=${i.height}
+          rx=${i.height/2}></rect>
+        ${a.map(({period:t,tone:r,x:a,width:n})=>{const s="active"===r?12:"done"===r?6:i.height,o=i.y-(s-i.height)/2,l=Math.min(s,n)/2,c="muted"===r?void 0:ji(t.color);return W`<rect class="family-chart-period" data-tone=${r} x=${a} y=${o} width=${n}
+              height=${s} rx=${l}
+              style=${c?`fill:${c}`:Z}></rect>
+            ${(e=>"extra"===e||"warning"===e)(r)?W`<rect class="family-chart-period-hatch" data-pattern=${"warning"===r?"bars":"hatch"}
+                  x=${a} y=${o} width=${n} height=${s} rx=${l}
+                  style=${`fill:url(#${x(e.id,r)})`}></rect>`:Z}`})}
+        ${n?W`<line class="family-chart-lane-marker" x1=${n.x} x2=${n.x} y1=${t+2} y2=${t+Yt-2}>${e.marker?.label?W`<title>${e.marker.label}</title>`:Z}</line>`:Z}
+        <text class="family-chart-lane-label" x=${r.x} y=${r.y} data-room=${r.room.toFixed(1)}>${r.text}</text>
+      </g>`),T=t.lanes.length?[t.now?S("family-chart-now",t.now.x):Z,c?S("family-chart-cursor",c.x):Z]:[],L=e.description??this.describe(a,t,r),P=new Set(c?.values.map(e=>e.point).filter(Boolean)),F=t.series.map(({series:e,segments:t,bars:i,stops:r})=>{if(i)return i.map(t=>W`<rect class=${"family-chart-bar"+(P.has(t.point)?" selected":"")}
+            data-series=${e.id} x=${t.x} y=${t.y} width=${t.width} height=${t.height} rx="2.5"
+            style=${`fill:${t.fill}`}></rect>`);const a="secondary"===e.emphasis?"secondary":"primary",n=((e,t)=>t?`url(#${u(e,"stroke")})`:Ti(e))(e,r);return W`
+        ${t.map(t=>t.area?W`<path class="family-chart-area" data-series=${e.id} d=${t.area}
+                mask=${`url(#${u(e,"fade")})`}
+                style=${`fill:${e.areaColor||n}`}></path>`:Z)}
+        ${"primary"===a?t.map(e=>W`<path class="family-chart-shadow" d=${e.line}></path>`):Z}
+        ${t.map(t=>W`<path class="family-chart-line" data-series=${e.id} data-emphasis=${a}
+            d=${t.line} style=${`stroke:${n}`}></path>`)}
+      `}),R=t.series.find(({series:e})=>"secondary"===e.axis)?.series,N=e.axes.secondary?.color??(R?Ti(R):void 0);return G`<div class="family-chart-body" ${et(this.bodyRef(a))}>
       <svg
         class="family-chart"
         data-chart-id=${a}
-        viewBox=${`0 0 ${s} ${o}`}
+        viewBox=${`0 0 ${s} ${l}`}
         role="slider"
         tabindex="0"
-        aria-label=${t.label}
+        aria-label=${e.label}
         aria-valuemin="0"
-        aria-valuemax=${Math.max(0,c.length-1)}
-        aria-valuenow=${l?.index??0}
-        aria-valuetext=${l&&t.valueText?t.valueText(l):d}
-        @keydown=${t=>{if(f(t),!l)return;const e=function(t,e,i){if("Escape"===t)return"now";if(i<=0)return;const r=Math.max(1,Math.round(i/8)),a=Be(e,0,i-1);let n;switch(t){case"ArrowLeft":case"ArrowDown":n=a-1;break;case"ArrowRight":case"ArrowUp":n=a+1;break;case"PageDown":n=a-r;break;case"PageUp":n=a+r;break;case"Home":n=0;break;case"End":n=i-1;break;default:return}return Be(n,0,i-1)}(t.key,l.index,c.length);void 0!==e&&("now"===e&&l.followsNow||(t.preventDefault(),this.select(i,"now"===e?void 0:c[e].t)))}}
-        @keyup=${f}
-        @pointerdown=${t=>{t.stopPropagation(),this.dragging.add(a);try{t.currentTarget.setPointerCapture(t.pointerId)}catch{}"touch"!==t.pointerType&&t.preventDefault(),m(t)}}
-        @pointermove=${e=>{const i=this.dragging.has(a);("mouse"===e.pointerType&&"press"!==t.selectOn||i)&&("touch"!==e.pointerType&&e.preventDefault(),m(e,!i))}}
-        @pointerup=${u}
-        @pointercancel=${u}
-        @pointerleave=${t=>{u(t),"mouse"===t.pointerType&&this.preview(i,void 0)}}
-        @click=${t=>t.stopPropagation()}
+        aria-valuemax=${Math.max(0,p.length-1)}
+        aria-valuenow=${c?.index??0}
+        aria-valuetext=${c&&e.valueText?e.valueText(c):m}
+        @keydown=${e=>{if(y(e),!c)return;const t=function(e,t,i){if("Escape"===e)return"now";if(i<=0)return;const r=Math.max(1,Math.round(i/8)),a=ti(t,0,i-1);let n;switch(e){case"ArrowLeft":case"ArrowDown":n=a-1;break;case"ArrowRight":case"ArrowUp":n=a+1;break;case"PageDown":n=a-r;break;case"PageUp":n=a+r;break;case"Home":n=0;break;case"End":n=i-1;break;default:return}return ti(n,0,i-1)}(e.key,c.index,p.length);void 0!==t&&("now"===t&&c.followsNow||(e.preventDefault(),this.select(i,"now"===t?void 0:p[t].t)))}}
+        @keyup=${y}
+        @pointerdown=${e=>{e.stopPropagation(),this.dragging.add(a);try{e.currentTarget.setPointerCapture(e.pointerId)}catch{}"touch"!==e.pointerType&&e.preventDefault(),f(e)}}
+        @pointermove=${t=>{const i=this.dragging.has(a);("mouse"===t.pointerType&&"press"!==e.selectOn||i)&&("touch"!==t.pointerType&&t.preventDefault(),f(t,!i))}}
+        @pointerup=${g}
+        @pointercancel=${g}
+        @pointerleave=${e=>{g(e),"mouse"===e.pointerType&&this.preview(i,void 0)}}
+        @click=${e=>e.stopPropagation()}
       >
-        <title>${d}</title>
-        <desc>${t.description??`${c.length} points from ${r(e.x.domain[0])} to ${r(e.x.domain[1])}.`}</desc>
-        <defs>${g}</defs>
-        ${e.gridY.map(t=>W`<line class="family-chart-grid" x1=${n.left} x2=${n.right} y1=${t} y2=${t}></line>`)}
-        ${e.ticks.map(t=>W`<line class="family-chart-time-line" x1=${t.x} x2=${t.x} y1=${n.top} y2=${n.bottom}></line>`)}
-        ${v}
-        ${e.now?W`<line class="family-chart-now" x1=${e.now.x} x2=${e.now.x} y1=${n.top} y2=${n.bottom}></line>`:V}
-        ${e.extremes.map(t=>W`<text class="family-chart-extreme" x=${t.x} y=${t.y}>${t.text}</text>`)}
-        ${l?W`<line class="family-chart-cursor" x1=${l.x} x2=${l.x} y1=${n.top} y2=${n.bottom}></line>
-            ${l.values.map(t=>void 0===t.y?V:W`<g class="family-chart-dot" data-series=${t.series.id} transform=${`translate(${l.x.toFixed(2)} ${t.y.toFixed(2)})`}>
+        <title>${m}</title>
+        <desc>${L}</desc>
+        <defs>${[...v,...w]}</defs>
+        ${[...$,...t.gridY.map(e=>W`<line class="family-chart-grid" x1=${n.left} x2=${n.right} y1=${e} y2=${e}></line>`)]}
+        ${t.ticks.map(e=>W`<line class="family-chart-time-line" x1=${e.x} x2=${e.x} y1=${n.top} y2=${n.bottom}></line>`)}
+        ${[...F,...M,...E,...A,...T]}
+        ${t.now?W`<line class="family-chart-now" x1=${t.now.x} x2=${t.now.x} y1=${n.top} y2=${n.bottom}></line>`:Z}
+        ${t.extremes.map(e=>W`<text class="family-chart-extreme" x=${e.x} y=${e.y}>${e.text}</text>`)}
+        ${c?W`<line class="family-chart-cursor" x1=${c.x} x2=${c.x} y1=${n.top} y2=${n.bottom}></line>
+            ${c.values.map(e=>void 0===e.y?Z:W`<g class="family-chart-dot" data-series=${e.series.id} transform=${`translate(${c.x.toFixed(2)} ${e.y.toFixed(2)})`}>
                     <circle class="family-chart-dot-halo" r="8.5"></circle>
                     <circle class="family-chart-dot-ring" r="7"></circle>
                     <circle class="family-chart-dot-core" r="3.5"></circle>
-                  </g>`)}`:V}
-        ${e.axisLabels.primary.map(e=>W`<text class="family-chart-axis" x=${s-2} y=${e.y}
-            style=${t.axes.primary.color?`fill:${t.axes.primary.color}`:V}>${e.text}</text>`)}
-        ${(e.axisLabels.secondary??[]).map(t=>W`<text class="family-chart-axis family-chart-axis-left" x="2" y=${t.y}
-            style=${b?`fill:${b}`:V}>${t.text}</text>`)}
-        ${e.ticks.map(t=>W`<text class=${"family-chart-time"+("start"===t.anchor?" family-chart-time-start":"end"===t.anchor?" family-chart-time-end":"")}
-            x=${t.x} y=${o-6}>${t.text}</text>`)}
+                  </g>`)}`:Z}
+        ${t.axisLabels.primary.map(t=>W`<text class="family-chart-axis" x=${s-2} y=${t.y}
+            style=${e.axes.primary.color?`fill:${e.axes.primary.color}`:Z}>${t.text}</text>`)}
+        ${(t.axisLabels.secondary??[]).map(e=>W`<text class="family-chart-axis family-chart-axis-left" x="2" y=${e.y}
+            style=${N?`fill:${N}`:Z}>${e.text}</text>`)}
+        ${t.ticks.map(e=>W`<text class=${"family-chart-time"+("start"===e.anchor?" family-chart-time-start":"end"===e.anchor?" family-chart-time-end":"")}
+            x=${e.x} y=${o-6}>${e.text}</text>`)}
       </svg>
-    </div>`}}function xi(t){const e=null!=t.title&&t.title!==V&&""!==t.title,i=null!=t.readout&&t.readout!==V;return B`<div class="family-chart-frame ${t.className||""}">
-    ${e||i?B`<div class="family-chart-head">
-          ${e?B`<div class="family-chart-title">${t.title}</div>`:V}
-          ${i?t.readout:V}
-        </div>`:V}
-    ${t.legend??V}
-    ${t.above??V}
-    ${t.body}
-  </div>`}const bi=6;function wi(t,e={}){return B`<div class="family-chart-legend">
-    ${t.map(t=>B`<span data-series=${t.id}><i style=${`background:${e.swatches?.[t.id]||function(t){if(!t.colorAt)return pi(t);const e=[],i=t.points.filter(t=>"number"==typeof t.v&&Number.isFinite(t.v));for(const r of i.sort((t,e)=>t.v-e.v)){const i=t.colorAt(r);i&&!e.includes(i)&&e.push(i)}return e.length<2?e[0]||pi(t):`linear-gradient(90deg, ${(e.length<=bi?e:Array.from({length:bi},(t,i)=>e[Math.round(i*(e.length-1)/(bi-1))])).join(", ")})`}(t)}`}></i>${t.label}</span>`)}
-    ${e.gapNote&&!1!==e.show?B`<span class="family-chart-gap-note">${e.gapNote}</span>`:V}
-  </div>`}function $i(t){return B`<div
+    </div>`}}function Xi(e){const t=null!=e.title&&e.title!==Z&&""!==e.title,i=null!=e.readout&&e.readout!==Z;return G`<div class="family-chart-frame ${e.className||""}">
+    ${t||i?G`<div class="family-chart-head">
+          ${t?G`<div class="family-chart-title">${e.title}</div>`:Z}
+          ${i?e.readout:Z}
+        </div>`:Z}
+    ${e.legend??Z}
+    ${e.above??Z}
+    ${null==e.below||e.below===Z?e.body:[e.body,e.below]}
+  </div>`}function Ji(e){return G`<span class="family-chart-readout-period" data-lane=${e.laneId} data-kind=${e.kind} data-tone=${e.tone??Z}><i
+    class=${"marker"===e.kind?"family-chart-lane-marker-swatch":"family-chart-period-swatch"}
+    style=${"marker"===e.kind?Z:`background:${Yi(e.tone,e.color)}`}></i>${e.text}</span>`}const er=6;function tr(e,t={}){return G`<div class="family-chart-legend">
+    ${[...e.map(e=>G`<span data-series=${e.id}><i style=${`background:${t.swatches?.[e.id]||function(e){if(!e.colorAt)return Ti(e);const t=[],i=e.points.filter(e=>"number"==typeof e.v&&Number.isFinite(e.v));for(const r of i.sort((e,t)=>e.v-t.v)){const i=e.colorAt(r);i&&!t.includes(i)&&t.push(i)}return t.length<2?t[0]||Ti(e):`linear-gradient(90deg, ${(t.length<=er?t:Array.from({length:er},(e,i)=>t[Math.round(i*(t.length-1)/(er-1))])).join(", ")})`}(e)}`}></i>${e.label}</span>`),...(t.periods??[]).map(e=>G`<span data-period=${e.tone}><i class="family-chart-period-swatch"
+          style=${`background:${Yi(e.tone,e.color)}`}></i>${e.label}</span>`),...(t.bands??[]).map(e=>G`<span data-band=${"tint"===e.pattern?"tint":"hatched"}><i class="family-chart-band-swatch"
+          style=${`background:${function(e="hatched",t){const i=ji(t)||Zi;return"tint"===e?`color-mix(in srgb, ${i} 55%, transparent)`:`repeating-linear-gradient(135deg, ${i} 0 1.5px, transparent 1.5px 4px)`}(e.pattern,e.color)}`}></i>${e.label}</span>`)]}
+    ${t.gapNote&&!1!==t.show?G`<span class="family-chart-gap-note">${t.gapNote}</span>`:Z}
+  </div>`}function ir(e){return G`<div
     class="family-chart-skeleton"
     role="status"
-    aria-label=${t.label}
-    style=${`height:${Ve(t.height)}px`}
-  ></div>`}function _i(t){const{height:e,...i}=t;return ki(e,i)}function ki(t,e,i){return B`<div
+    aria-label=${e.label}
+    style=${`height:${ni(e.height,e.lanes)}px`}
+  ></div>`}function rr(e){const{height:t,lanes:i,...r}=e;return ar(ni(t,i),r)}function ar(e,t,i){return G`<div
     class="family-chart-body family-chart-empty"
-    style=${`min-height:${Ve(t)}px`}
-    ${i?Yt(i):V}
+    style=${`min-height:${e}px`}
+    ${i?et(i):Z}
   >
-    ${ce(e)}
-  </div>`}const Ci=o`
+    ${ut(t)}
+  </div>`}const nr=o`
   .family-chart-frame {
     position: relative;
     display: grid;
@@ -1341,6 +1575,91 @@ const pt=t=>(e,i)=>{void 0!==i?i.addInitializer(()=>{customElements.define(t,e)}
     width: 14px;
     height: 3px;
     border-radius: 999px;
+  }
+  .family-chart-legend i.family-chart-period-swatch,
+  .family-chart-legend i.family-chart-band-swatch,
+  .family-chart-readout-period .family-chart-period-swatch {
+    flex: none;
+    display: inline-block;
+    box-sizing: border-box;
+    width: 12px;
+    height: 8px;
+    border-radius: 4px;
+    border: 1px solid ${s(Ki)};
+  }
+  /* A done period is slimmer than the others, in the lanes and in its swatch. */
+  .family-chart-legend [data-period="done"] i.family-chart-period-swatch,
+  .family-chart-readout-period[data-tone="done"] .family-chart-period-swatch {
+    height: 5px;
+    border-radius: 2.5px;
+  }
+  .family-chart-legend i.family-chart-band-swatch {
+    border-radius: 2px;
+    border-color: var(--family-chart-grid, color-mix(in srgb, var(--primary-text-color) 13%, transparent));
+  }
+  .family-chart-readout-period .family-chart-lane-marker-swatch {
+    flex: none;
+    display: inline-block;
+    width: 2px;
+    height: 10px;
+    border-radius: 1px;
+    background: var(--family-chart-lane-marker, var(--primary-text-color));
+  }
+  /* Swatches carry the meaning of a tone: keep their paint in forced colours and in print. */
+  .family-chart-legend i,
+  .family-chart-period-swatch,
+  .family-chart-band-swatch,
+  .family-chart-lane-marker-swatch {
+    forced-color-adjust: none;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .family-chart-readout .family-chart-readout-period {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  /* A missing value that keeps the width of a value (charts with lanes): the hidden text under
+     the dash sizes it, and the dash comes first so the baseline is its own. */
+  .family-chart-readout .family-chart-no-value-sized {
+    display: inline-grid;
+    justify-items: end;
+  }
+  .family-chart-value-sizer {
+    display: block;
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+    font-style: normal;
+  }
+  .family-chart-no-value-sized b {
+    font-weight: inherit;
+  }
+  /* The period line under a chart with lanes: always one line of the same height, so the
+     frame does not move while the selection passes over periods. */
+  .family-chart-periods {
+    box-sizing: border-box;
+    height: 18px;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--secondary-text-color);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 18px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .family-chart-periods .family-chart-readout-period + .family-chart-readout-period::before {
+    content: "·";
+    margin: 0 6px;
+  }
+  .family-chart-periods .family-chart-period-swatch,
+  .family-chart-periods .family-chart-lane-marker-swatch {
+    margin-inline-end: 5px;
+    vertical-align: -0.5px;
+  }
+  .family-chart-periods .family-chart-lane-marker-swatch {
+    vertical-align: -1.5px;
   }
   .family-chart-legend .family-chart-gap-note {
     margin-inline-start: auto;
@@ -1460,6 +1779,100 @@ const pt=t=>(e,i)=>{void 0!==i?i.addInitializer(()=>{customElements.define(t,e)}
     stroke-width: 1;
     vector-effect: non-scaling-stroke;
   }
+  /* Bands: time ranges without data yet. Hatched by default so they do not read as a value. */
+  .family-chart-band {
+    stroke: none;
+    pointer-events: none;
+  }
+  .family-chart-band[data-pattern="tint"] {
+    fill: ${s(Zi)};
+    opacity: 0.55;
+  }
+  .family-chart-band-line {
+    stroke: ${s(Zi)};
+    stroke-width: 1.5;
+  }
+  .family-chart .family-chart-band-label,
+  .family-chart .family-chart-lane-label,
+  .family-chart .family-chart-marker-label {
+    text-anchor: start;
+  }
+  .family-chart .family-chart-marker-label-end {
+    text-anchor: end;
+  }
+  .family-chart-marker {
+    stroke: ${s("var(--family-chart-marker, color-mix(in srgb, var(--primary-text-color) 55%, transparent))")};
+    stroke-width: 1.5;
+    vector-effect: non-scaling-stroke;
+  }
+  .family-chart-marker-dash {
+    stroke-dasharray: 3 3;
+  }
+  /* Lanes: rows of periods under the plot, flat fills on a quiet outlined track. */
+  .family-chart-lane-track {
+    fill: none;
+    stroke: var(--family-chart-grid, color-mix(in srgb, var(--primary-text-color) 13%, transparent));
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+  }
+  /* Text anchors are laid out left to right, also inside a right-to-left document. */
+  svg.family-chart {
+    direction: ltr;
+  }
+  /* Every period has an outline that holds 3:1 against the chart background in light and dark
+     themes, so a pale tone is still a visible shape. */
+  .family-chart-period {
+    fill: ${s(Di("planned"))};
+    stroke: ${s(Ki)};
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+  }
+  .family-chart-period[data-tone="active"] {
+    fill: ${s(Di("active"))};
+    animation: family-chart-period-pulse var(--family-chart-period-active-duration, 2.4s) ease-in-out infinite;
+  }
+  .family-chart-period[data-tone="done"] {
+    fill: ${s(Di("done"))};
+  }
+  .family-chart-period[data-tone="extra"] {
+    fill: ${s(Di("extra"))};
+  }
+  .family-chart-period[data-tone="warning"] {
+    fill: ${s(Di("warning"))};
+  }
+  .family-chart-period[data-tone="muted"] {
+    fill: ${s(Di("muted"))};
+  }
+  .family-chart-period-hatch {
+    stroke: none;
+    pointer-events: none;
+  }
+  .family-chart-period-hatch-line {
+    stroke: ${s(Vi)};
+    stroke-width: 1;
+  }
+  .family-chart-period-bars-line {
+    stroke-width: 1.5;
+  }
+  .family-chart-lane-marker {
+    stroke: var(--family-chart-lane-marker, var(--primary-text-color));
+    stroke-width: 2;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .family-chart-lane[data-muted] .family-chart-lane-label,
+  .family-chart-lane[data-muted] .family-chart-lane-marker {
+    opacity: 0.6;
+  }
+  @keyframes family-chart-period-pulse {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.55;
+    }
+  }
   .family-chart-dot {
     pointer-events: none;
   }
@@ -1501,34 +1914,37 @@ const pt=t=>(e,i)=>{void 0!==i?i.addInitializer(()=>{customElements.define(t,e)}
     .family-chart-bar {
       transition: none;
     }
+    .family-chart-period[data-tone="active"] {
+      animation: none;
+    }
     .family-chart-skeleton {
       animation: none;
       background: color-mix(in srgb, var(--primary-text-color) 6%, transparent);
     }
   }
-`;let Si=class extends ht{constructor(){super(...arguments),this.configured=!1,this.pending={},this.errors={},this.flow=new Qt(this,{onClose:()=>{this.confirmationEntity=void 0}}),this.confirmPowerOff=()=>{this.flow.active&&this.confirmationEntity&&this.confirmationEntity===this.entityId("printer")&&"on"===this.switchState("printer")&&!this.pending.printer&&(this.flow.forceClose(),this.send("printer","off"))}}willUpdate(t){this.configured=!(!this.entityId("printer")&&!this.entityId("purifier"));for(const e of["printer","purifier"]){const i="printer"===e?"printerPowerEntity":"airPurifierEntity";t.has(i)&&(this.clearRequest(e),this.errors={...this.errors,[e]:void 0},"printer"===e&&this.flow.forceClose(!1)),this.finishReportedRequest(e)}this.flow.active&&"off"===this.switchState("printer")&&this.flow.forceClose()}disconnectedCallback(){super.disconnectedCallback(),this.clearRequest("printer"),this.clearRequest("purifier"),this.confirmationEntity=void 0}entityId(t){const e="printer"===t?this.printerPowerEntity:this.airPurifierEntity;return e&&/^switch\.[a-z0-9_]+$/.test(e)?e:void 0}switchState(t){const e=this.entityId(t),i=e?this.hass?.states[e]?.state:void 0;return"on"===i||"off"===i?i:"unavailable"}label(t){return"printer"===t?"Printer power":"Air purifier"}clearRequest(t){const e=this.pending[t];e&&(e.timer&&clearTimeout(e.timer),this.pending={...this.pending,[t]:void 0})}finishReportedRequest(t){const e=this.pending[t];e?.acknowledged&&this.entityId(t)===e.entityId&&this.switchState(t)===e.target&&this.clearRequest(t)}toggle(t,e){if(this.pending[t]||!this.isConnected)return;const i=this.switchState(t);if("unavailable"!==i){if(this.errors={...this.errors,[t]:void 0},"printer"===t&&"on"===i)return this.confirmationEntity=this.entityId(t),void this.flow.open("power-off",e);this.send(t,"on"===i?"off":"on")}}async send(t,e){const i=this.entityId(t),r=this.switchState(t);if(!this.isConnected||!this.hass||!i||this.pending[t]||"unavailable"===r||r===e)return;const a={entityId:i,target:e,acknowledged:!1};this.pending={...this.pending,[t]:a},this.errors={...this.errors,[t]:void 0},a.timer=setTimeout(()=>{this.pending[t]===a&&(this.clearRequest(t),this.switchState(t)!==e&&(this.errors={...this.errors,[t]:`${this.label(t)}: Home Assistant has not confirmed the change. Check the switch before trying again.`}))},15e3);try{if(await this.hass.callService("switch","on"===e?"turn_on":"turn_off",{entity_id:i}),!this.isConnected||this.pending[t]!==a)return;a.acknowledged=!0,this.finishReportedRequest(t),this.requestUpdate()}catch(e){if(!this.isConnected||this.pending[t]!==a)return;this.clearRequest(t);const i=e instanceof Error?e.message:"object"==typeof e&&e&&"message"in e?String(e.message):"The request could not be completed.";this.errors={...this.errors,[t]:`${this.label(t)}: ${i}`}}}renderControl(t){if(!this.entityId(t))return V;if("purifier"===t&&this.entityId(t)===this.entityId("printer"))return V;const e=this.switchState(t),i=this.pending[t],r="unavailable"===e,a=this.label(t),n=r?"Unavailable":"on"===e?"On":"Off",s=r?`${a}: unavailable`:`${a}: ${n.toLowerCase()}. Turn ${"on"===e?"off":"on"}${"printer"===t&&"on"===e?"; confirmation required":""}`;return B`<button
+`,sr=["printer","purifier","light"];let or=class extends de{constructor(){super(...arguments),this.configured=!1,this.pending={},this.errors={},this.flow=new tt(this,{onClose:()=>{this.confirmationEntity=void 0}}),this.confirmPowerOff=()=>{this.flow.active&&this.confirmationEntity&&this.confirmationEntity===this.entityId("printer")&&"on"===this.switchState("printer")&&!this.pending.printer&&(this.flow.forceClose(),this.send("printer","off"))}}willUpdate(e){this.configured=sr.some(e=>!!this.entityId(e));for(const t of sr){const i="printer"===t?"printerPowerEntity":"light"===t?"lightEntity":"airPurifierEntity";e.has(i)&&(this.clearRequest(t),this.errors={...this.errors,[t]:void 0},"printer"===t&&this.flow.forceClose(!1)),this.finishReportedRequest(t)}this.flow.active&&"off"===this.switchState("printer")&&this.flow.forceClose()}disconnectedCallback(){super.disconnectedCallback();for(const e of sr)this.clearRequest(e);this.confirmationEntity=void 0}entityId(e){const t="printer"===e?this.printerPowerEntity:"light"===e?this.lightEntity:this.airPurifierEntity;return t&&("light"===e?/^light\.[a-z0-9_]+$/:/^switch\.[a-z0-9_]+$/).test(t)?t:void 0}switchState(e){const t=this.entityId(e),i=t?this.hass?.states[t]?.state:void 0;return"on"===i||"off"===i?i:"unavailable"}label(e){return"printer"===e?"Printer power":"light"===e?"Chamber light":"Air purifier"}clearRequest(e){const t=this.pending[e];t&&(t.timer&&clearTimeout(t.timer),this.pending={...this.pending,[e]:void 0})}finishReportedRequest(e){const t=this.pending[e];t?.acknowledged&&this.entityId(e)===t.entityId&&this.switchState(e)===t.target&&this.clearRequest(e)}toggle(e,t){if(this.pending[e]||!this.isConnected)return;const i=this.switchState(e);if("unavailable"!==i){if(this.errors={...this.errors,[e]:void 0},"printer"===e&&"on"===i)return this.confirmationEntity=this.entityId(e),void this.flow.open("power-off",t);this.send(e,"on"===i?"off":"on")}}async send(e,t){const i=this.entityId(e),r=this.switchState(e);if(!this.isConnected||!this.hass||!i||this.pending[e]||"unavailable"===r||r===t)return;const a={entityId:i,target:t,acknowledged:!1};this.pending={...this.pending,[e]:a},this.errors={...this.errors,[e]:void 0},a.timer=setTimeout(()=>{this.pending[e]===a&&(this.clearRequest(e),this.switchState(e)!==t&&(this.errors={...this.errors,[e]:`${this.label(e)}: Home Assistant has not confirmed the change. Check the switch before trying again.`}))},15e3);try{if(await this.hass.callService("light"===e?"light":"switch","on"===t?"turn_on":"turn_off",{entity_id:i}),!this.isConnected||this.pending[e]!==a)return;a.acknowledged=!0,this.finishReportedRequest(e),this.requestUpdate()}catch(t){if(!this.isConnected||this.pending[e]!==a)return;this.clearRequest(e);const i=t instanceof Error?t.message:"object"==typeof t&&t&&"message"in t?String(t.message):"The request could not be completed.";this.errors={...this.errors,[e]:`${this.label(e)}: ${i}`}}}renderControl(e){if(!this.entityId(e))return Z;if("purifier"===e&&this.entityId(e)===this.entityId("printer"))return Z;const t=this.switchState(e),i=this.pending[e],r="unavailable"===t,a=this.label(e),n=r?"Unavailable":"on"===t?"On":"Off",s=r?`${a}: unavailable`:`${a}: ${n.toLowerCase()}. Turn ${"on"===t?"off":"on"}${"printer"===e&&"on"===t?"; confirmation required":""}`;return G`<button
       class="family-action accessory"
       type="button"
-      data-accessory=${t}
+      data-accessory=${e}
       role=${r?"button":"switch"}
-      aria-checked=${r?V:String("on"===e)}
+      aria-checked=${r?Z:String("on"===t)}
       aria-label=${s}
       aria-busy=${String(!!i)}
       title=${s}
       ?disabled=${r||!!i}
-      @click=${e=>this.toggle(t,e.currentTarget)}
+      @click=${t=>this.toggle(e,t.currentTarget)}
     >
-      ${i?ne():B`<ha-icon .icon=${"printer"===t?"mdi:power":"mdi:air-purifier"} aria-hidden="true"></ha-icon>`}
+      ${i?ct():G`<ha-icon .icon=${"printer"===e?"mdi:power":"light"===e?"mdi:lightbulb-outline":"mdi:air-purifier"} aria-hidden="true"></ha-icon>`}
       <span class="copy"><span class="label">${a}</span>
         <span class="state" aria-live="polite">${n}${i?" · Updating…":""}</span>
       </span>
-    </button>`}render(){if(!this.entityId("printer")&&!this.entityId("purifier"))return V;const t=["printing","preparing","paused"].includes(this.printerStatus||"");return B`
-      <div class="controls">${this.renderControl("printer")}${this.renderControl("purifier")}</div>
-      <div class="errors">${["printer","purifier"].map(t=>this.errors[t]?le({message:this.errors[t],tone:"error",action:{label:"Dismiss",onClick:()=>{this.errors={...this.errors,[t]:void 0}}}}):V)}</div>
-      ${Xt(this.flow,{title:"Turn off printer?",footerLayout:"equal",ariaDescribedBy:"power-off-description",content:B`<p id="power-off-description">This cuts power to the printer.${t?" A print is in progress or paused and will be interrupted.":" Make sure printing and cooling have finished."}</p>
-          ${"unavailable"===this.switchState("printer")?B`<p>Printer power is unavailable. Wait for it to reconnect.</p>`:V}`,footer:B`${se({label:"Cancel",onClick:this.flow.close,initialFocus:!0})}
-          ${se({label:"Turn off printer",icon:"mdi:power",emphasis:"destructive",disabled:"on"!==this.switchState("printer")||!!this.pending.printer,onClick:this.confirmPowerOff})}`})}
-    `}};Si.styles=[Tt,he,Ut,o`
+    </button>`}render(){if(!sr.some(e=>this.entityId(e)))return Z;const e=["printing","preparing","paused"].includes(this.printerStatus||"");return G`
+      <div class="controls">${sr.map(e=>this.renderControl(e))}</div>
+      <div class="errors">${sr.map(e=>this.errors[e]?mt({message:this.errors[e],tone:"error",action:{label:"Dismiss",onClick:()=>{this.errors={...this.errors,[e]:void 0}}}}):Z)}</div>
+      ${it(this.flow,{title:"Turn off printer?",footerLayout:"equal",ariaDescribedBy:"power-off-description",content:G`<p id="power-off-description">This cuts power to the printer.${e?" A print is in progress or paused and will be interrupted.":" Make sure printing and cooling have finished."}</p>
+          ${"unavailable"===this.switchState("printer")?G`<p>Printer power is unavailable. Wait for it to reconnect.</p>`:Z}`,footer:G`${dt({label:"Cancel",onClick:this.flow.close,initialFocus:!0})}
+          ${dt({label:"Turn off printer",icon:"mdi:power",emphasis:"destructive",disabled:"on"!==this.switchState("printer")||!!this.pending.printer,onClick:this.confirmPowerOff})}`})}
+    `}};or.styles=[je,ft,He,o`
     :host { display: block; color: var(--primary-text-color); }
     :host([hidden]), :host(:not([configured])) { display: none; }
     .controls { display: flex; flex-wrap: wrap; gap: var(--family-grid-gap); }
@@ -1554,7 +1970,161 @@ const pt=t=>(e,i)=>{void 0!==i?i.addInitializer(()=>{customElements.define(t,e)}
     .family-notice { margin: 0; }
     .family-dialog-body p { margin: 0; font-size: 14px; line-height: 1.5; }
     .family-dialog-body p + p { margin-top: 12px; }
-  `],t([ft({attribute:!1})],Si.prototype,"hass",void 0),t([ft({attribute:!1})],Si.prototype,"printerPowerEntity",void 0),t([ft({attribute:!1})],Si.prototype,"airPurifierEntity",void 0),t([ft({attribute:!1})],Si.prototype,"printerStatus",void 0),t([ft({type:Boolean,reflect:!0})],Si.prototype,"configured",void 0),t([gt()],Si.prototype,"pending",void 0),t([gt()],Si.prototype,"errors",void 0),Si=t([pt("printer-accessory-controls")],Si);const Ei=3e5;function Ai(t){return"overview"===t?120:160}function zi(t){return`power-${t}`}function Mi(t,e,i,r){const a={start:i,end:r,bucketMs:Ei};return{chartPower:ci(t,a),chartCurrent:ci(e,a)}}function Pi(t){return t.map(t=>null!==t.v&&t.v<0?{...t,v:0}:t)}function Ri(t){const e=t.map(t=>t.v).filter(t=>null!==t&&Number.isFinite(t));return e.length?Math.max(...e):null}function Ti(t,e,i){const r=Pi(t.chartPower),a=Pi(t.chartCurrent),n=Ri(r),s=Ri(a),o=[`Power and current for the last ${Re(e,(t.chartEnd-t.chartStart)/36e5,{maximumFractionDigits:1})} hours.`,null===n?"Power unavailable.":`Highest plotted power ${Re(e,n,{digits:0})} watts.`,null===s?"Current unavailable.":`Highest plotted current ${Re(e,s,{maximumFractionDigits:2})} amps.`].join(" "),l={id:"power",label:"Power",points:r,curve:"step",intervalMs:Ei,format:t=>function(t,e){return Math.abs(t)>=1e4?Re(e,t/1e3,{maximumFractionDigits:1,unit:"kW"}):Re(e,t,{digits:0,unit:"W"})}(t,e)},c={id:"current",label:"Current",points:a,curve:"step",intervalMs:Ei,axis:"secondary",emphasis:"secondary",format:t=>Re(e,t,{maximumFractionDigits:2,unit:"A"})},h=[...null!==n?[l]:[],...null!==s?[c]:[]];return{id:zi(i),label:"Power and current",description:o,series:h.length?h:[l,c],domain:{start:t.chartStart,end:t.chartEnd},height:Ai(i),hass:e,axes:{primary:{includeZero:!0,minSpan:100,format:(t,i)=>function(t,e,i){return Math.max(Math.abs(e.min),Math.abs(e.max))>=1e4?Re(i,t/1e3,{digits:Je(e.step/1e3),unit:"kW"}):Re(i,t,{digits:Je(e.step),unit:"W"})}(t,i,e)},secondary:{includeZero:!0,minSpan:1,format:(t,i)=>Re(e,t,{digits:Je(i.step),unit:"A"})}},nowMarker:!1,emptyMessage:"No recorded power data for this period."}}const Li=[Tt,Lt,Ft,Dt,Nt,Ut,be,pe,he,Ci,Ne,o`
+  `],e([fe({attribute:!1})],or.prototype,"hass",void 0),e([fe({attribute:!1})],or.prototype,"printerPowerEntity",void 0),e([fe({attribute:!1})],or.prototype,"airPurifierEntity",void 0),e([fe({attribute:!1})],or.prototype,"lightEntity",void 0),e([fe({attribute:!1})],or.prototype,"printerStatus",void 0),e([fe({type:Boolean,reflect:!0})],or.prototype,"configured",void 0),e([ge()],or.prototype,"pending",void 0),e([ge()],or.prototype,"errors",void 0),or=e([pe("printer-accessory-controls")],or);const lr=36e5,cr=new Set(["unavailable","unknown","none","null",""]);function dr(e){return null==e||cr.has(String(e).trim().toLowerCase())}function hr(e){if("number"==typeof e)return Number.isFinite(e)?e:null;if("string"!=typeof e)return null;const t=e.trim();if(!t||cr.has(t.toLowerCase()))return null;const i=Number(t);return Number.isFinite(i)?i:null}function pr(e){return e?hr(e.state):null}function mr(e){return!!e&&!dr(e.state)}function ur(e){return String(e?.attributes.unit_of_measurement??"")}function fr(e,t){const i=hr(e);if(null===i)return null;const r=t.toLowerCase();return"kw"===r||r.includes("kilowatt")?1e3*i:"mw"===r||r.includes("milliwatt")?i/1e3:i}function gr(e,t){const i=hr(e);if(null===i)return null;const r=t.toLowerCase();return"wh"===r||r.includes("watt-hour")||r.includes("watt hour")?i/1e3:"mwh"===r||r.includes("megawatt")?1e3*i:i}function yr(e,t){const i=hr(e);if(null===i)return null;const r=t.toLowerCase();return r.includes("/mwh")||r.includes("per mwh")?i/1e3:r.includes("c/kwh")||r.includes("cent/kwh")||r.includes("¢/kwh")?i/100:i}function vr(e,t){const i=hr(e);return null===i?null:"ma"===t.toLowerCase()?i/1e3:i}function br(e){return e?fr(e.state,ur(e)):null}function xr(e){return e?yr(e.state,ur(e)):null}function wr(e){return e?vr(e.state,ur(e)):null}function $r(e,t){if(t)return t.toUpperCase();const i=ur(e),r=i.match(/\b([A-Z]{3})\b/);return r?r[1]:i.includes("€")?"EUR":i.includes("$")?"USD":i.includes("£")?"GBP":i.toLowerCase().includes("kr")?"SEK":void 0}const _r={running:"printing",printing:"printing",print:"printing",prepare:"preparing",preparing:"preparing",slicing:"preparing",init:"preparing",initializing:"preparing",pause:"paused",paused:"paused",finish:"finished",finished:"finished",completed:"finished",complete:"finished",success:"finished",failed:"failed",failure:"failed",error:"failed",idle:"idle",ready:"idle",standby:"idle",offline:"offline",disconnected:"offline",unavailable:"unavailable",unknown:"unknown"};function kr(e){const t=String(e??"").trim().toLowerCase();return _r[t]??"unknown"}function Sr(e){return"printing"===e||"preparing"===e||"paused"===e}function Cr(e){return"idle"===e||"finished"===e||"failed"===e}function zr(e){const t=kr(e?.printer.state);return"off"===e?.online?.state&&"unavailable"!==t?"offline":t}function Mr(e){return"printing"===e||"preparing"===e}function Ar(e){switch(e){case"printing":return"Printing";case"preparing":return"Preparing";case"paused":return"Paused";case"finished":return"Finished";case"failed":return"Failed";case"idle":return"Idle";case"offline":return"Offline";case"unavailable":return"Unavailable";default:return"Unknown"}}function Er(e){if(!e||dr(e))return"—";const t=e.replace(/_/g," ").trim();return t?t.charAt(0).toUpperCase()+t.slice(1):"—"}function Tr(e){return e.length?1===e.length?`background-color:${e[0]}`:`background-image:linear-gradient(135deg,${e.join(",")})`:""}function Lr(e){switch(e){case"printing":case"preparing":return"accent";case"paused":return"warning";case"finished":return"success";case"failed":return"error";default:return"neutral"}}function Pr(e){const t="string"==typeof e?e.trim():"";if(!/^#[0-9a-f]{6,8}$/i.test(t))return"";const i=t.slice(0,7).toLowerCase();return"#000000"===i&&9===t.length&&t.endsWith("00")?"":i}function Fr(e,t){const i=e.attributes||{},r="?"===e.state.trim()||"?"===String(i.name??"").trim(),a=!0===i.empty||dr(e.state)||r&&!1!==i.empty,n=r&&!a,s=function(e){const t=Array.isArray(e.cols)?e.cols.map(Pr).filter(e=>!!e):[],i=Pr(e.color);return i&&!t.includes(i)?[i]:t}(i),o=String(i.type||i.filament_id||"").trim();return{name:a?"Empty":n?"Unknown filament":String(i.name||e.state||"Filament"),type:"?"===o?"":o,color:Pr(i.color)||s[0]||"",colors:s,empty:a,unknown:n,reported:!dr(e.state),loaded:"boolean"==typeof i.in_extruder?i.in_extruder:t,nozzleMin:Dr(i.nozzle_temp_min),nozzleMax:Dr(i.nozzle_temp_max),filamentId:String(i.filament_id??""),tagged:(l=i.tag_uid,"string"==typeof l&&/^[0-9a-f]+$/i.test(l)&&!/^0+$/.test(l))};var l}const Rr={printer:null,aliases:new Map,keys:new Map};let Nr;function jr(e,t){const i=e.attributes||{},r=hr(i.remain);return{...Fr(e,t),id:e.entity_id,slot:hr(i.slot)??0,remain:null===r||r<0?null:Math.max(0,r),remainEnabled:!1!==i.remain_enabled,active:t,dryTemperature:Dr(i.dry_temp),dryHours:Dr(i.dry_time)}}function Dr(e){const t=hr(e);return null!==t&&t>0?t:null}function Ir(e,t,i){const r=t.printer_entity?e[t.printer_entity]:void 0;if(!r)return null;const a=function(e,t){if(t)return t.replace(/^(sensor|binary_sensor|camera|image|light)\./,"");const i=/^sensor\.(.+)_print_status$/.exec(e);if(i)return i[1];const r=e.split(".")[1]||"";return r?r.replace(/_(print_)?status$/,""):null}(t.printer_entity,t.entity_prefix);if(!a)return null;const n=function(e,t,i){const r=e?.entities,a=r?.[t]?.device_id;if(!r||!a)return Rr;const n=e?.devices,s=`${t}|${i}`;if(Nr?.entities===r&&Nr.devices===n&&Nr.key===s)return Nr.family;const o={printer:a,aliases:new Map,keys:new Map},l=new RegExp(`^([a-z_]+)\\.(?:.+_)?${c=i,c.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")}_(.+)$`);var c;for(const[e,t]of Object.entries(r)){const i=t.device_id;if(!i||t.platform&&"bambu_lab"!==t.platform)continue;if(i!==a&&n?.[i]?.via_device_id!==a)continue;const r=e.slice(0,e.indexOf(".")),s=l.exec(e);if(s&&!o.aliases.has(`${r}.${s[2]}`)&&o.aliases.set(`${r}.${s[2]}`,e),t.translation_key){const a=`${i}|${r}|${t.translation_key}`;o.keys.set(a,o.keys.has(a)?null:e)}}return Nr={entities:r,devices:n,key:s,family:o},o}(i,t.printer_entity,a),s=(t,i,r,s=n.printer)=>{const o=n.aliases.get(`${t}.${i}`),l=r&&s?n.keys.get(`${s}|${t}|${r}`):void 0;return e[`${t}.${a}_${i}`]??(o?e[o]:void 0)??(l?e[l]:void 0)??null},o=(t,i,r)=>(r?e[r]:void 0)??s(t,i),l=e=>{const t=`sensor.${a}_`;return e.startsWith(t)?e.slice(t.length):null},c=new Map;for(const[t,i]of n.aliases)t.startsWith("sensor.")&&e[i]&&c.set(t.slice(7),i);for(const t of Object.keys(e)){const e=l(t);e&&c.set(e,t)}const d=e=>i?.entities?.[e]?.device_id??null,h=e=>String(e&&i?.devices?.[e]?.model||""),p=o("sensor","active_tray"),m=hr(p?.attributes?.ams_index),u=hr(p?.attributes?.tray_index),f=/^ams_(\d+)_tray_(\d+)$/,g=new Map;for(const[t,i]of c){const r=f.exec(t);if(!r)continue;const a=Number(r[1]),n=Number(r[2]),s=!0===e[i].attributes?.active||null!==m&&a-1===m&&n-1===u,o=jr(e[i],s);o.slot=n;const l=g.get(a)??[];l.push(o),g.set(a,l)}const y=[...g.entries()].sort(([e],[t])=>e-t).map(([e,t])=>{const i=`ams_${e}`,r=t.map(e=>d(e.id)).find(e=>!!e)??null,a=(e,t,a)=>s(e,`${i}_${t}`,a,r),n=a("binary_sensor","drying","drying");return{index:e,label:`AMS ${e}`,deviceId:r,model:h(r),active:"on"===a("binary_sensor","active","active_ams")?.state||t.some(e=>e.active),drying:"on"===n?.state,dryingRemaining:hr(a("sensor","remaining_drying_time","remaining_drying_time")?.state),dryingSensor:n,dryingBlocked:a("sensor","drying_blocked_by","drying_blocked"),dryingTemperature:a("sensor","drying_temperature","drying_temperature"),dryingDuration:a("sensor","drying_duration","drying_duration"),dryingFilament:a("sensor","drying_filament","drying_filament"),status:a("sensor","status","ams_status"),connectedNozzle:a("sensor","connected_nozzle","connected_nozzle"),temperature:a("sensor","temperature","ams_temp"),humidity:a("sensor","humidity","humidity"),trays:t.sort((e,t)=>e.slot-t.slot)}}),v=/^externalspool(\d*)_external_spool$/,b=[];for(const[t,i]of[...c].sort(([e],[t])=>e.localeCompare(t))){const r=v.exec(t);if(!r)continue;const a=e[i],n=a.attributes||{},o=r[1]?Number(r[1]):1,l=!0===n.active||"on"===s("binary_sensor",`externalspool${o>1?o:""}_active`)?.state;b.push({...Fr(a,l),id:i,index:o,label:o>1?`External spool ${o}`:"External spool",nozzle:null,remain:hr(n.remain),remainEnabled:!1!==n.remain_enabled,active:l,deviceId:d(i)})}if(b.length>1||b.some(e=>e.index>1)||/^(H2C|H2D|X2D)/i.test(h(n.printer))||!!s("sensor","active_nozzle","active_nozzle")||["left","right"].some(e=>!!o("sensor",`${e}_nozzle_temperature`)||!!s("binary_sensor",`${e}_extruder_filament`,`${e}_extruder_filament_state`))||y.some(e=>!!e.connectedNozzle))for(const e of b)e.nozzle=1===e.index?"left":"right",e.label=1===e.index?"Left external spool":"Right external spool";const x=(e,t,i)=>{const r=s(e,t,i);if(!r||!n.printer)return r;const a=d(r.entity_id);return a&&a!==n.printer?null:r},w=(t,r)=>r.flatMap(([a,s,o])=>{let l=x(t,a,s);const c=l&&i?.entities?.[l.entity_id]?.translation_key;if(c&&c!==s&&r.some(([,e])=>e===c)){const i=n.keys.get(`${n.printer}|${t}|${s}`);l=i&&e[i]||null}return l?[{key:s,label:o,entity:l}]:[]}),$={pause:x("button","pause","pause"),resume:x("button","resume","resume"),stop:x("button","stop","stop"),retryFilament:x("button","retry_loading_filament","retry_load_filament"),doneFilament:x("button","filament_loaded","done_load_filament"),refresh:x("button","force_refresh","refresh"),beep:x("button","buzzer_beeping","buzzer_beeping"),silence:x("button","buzzer_silence","buzzer_silence"),alarm:x("button","buzzer_fire_alarm","buzzer_fire_alarm"),nozzleTarget:x("number","nozzle_target_temperature","target_nozzle_temperature"),bedTarget:x("number","bed_target_temperature","target_bed_temperature"),chamberTarget:x("number","chamber_target_temperature","target_chamber_temperature"),snapshotInterval:x("number","print_snapshot_interval","print_snapshot_interval"),speed:x("select","printing_speed","printing_speed"),airduct:x("select","airduct_mode","airduct_mode"),liveView:x("select","live_view_camera","liveview_camera"),fans:w("fan",[["part_fan","part_fan","Part cooling"],["left_aux_fan","left_aux_fan","Left auxiliary"],["right_aux_fan","right_aux_fan","Right auxiliary"],["exhaust_fan","exhaust_fan","Exhaust"],["chamber_fan","chamber_fan","Chamber"]]),lights:w("light",[["chamber_light","chamber_light","Chamber light"],["camera_light","camera_light","Camera light"],["heatbed_light","heatbed_light","Heatbed light"]]),switches:w("switch",[["enable_camera","camera","Camera"],["image_sensor_camera","imagecamera","Image sensor camera"],["prompt_sound","prompt_sound","Prompt sound"]])},_=o("sensor","printer_name"),k=o("sensor","serial_number");return{prefix:a,deviceId:n.printer,model:h(n.printer),controls:$,printer:r,name:t.name?.trim()||mr(_)&&String(_?.state).trim()||"3D printer",serial:mr(k)?String(k?.state):null,task:o("sensor","task_name"),progress:o("sensor","print_progress"),stage:o("sensor","current_stage"),remaining:o("sensor","remaining_time"),start:o("sensor","start_time"),end:o("sensor","end_time"),currentLayer:o("sensor","current_layer"),totalLayers:o("sensor","total_layer_count"),printWeight:o("sensor","print_weight"),printLength:o("sensor","print_length"),bedType:o("sensor","print_bed_type"),speedProfile:o("sensor","speed_profile"),printType:o("sensor","print_type"),gcodeFile:o("sensor","gcode_file_downloaded"),printableObjects:o("sensor","printable_objects"),bed:o("sensor","bed_temperature"),bedTarget:o("sensor","bed_target_temperature"),chamber:o("sensor","chamber_temperature"),chamberTarget:o("sensor","chamber_target_temperature"),nozzle:o("sensor","nozzle_temperature"),nozzleTarget:o("sensor","nozzle_target_temperature"),leftNozzle:o("sensor","left_nozzle_temperature"),leftNozzleTarget:o("sensor","left_nozzle_target_temperature"),leftNozzleType:o("sensor","left_nozzle_type"),leftNozzleSize:o("sensor","left_nozzle_size"),rightNozzle:o("sensor","right_nozzle_temperature"),rightNozzleTarget:o("sensor","right_nozzle_target_temperature"),rightNozzleType:o("sensor","right_nozzle_type"),rightNozzleSize:o("sensor","right_nozzle_size"),nozzleSize:o("sensor","nozzle_size"),coolingFan:o("sensor","cooling_fan_speed"),auxFan:o("sensor","aux_fan_speed"),chamberFan:o("sensor","chamber_fan_speed"),heatbreakFan:o("sensor","heatbreak_fan_speed"),hms:o("binary_sensor","hms_errors"),printError:o("binary_sensor","print_error"),online:o("binary_sensor","online"),door:o("binary_sensor","enclosure_door"),filament:o("binary_sensor","extruder_filament_state"),camera:o("camera","camera",t.camera_entity),coverImage:o("image","cover_image"),chamberLight:o("light","chamber_light"),heatbedLight:o("light","heatbed_light"),wifi:o("sensor","wi_fi_signal"),ip:o("sensor","ip_address"),mqttMode:o("sensor","mqtt_connection_mode"),sdCard:o("sensor","sd_card_status"),toolModule:o("sensor","tool_module"),firmware:o("binary_sensor","firmware_update"),lanMode:o("binary_sensor","developer_lan_mode"),activeTray:p,totalUsage:o("sensor","total_usage"),hybridBlocked:s("binary_sensor","hybrid_mqtt_blocks_control","hybrid_mode_blocks_control"),activeNozzle:s("sensor","active_nozzle","active_nozzle"),filamentChange:s("sensor","filament_change_status","filament_change_status"),skippedObjects:s("sensor","skipped_objects","skipped_objects"),elapsed:s("sensor","print_elapsed_time","print_elapsed_time"),topCover:s("binary_sensor","top_cover","top_cover_open"),leftFilament:s("binary_sensor","left_extruder_filament","left_extruder_filament_state"),rightFilament:s("binary_sensor","right_extruder_filament","right_extruder_filament_state"),leftTray:s("sensor","left_extruder_tray","left_extruder_tray"),rightTray:s("sensor","right_extruder_tray","right_extruder_tray"),storageFree:s("sensor","external_storage_free","external_storage_free"),storageTotal:s("sensor","external_storage_total","external_storage_total"),storageUsed:s("sensor","external_storage_used","external_storage_used"),lastTimelapse:s("sensor","last_timelapse","last_timelapse"),printSnapshot:s("image","print_snapshot","print_snapshot"),laserMaterial:s("sensor","laser_cutter_material","processing_material"),laserCheckIn:s("sensor","laser_check_in_remaining","check_in_remaining"),ams:y,external:b,power:t.power_entity?e[t.power_entity]??null:null,energy:t.energy_entity?e[t.energy_entity]??null:null,current:t.current_entity?e[t.current_entity]??null:null,voltage:t.voltage_entity?e[t.voltage_entity]??null:null,price:t.price_entity?e[t.price_entity]??null:null}}function Ur(e){if(!e||"on"!==e.state)return[];const t=e.attributes||{},i=Math.max(0,hr(t.Count)??0),r=[];for(let e=1;e<=i;e++){const i=String(t[`${e}-Error`]??"").trim();i&&r.push({code:String(t[`${e}-Code`]??"").trim(),message:i,severity:String(t[`${e}-Severity`]??"").trim()})}return r}function Or(e,t,i){const r=[`filter_entity_id=${encodeURIComponent(e.join(","))}`,`end_time=${encodeURIComponent(new Date(i).toISOString())}`,"minimal_response","no_attributes"];return`history/period/${encodeURIComponent(new Date(t).toISOString())}?${r.join("&")}`}function Hr(e,t){const i=new Map;return Array.isArray(e)?(e.forEach((e,r)=>{if(!Array.isArray(e)||0===e.length)return;const a=e[0],n="string"==typeof a?.entity_id&&a.entity_id||t[r];if(!n)return;const s=e.filter(e=>!!e&&"object"==typeof e&&"string"==typeof e.state&&"string"==typeof e.last_changed);s.length&&i.set(n,s)}),i):i}function qr(e){if(!e?.length)return[];const t=[];for(const i of e){const e=Date.parse(i.last_changed);Number.isFinite(e)&&t.push({t:e,state:i.state})}return t.sort((e,t)=>e.t-t.t),t.filter((e,i)=>i===t.length-1||e.t!==t[i+1].t)}function Br(e,t=e=>hr(e)){if(!e?.length)return[];const i=[];for(const r of e){const e=Date.parse(r.last_changed);Number.isFinite(e)&&i.push({t:e,v:dr(r.state)?null:t(r.state)})}return i.sort((e,t)=>e.t-t.t),i.filter((e,t)=>t===i.length-1||e.t!==i[t+1].t)}function Gr(e,t){let i,r=-1/0;for(const a of e){if(a.t>t+6e5)continue;const e=a.state.trim();e&&!dr(e)&&"?"!==e&&"0"!==e&&(a.t>=r&&(i=e,r=a.t))}return i}function Wr(e){return e.pricedEnergy=Math.max(0,e.energy-e.unpricedEnergy),e.averagePrice=e.pricedEnergy>1e-7?e.cost/e.pricedEnergy:null,e.complete=!e.gaps&&e.unpricedEnergy<1e-7,e}function Vr(e,t){let i=0,r=null;return(a,n,s)=>{let o=a;for(;i<t.length&&t[i].t<=o;)r=t[i++].v;for(;o<n;){const a=Math.min(n,t[i]?.t??n),l=s*(a-o);for(e.energy+=l,null!==r&&Number.isFinite(r)?e.cost+=l*r:e.unpricedEnergy+=l,o=a;i<t.length&&t[i].t<=o;)r=t[i++].v}}}function Zr(e,t,i,r){return t.length?function(e,t,i){const r={energy:0,cost:0,pricedEnergy:0,unpricedEnergy:0,averagePrice:null,gaps:!1,complete:!0},{start:a}=e,n=Math.max(a,e.end);if(!(n>a))return Wr(r);const s=Vr(r,i);let o=0;for(let e=0;e<t.length;e++){const i=t[e];if(i.t>=n)break;const r=Math.max(a,i.t),l=Math.min(n,t[e+1]?.t??n);if(l<=r)continue;if(null===i.v||!Number.isFinite(i.v)||i.v<0)continue;const c=i.v>2?Math.min(l,i.t+lr):l;c<=r||(s(r,c,i.v/36e5/1e3),o+=c-r)}return r.gaps=o<n-a,Wr(r)}(e,t,r):function(e,t,i){const r={energy:0,cost:0,pricedEnergy:0,unpricedEnergy:0,averagePrice:null,gaps:!1,complete:!0},{start:a}=e,n=Math.max(a,e.end);if(!(n>a))return Wr(r);const s=Vr(r,i);let o=0;for(let e=1;e<t.length;e++){const i=t[e-1],r=t[e];if(i.t>=n)break;const l=Math.max(a,i.t),c=Math.min(n,r.t),d=r.t-i.t;c<=l||d<=0||null===i.v||null===r.v||!Number.isFinite(i.v)||!Number.isFinite(r.v)||i.v<0||r.v<i.v||d>216e5||(s(l,c,(r.v-i.v)/d),o+=c-l)}return r.gaps=o<n-a,Wr(r)}(e,i,r)}function Kr(e,t,i,r,a=12e4){const n={...e};if(e.lastAt>0){const i=t-e.lastAt;if(i>0&&i<=a&&null!==e.lastPower&&Number.isFinite(e.lastPower)&&e.lastPower>=0){const t=e.lastPower*i/36e5/1e3;n.energy+=t,null!==e.lastPrice&&Number.isFinite(e.lastPrice)?n.cost+=t*e.lastPrice:n.unpricedEnergy+=t}else i>0&&(n.gaps=!0)}return n.lastAt=t,n.lastPower=i,n.lastPrice=r,n}function Yr(e){return Wr({energy:e.energy,cost:e.cost,pricedEnergy:0,unpricedEnergy:e.unpricedEnergy,averagePrice:null,gaps:e.gaps,complete:!1})}function Qr(e,t){const i="none"===e.numberFormat?{...t,useGrouping:!1}:t;try{return new Intl.NumberFormat(function(e){switch(e.numberFormat){case"comma_decimal":return["en-US","en"];case"decimal_comma":return["de","es","it"];case"space_comma":return["fr","sv","cs"];case"quote_decimal":return"de-CH";case"none":return"en-US";case"system":return;default:return e.locale||void 0}}(e),i)}catch{return new Intl.NumberFormat(void 0,i)}}function Xr(e,t={}){if(null==e||!Number.isFinite(e))return"—";if(!t.currency)return Qr(t,{minimumFractionDigits:2,maximumFractionDigits:2}).format(e);const i=Qr(t,{style:"currency",currency:t.currency,minimumFractionDigits:2,maximumFractionDigits:2});return e>0&&e<.005?`<${i.format(.01)}`:i.format(e)}function Jr(e,t={}){if(null==e||!Number.isFinite(e))return"—";const i=Math.abs(e)<1?3:2;return Qr(t,{minimumFractionDigits:i,maximumFractionDigits:i}).format(e)}function ea(e,t=1,i={}){return null!=e&&Number.isFinite(e)?Qr(i,{minimumFractionDigits:0,maximumFractionDigits:t}).format(e):"—"}function ta(e,t={}){return null!=e&&Number.isFinite(e)?e>0&&e<.01?`<${ea(.01,2,t)} kWh`:`${ea(e,2,t)} kWh`:"—"}function ia(e,t={}){return null!=e&&Number.isFinite(e)?Math.abs(e)>=1e4?`${ea(e/1e3,1,t)} kW`:`${ea(e,0,t)} W`:"—"}function ra(e,t={}){return null!=e&&Number.isFinite(e)?`${ea(e,2,t)} A`:"—"}function aa(e,t={}){return null!=e&&Number.isFinite(e)?`${ea(e,0,t)} V`:"—"}function na(e,t={}){return null!=e&&Number.isFinite(e)?`${ea(e,1,t)} °C`:"—"}function sa(e,t={}){return null!=e&&Number.isFinite(e)?`${ea(e,0,t)}%`:"—"}function oa(e,t=!0){if(null==e||!Number.isFinite(e)||e<0)return"—";const i=Math.round(e/6e4),r=Math.floor(i/1440),a=Math.floor(i%1440/60),n=i%60,s=[];return r&&s.push(`${r} d`),a&&s.push(`${a} h`),(n||!r&&!a)&&s.push(`${n} min`),t?s.slice(0,2).join(" "):s.join(" ")}function la(e,t=Date.now()){if(null==e||!Number.isFinite(e))return"—";const i=Math.max(0,t-e);return i<45e3?"just now":i<36e5?`${Math.round(i/6e4)} min ago`:i<864e5?`${Math.round(i/36e5)} h ago`:`${Math.round(i/864e5)} d ago`}function ca(e){if("12"===e.timeFormat)return"h12";if("24"===e.timeFormat)return"h23";try{const t="system"===e.timeFormat?void 0:e.locale,i=new Intl.DateTimeFormat(t,{hour:"numeric"}).resolvedOptions().hourCycle;return"h11"===i||"h12"===i?"h12":"h23"}catch{return}}function da(e,t,i){if(!Number.isFinite(e))return"—";const r={...i,timeZone:t.timeZone,...i.hour?{hourCycle:ca(t)}:{}};try{return new Intl.DateTimeFormat(t.locale||void 0,r).format(new Date(e))}catch{try{return new Intl.DateTimeFormat(void 0,r).format(new Date(e))}catch{return new Intl.DateTimeFormat(void 0,i).format(new Date(e))}}}function ha(e,t={}){return null==e?"—":da(e,t,{hour:"2-digit",minute:"2-digit"})}function pa(e,t={}){return null==e?"—":da(e,t,{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"})}function ma(e){const t=pr(e);if(null===t||t<0)return null;const i=ur(e).toLowerCase();return i.includes("min")?6e4*t:i.includes("s")&&!i.includes("h")?1e3*t:36e5*t}function ua(e,t){try{const i=new Intl.DateTimeFormat("en-US",{timeZone:t.timeZone,year:"numeric",month:"numeric",day:"numeric"}).formatToParts(new Date(e)),r=e=>Number(i.find(t=>t.type===e)?.value),a=Date.UTC(r("year"),r("month")-1,r("day"));return Number.isFinite(a)?Math.round(a/864e5):null}catch{return null}}function fa(e){if(!e||"object"!=typeof e)throw new Error("This card needs a configuration object.");if(void 0!==e.printer_entity&&"string"!=typeof e.printer_entity)throw new Error("printer_entity must be an entity id.");for(const t of["entity_prefix","name","power_entity","energy_entity","current_entity","voltage_entity","price_entity","camera_entity","printer_power_entity","air_purifier_entity","currency"])if(void 0!==e[t]&&"string"!=typeof e[t])throw new Error(`${t} must be a string.`);if(e.currency&&!/^[A-Za-z]{3}$/.test(e.currency))throw new Error("currency must be a three-letter ISO 4217 code.");for(const t of["printer_power_entity","air_purifier_entity"]){const i=e[t]?.trim();if(i&&!/^switch\.[a-z0-9_]+$/.test(i))throw new Error(`${t} must be a switch entity id.`)}if(e.printer_power_entity?.trim()&&e.printer_power_entity.trim()===e.air_purifier_entity?.trim())throw new Error("Printer power and air purifier must use different switch entities.");return{...e,printer_entity:e.printer_entity?.trim()||"",history_days:ga(e.history_days),show_camera:!1!==e.show_camera,show_ams:!1!==e.show_ams,show_controls:!1!==e.show_controls,printer_power_entity:e.printer_power_entity?.trim()||void 0,air_purifier_entity:e.air_purifier_entity?.trim()||void 0}}function ga(e){const t=hr(e);return null===t?7:Math.max(1,Math.min(30,Math.round(t)))}const ya=[1,10,50],va=45;function ba(e){return!!e&&"unavailable"!==e.state}function xa(e){const{controls:t}=e;if(!t.refresh&&!t.pause&&!t.stop)return"missing";const i=zr(e);return"offline"===i||"unavailable"===i?"offline":"on"===e.hybridBlocked?.state?"blocked":t.refresh&&!ba(t.refresh)?"off"===e.lanMode?.state?"blocked":"offline":"ready"}const wa=e=>"ready"===xa(e);function $a(e){const t=e.filamentChange?.state;return!dr(t)&&"idle"!==t&&"filament_loaded"!==t}function _a(e){return wa(e)&&ba(e.controls.retryFilament)&&ba(e.controls.doneFilament)}function ka(e){return wa(e)&&!!e.deviceId&&Cr(zr(e))&&!$a(e)&&!_a(e)}function Sa(e){return ka(e)&&(function(e){const t=pr(e.nozzle);return null!==t&&/F$/.test(ur(e.nozzle))?5*(t-32)/9:t}(e)??0)>=170}function Ca(e,t,i,r,a={}){const n=i(r);return n?{id:e,label:t,domain:"button",service:"press",data:{entity_id:n.entity_id},allowed:e=>wa(e)&&ba(i(e))&&i(e)?.entity_id===n.entity_id&&(a.allowed?.(e)??!0),confirmed:a.confirmed,timeoutMs:a.timeoutMs}:null}function za(e,t){const i={pause:"Pause",resume:"Resume",stop:"Stop print"}[t],r=e.task?.state,a=e.start?.state;return Ca(`job.${t}`,i,e=>e.controls[t],e,{allowed:e=>{const i=zr(e);return e.task?.state===r&&e.start?.state===a&&("pause"===t?"printing"===i||"preparing"===i:"resume"===t?"paused"===i:Sr(i))},confirmed:e=>{const i=zr(e);return Cr(i)||("pause"===t?"paused"===i:"resume"===t&&("printing"===i||"preparing"===i))},timeoutMs:45e3})}function Ma(e){return{min:hr(e.attributes.min)??0,max:hr(e.attributes.max)??0}}const Aa=e=>/F$/.test(ur(e??null));function Ea(e,t){const i=pr(e??null);return null!==i&&Math.abs(i-t)<(Aa(e)?1.01:.5)}function Ta(e,t){return null===t||t<=(Aa(e)?32:0)}function La(e,t,i,r,a){const n=a.controls[i];if(!n)return null;const{min:s,max:o}=Ma(n);if(!Number.isFinite(r)||r<s||r>o)return null;const l="nozzleTarget"===i?a.activeNozzle?.state:void 0;return{id:e,label:t,domain:"number",service:"set_value",data:{entity_id:n.entity_id,value:r},allowed:e=>wa(e)&&ba(e.controls[i])&&e.controls[i]?.entity_id===n.entity_id&&("nozzleTarget"!==i||e.activeNozzle?.state===l),confirmed:e=>Ea(e.controls[i],r)&&("nozzleTarget"!==i||e.activeNozzle?.state===l)}}function Pa(e,t,i,r,a){const n=a.controls[i];return n&&Fa(n).includes(r)?{id:e,label:t,domain:"select",service:"select_option",data:{entity_id:n.entity_id,option:r},allowed:e=>wa(e)&&ba(e.controls[i])&&Fa(e.controls[i]).includes(r),confirmed:e=>e.controls[i]?.state===r}:null}function Fa(e){const t=e?.attributes.options;return Array.isArray(t)?t.filter(e=>"string"==typeof e):[]}function Ra(e){if(!mr(e))return null;if("off"===e?.state)return 0;const t=hr(e?.attributes.percentage);return null===t?null:10*Math.round(t/10)}const Na=(e,t)=>e.find(e=>e.key===t)?.entity??null;function ja(e,t){return Ca(`machine.${t}`,{beep:"Beep",silence:"Silence",alarm:"Fire alarm sound",refresh:"Refresh printer data"}[t],e=>e.controls[t],e)}function Da(e,t){return Ca(`answer.${t}`,"retry"===t?"Retry loading":"Filament is out",e=>"retry"===t?e.controls.retryFilament:e.controls.doneFilament,e,{confirmed:e=>wa(e)&&!_a(e),timeoutMs:3e4})}const Ia=(e,t,i,r,a)=>({id:e,label:t,domain:"bambu_lab",service:i,data:r,...a});function Ua(e){return[...e.ams.flatMap(e=>e.trays),...e.external]}const Oa=(e,t)=>Ua(e).find(e=>e.id===t),Ha=e=>"X1E"!==e.model,qa="Older printer firmware does not support this from Home Assistant.";function Ba(e,t){return ka(e)&&Ha(e)&&!t.empty&&!t.loaded&&null!==t.nozzleMin&&null!==t.nozzleMax}function Ga(e){return!("nozzle"in e&&"left"===e.nozzle)}function Wa(e,t){return ka(e)&&Ha(e)&&t.loaded&&Ga(t)}function Va(e,t){return Ia("filament.load",`Load ${t}`,"load_filament",{entity_id:e.id},{allowed:t=>{const i=Oa(t,e.id);return!!i&&Ba(t,i)&&i.filamentId===e.filamentId},confirmed:t=>wa(t)&&($a(t)||!!Oa(t,e.id)?.loaded),confirmedLate:t=>wa(t)&&!!Oa(t,e.id)?.loaded,timeoutMs:45e3,hint:qa})}function Za(e,t,i){const r=t=>{const i=Oa(t,e.id);return wa(t)&&!!i?.reported&&!i.loaded};return Ia("filament.unload",`Unload ${i}`,"unload_filament",{device_id:t},{allowed:t=>{const i=Oa(t,e.id);return!!i&&Wa(t,i)},confirmed:e=>wa(e)&&$a(e)||r(e),confirmedLate:r,timeoutMs:45e3,hint:qa})}function Ka(e,t){return wa(e)&&!t.tagged&&Cr(zr(e))&&!$a(e)}function Ya(e){return"AMS 2 Pro"===e.model?65:"AMS HT"===e.model||"AMS 3H"===e.model?85:null}function Qa(e){const t=e.dryingBlocked?.attributes.reasons;return(Array.isArray(t)?t.map(String):dr(e.dryingBlocked?.state)?[]:[String(e.dryingBlocked?.state)]).filter(e=>e&&"none"!==e)}function Xa(e,t){return wa(e)&&!!t.deviceId&&null!==Ya(t)&&!t.drying&&!Qa(t).length}function Ja(e){const t=e.trays.filter(e=>!e.empty),i=t.filter(e=>null!==e.dryTemperature).sort((e,t)=>e.dryTemperature-t.dryTemperature),r=t.map(e=>e.dryHours??0).reduce((e,t)=>Math.max(e,t),0),a=Ya(e)??va,n=t.filter(e=>null===e.dryTemperature),s=n.length?va:i[0]?.dryTemperature??va;return{temperature:Math.min(a,Math.max(va,s)),hours:Math.min(24,Math.max(1,Math.round(r||8))),rotate:!1,limit:i[0]??null,unadvised:n}}const en=(e,t)=>e.ams.find(e=>e.index===t.index&&e.deviceId===t.deviceId);function tn(e){const t=e.printableObjects?.attributes.objects;if(!t||"object"!=typeof t)return[];const i=e.skippedObjects?.attributes.objects,r=new Set(Array.isArray(i)?i.map(String):[]);return Object.entries(t).filter(([e])=>/^\d+$/.test(e)).map(([e,t])=>({id:e,name:String(t||`Object ${e}`),skipped:r.has(e)}))}function rn(e){const t=zr(e);return wa(e)&&!!e.deviceId&&("printing"===t||"paused"===t)&&tn(e).filter(e=>!e.skipped).length>1}class an{constructor(e,t){this.host=e,this.source=t,this.requests=new Map,this.outcomes=new Map,this.unconfirmed=new Map,this.outcomeTimers=new Map,this.dismiss=e=>{clearTimeout(this.outcomeTimers.get(e)),this.outcomeTimers.delete(e),this.unconfirmed.delete(e),this.outcomes.delete(e)&&this.host.requestUpdate()},e.addController(this)}hostDisconnected(){this.reset()}reset(){for(const e of this.requests.values())clearTimeout(e.timer);for(const e of this.outcomeTimers.values())clearTimeout(e);this.requests.clear(),this.outcomes.clear(),this.unconfirmed.clear(),this.outcomeTimers.clear()}pending(e){return e.includes(".")?this.requests.has(e):[...this.requests.keys()].some(t=>t.startsWith(`${e}.`))}sectionOutcomes(e){return[...this.outcomes].filter(([t])=>t.startsWith(`${e}.`))}settle(){const{printer:e}=this.source();if(e){for(const[t,i]of this.requests)i.acknowledged&&i.command.confirmed?.(e)&&this.finish(t,i);for(const[t,i]of this.unconfirmed)(i.confirmedLate??i.confirmed)?.(e)&&this.dismiss(t)}}async send(e){const{hass:t,printer:i}=this.source();if(!e||!t||!i||!this.host.isConnected||this.requests.has(e.id))return;if(this.dismiss(e.id),!e.allowed(i))return void this.report(e.id,{tone:"warning",message:`${e.label}: the printer's state changed, so nothing was sent.`});const r={command:e,acknowledged:!1};this.requests.set(e.id,r),this.host.requestUpdate(),r.timer=setTimeout(()=>{this.requests.get(e.id)===r&&(this.finish(e.id,r,{tone:"warning",message:`${e.label}: the printer has not confirmed this. Check the printer before trying again.${e.hint?` ${e.hint}`:""}`}),this.unconfirmed.set(e.id,e))},e.timeoutMs??2e4);try{const i=await t.callService(e.domain,e.service,e.data,void 0,!1,!!e.response);if(this.requests.get(e.id)!==r)return;const a=e.response?function(e){const t=e?.response;return!1===t?.Success?String(t.Error||"The printer refused the command."):null}(i):null;if(a)return void this.finish(e.id,r,{tone:"error",message:`${e.label}: ${a}`});if(r.acknowledged=!0,!e.confirmed)return void this.finish(e.id,r,{tone:"neutral",message:`${e.label}: sent to the printer.`});this.settle()}catch(t){if(this.requests.get(e.id)!==r)return;this.finish(e.id,r,{tone:"error",message:`${e.label}: ${nn(t)}`})}}finish(e,t,i){clearTimeout(t.timer),this.requests.delete(e),i&&this.report(e,i),this.host.requestUpdate()}report(e,t){clearTimeout(this.outcomeTimers.get(e)),this.outcomeTimers.delete(e),this.outcomes.set(e,t),"neutral"===t.tone&&this.outcomeTimers.set(e,setTimeout(()=>this.dismiss(e),6e3)),this.host.requestUpdate()}}function nn(e){return e instanceof Error&&e.message?e.message:e&&"object"==typeof e&&"message"in e&&e.message?String(e.message):"The request could not be completed."}const sn={task_occupied:"a print or another task is running",insufficient_power:"there is not enough power",insufficient_power_need_plugin_power:"the AMS needs its own power adapter",ams_busy:"the AMS is busy",filament_at_ams_outlet:"filament is in the AMS outlet; unload it first",filament_at_ams_outlet_manual_unload:"filament is in the AMS outlet; pull it out by hand",initiating_drying:"drying is already starting",drying_in_progress:"it is already drying",closing_drying:"drying is still stopping",not_supported_in_2d_mode:"drying is not available in 2D mode",upgrading:"a firmware update is running"},on={silent:"50%",standard:"100%",sport:"124%",ludicrous:"166%"},ln=(e,t,i)=>Math.min(i,Math.max(t,Math.round(e)));class cn{constructor(e,t,i){this.host=e,this.flow=t,this.context=i,this.targets=new Map,this.targetsSent=new Map,this.fans=new Map,this.fansSent=new Map,this.jogStep=10,this.spoolId="",this.filamentTarget="",this.skipIds=new Set,this.filamentsLoading=!1,this.filamentsError="",this.commands=new an(e,()=>({hass:i.hass(),printer:i.printer()}))}reset(){this.commands.reset(),this.closed(),this.filaments=void 0,this.filamentsError="",this.filamentsLoading=!1}closed(){this.confirmation=void 0,this.targets.clear(),this.targetsSent.clear(),this.fans.clear(),this.fansSent.clear(),this.dryingPlan=void 0,this.skipIds.clear(),this.filamentDraft=void 0}guard(){return"filament"===this.flow.current&&this.filamentDraft?.dirty?{dirty:!0,message:"Discard the filament changes?",discard:()=>{this.filamentDraft=void 0}}:void 0}settle(){this.commands.settle();const e=this.context.printer();if(!e)return;const t=e.activeNozzle?.state;t!==this.nozzleSide&&this.targets.delete("nozzleTarget"),this.nozzleSide=t;for(const[t,i]of this.targets){const r=e.controls[t];(pr(r)===i||this.targetsSent.get(t)===i&&Ea(r,i))&&(this.targets.delete(t),this.targetsSent.delete(t))}}filamentQuestion(){const e=this.context.printer();return e&&(_a(e)||this.commands.pending("answer"))?this.commands.pending("answer")?mt({title:"Loading filament",message:"Waiting for the printer…",tone:"neutral"}):mt({title:"Is filament coming out of the nozzle?",message:"The printer is waiting for an answer. Look at the nozzle first.",tone:"warning",action:{label:"Yes, it is out",onClick:()=>{this.commands.send(Da(e,"done"))}},actions:[{label:"No, retry",onClick:()=>{this.commands.send(Da(e,"retry"))}}]}):Z}jobRow(e={}){const t=this.context.printer();if(!t)return Z;const{controls:i}=t,r=zr(t),a=Sr(r)&&"ready"===xa(t)&&!(!i.pause&&!i.stop),n=!1===e.feedback?Z:this.feedback("job","answer");if(!a)return n;const s=["job.pause","job.resume","job.stop"].some(e=>this.commands.pending(e));return G`<div class="job-controls">
+        ${dt("paused"===r?{label:"Resume",icon:"mdi:play",emphasis:"primary",pending:this.commands.pending("job.resume"),pendingLabel:"Resuming…",disabled:s||!ba(i.resume),onClick:()=>{this.commands.send(za(t,"resume"))}}:{label:"Pause",icon:"mdi:pause",hasPopup:"dialog",pending:this.commands.pending("job.pause"),pendingLabel:"Pausing…",disabled:s||!ba(i.pause),onClick:e=>this.confirmJob("pause",e)})}
+        ${dt({label:"Stop",icon:"mdi:stop",emphasis:"destructive",hasPopup:"dialog",ariaLabel:"Stop print",pending:this.commands.pending("job.stop"),pendingLabel:"Stopping…",disabled:this.commands.pending("job.stop")||!ba(i.stop),onClick:e=>this.confirmJob("stop",e)})}
+      </div>
+      ${n}`}confirmJob(e,t){const i=this.context.printer(),r=i&&za(i,e);if(!i||!r)return;const a=mr(i.task)?`“${i.task.state}”`:"The current print";this.confirm("stop"===e?{title:"Stop print?",body:`${a} will be cancelled. A stopped print cannot be continued.`,action:"Stop print",icon:"mdi:stop",destructive:!0,command:r}:{title:"Pause print?",body:`${a} will pause where it is. A long pause can leave a visible line on the part.`,action:"Pause print",icon:"mdi:pause",command:r},t?.currentTarget)}unitDetails(e,t){const i=this.context.printer();if(!i)return Z;const r=e.status&&mr(e.status)&&"idle"!==e.status.state?Er(e.status.state):null,a=[e.connectedNozzle&&mr(e.connectedNozzle)?"track_switch"===e.connectedNozzle.state?"Track switch":`${Er(e.connectedNozzle.state)} nozzle`:null,r].filter(e=>!!e).join(" · "),n=t&&!!e.deviceId&&null!==Ya(e)&&"ready"===xa(i);if(!a&&!n)return Z;const s=this.dryingUnit?.index===e.index;return G`<div class="ams-details">
+      ${a?G`<span class="ams-facts">${a}</span>`:Z}
+      ${n?e.drying?dt({label:"Stop drying",icon:"mdi:stop",ariaLabel:`Stop drying ${e.label}`,pending:s&&this.commands.pending("drying.stop"),pendingLabel:"Stopping…",disabled:this.commands.pending("drying"),onClick:()=>{this.dryingUnit={index:e.index,deviceId:e.deviceId},this.commands.send(function(e){return e.deviceId?Ia("drying.stop",`Stop drying ${e.label}`,"stop_filament_drying",{device_id:e.deviceId},{allowed:t=>wa(t)&&!!en(t,e)?.drying,confirmed:t=>{const i=en(t,e);return wa(t)&&!!i&&mr(i.dryingSensor)&&!i.drying},timeoutMs:6e4}):null}(e))}}):dt({label:"Dry filament",icon:"mdi:hair-dryer-outline",ariaLabel:`Dry filament in ${e.label}`,hasPopup:"dialog",pending:s&&this.commands.pending("drying.start"),pendingLabel:"Starting…",disabled:this.commands.pending("drying"),onClick:()=>this.openDrying(e)}):Z}
+    </div>`}openSpool(e,t){this.spoolId=e,this.context.open("tray",t)}spool(){const e=this.context.printer(),t=e&&Ua(e).find(e=>e.id===this.spoolId);if(!e||!t)return null;const i=e.ams.find(e=>e.trays.some(e=>e.id===t.id));return{spool:t,unit:i,label:"slot"in t?`${i?.label??"AMS"} tray ${t.slot}`:t.label}}openDrying(e){this.dryingUnit={index:e.index,deviceId:e.deviceId};const{temperature:t,hours:i,rotate:r}=Ja(e);this.dryingPlan={temperature:t,hours:i,rotate:r},this.context.open("drying")}view(e){const t=this.context.printer();if(!t)return{title:"control"===e?"Printer control":"Printer",content:mt({message:"Printer data is unavailable. It will return when the entity reconnects.",tone:"warning"})};switch(e){case"confirm":return this.confirmView(t);case"tray":return this.spoolView(t);case"drying":return this.dryingView(t);case"skip":return this.skipView(t);case"filament":return this.filamentView(t);default:return{title:"Printer control",content:this.controlContent(t),wide:!0}}}confirm(e,t){this.confirmation=e,this.context.open("confirm",t)}leave(e=1){for(let t=0;t<e;t++){if(!this.flow.canBack)return void this.flow.close();this.flow.back()}}confirmView(e){const t=this.confirmation;if(!t)return{title:"Confirm",content:Z};const i=t.command.allowed(e);return{title:t.title,describedBy:"printer-confirm-description",equalFooter:!0,content:G`<div class="confirm-copy">
+        <p id="printer-confirm-description">${t.body}</p>
+        ${i?Z:mt({message:"The printer's state has changed. This action no longer applies.",tone:"warning"})}
+      </div>`,footer:G`${dt({label:"Cancel",onClick:()=>this.leave(),initialFocus:!0})}
+        ${dt({label:t.action,icon:t.icon,disabled:!i,emphasis:t.destructive?"destructive":"primary",onClick:()=>{this.confirmation===t&&"confirm"===this.flow.current&&(this.confirmation=void 0,this.leave(t.back??1),t.onSend?.(),this.commands.send(t.command))}})}`}}feedback(...e){const t=e.flatMap(e=>this.commands.sectionOutcomes(e));return t.length?G`<div class="feedback">
+      ${t.map(([e,t])=>mt({message:t.message,tone:t.tone,action:{label:"Dismiss",onClick:()=>this.commands.dismiss(e)}}))}
+    </div>`:Z}section(e,t,i=""){const r=t.filter(e=>e!==Z);return r.length?G`<section class="group family-surface control-group ${i}"><h3>${e}</h3>${r}</section>`:Z}choice(e,t,i,r,a){return G`<div class="choice" role="group" aria-label=${e}>
+      ${Fa(t).map(e=>{const n=a?.(e);return ht({label:n?`${Er(e)} ${n}`:Er(e),pressed:t.state===e,disabled:this.commands.pending(i)||!ba(t),onClick:()=>{t.state!==e&&this.commands.send(r(e))}})})}
+    </div>`}controlContent(e){const t=xa(e),i="ready"===t;return G`<div class="modal-content">
+      ${"missing"===t||"blocked"===t?mt({title:"Printer commands are off",message:this.offReason(e),tone:"warning"}):"offline"===t?mt({message:"The printer is offline. Commands return when it reconnects.",tone:"warning"}):Z}
+      ${this.filamentQuestion()}
+      ${i?this.jobSection(e):Z}
+      ${i?this.temperatureSection(e):Z}
+      ${i?this.airSection(e):Z}
+      ${this.deviceSection(e,i)}
+      ${i&&e.deviceId?this.motionSection(e):Z}
+      ${i?this.machineSection(e):Z}
+    </div>`}offReason(e){return"on"===e.hybridBlocked?.state?"The hybrid cloud connection blocks commands. Use the local connection in the Bambu Lab integration.":e.deviceId?"Turn on Developer LAN mode on the printer, then reload the Bambu Lab integration in Home Assistant.":"The status entity is not linked to a printer device in Home Assistant, so the card cannot tell which commands belong to it."}trayHint(){const e=this.context.printer();return e&&"ready"===xa(e)?"Tap a tray to load, unload or set its filament.":"Tap a tray for its details."}jobSection(e){const t=zr(e),{speed:i}=e.controls,r=this.jobRow({feedback:!1}),a=rn(e),n=ba(i);return r!==Z||i||this.commands.sectionOutcomes("job").length?this.section("Print",[r,i?n?G`<div class="control-block">
+              <span class="control-label">Speed</span>
+              ${this.choice("Print speed",i,"job.speed",t=>Pa("job.speed",`${Er(t)} speed`,"speed",t,e),e=>on[e])}
+            </div>`:G`<p class="control-hint">${Sr(t)?"Speed can be changed once the printer is printing.":"Pause, stop and speed appear here while a print is running."}</p>`:Z,a?bt({label:"Skip objects",secondary:"Leave out failed parts and finish the rest",control:dt({label:"Choose…",ariaLabel:"Choose objects to skip",hasPopup:"dialog",pending:this.commands.pending("job.skip"),pendingLabel:"Skipping…",disabled:this.commands.pending("job"),onClick:()=>{this.skipIds.clear(),this.context.open("skip")}})}):Z,this.feedback("job","answer")]):Z}reading(e){const t=pr(e),i=ur(e)||"°C";return"°C"===i?na(t,this.context.format()):null===t?"—":`${ea(t,0,this.context.format())} ${i}`}targetRow(e,t,i,r){const a=e.controls[t];if(!a)return Z;const n=`temperature.${t}`,s=pr(a),{min:o,max:l}=Ma(a),c=this.targets.get(t),d=Math.round(s??0),h=c??d,p=this.commands.pending(n),m=h!==d,u=!Ta(a,s),f=!ba(a),g=e=>{this.targets.set(t,e),this.host.requestUpdate()},y=e=>g(ln(e,o,l));return bt({label:i,secondary:G`<span class="reading">Now ${this.reading(r)}</span> · <span class="reading">${u?`target ${this.reading(a)}`:"heating off"}</span>`,className:"target-row",control:G`${vt({label:`${i} target`,value:ea(h,0,this.context.format()),unit:ur(a)||"°C",canDecrease:h>o,canIncrease:h<l,disabled:f,pending:p,onStep:e=>y(e>0?5*Math.floor(h/5)+5:5*Math.ceil(h/5)-5),field:{value:h,min:o,max:l,step:1,onInput:g,onChange:y}})}
+        ${dt({label:"Set",ariaLabel:`Set ${i.toLowerCase()} target to ${h}`,primary:m,pending:p,pendingLabel:"Setting…",disabled:f||!m,onClick:()=>this.setTarget(t,i,h)})}
+        ${u?dt({label:"Off",ariaLabel:`Turn off ${i.toLowerCase()} heating`,disabled:f||p,onClick:()=>this.setTarget(t,i,o)}):Z}`})}setTarget(e,t,i){const r=this.context.printer(),a=r?.controls[e];if(!r||!a)return;const{min:n,max:s}=Ma(a),o=ln(i,n,s),l=La(`temperature.${e}`,`${t} target`,e,o,r);if(!l)return;const c=r.controls[e],d=pr(c)??0,h=Ta(c,o),p=()=>{this.targets.set(e,o),this.targetsSent.set(e,o)};if("chamberTarget"!==e&&Sr(zr(r))&&o<d){const i=ur(c)||"°C";return void this.confirm({title:h?`Turn off ${t.toLowerCase()} heating?`:`Lower ${t.toLowerCase()} target?`,body:`A print is in progress. ${h?"Turning the heating off":`Going from ${d} to ${o} ${i}`} can ${"nozzleTarget"===e?"stop filament from flowing":"make the part come loose"} and ruin the print.`,action:h?"Turn off heating":`Lower to ${o} ${i}`,destructive:!0,command:l,onSend:p})}p(),this.commands.send(l)}temperatureSection(e){const t=e.activeNozzle&&mr(e.activeNozzle)?e.activeNozzle.state:null;return this.section("Temperatures",[this.targetRow(e,"nozzleTarget",t?`${Er(t)} nozzle`:"Nozzle",e.nozzle),this.targetRow(e,"bedTarget","Bed",e.bed),this.targetRow(e,"chamberTarget","Chamber",e.chamber),t&&e.controls.nozzleTarget?G`<p class="control-hint">Only the active nozzle can be set, now the ${t} one.</p>`:Z,this.feedback("temperature")])}airSection(e){const{airduct:t,fans:i}=e.controls;return this.section("Fans and air",[...i.map(e=>this.fanRow(e)),t?G`<div class="control-block">
+            <span class="control-label">Air path</span>
+            ${ba(t)?this.choice("Air path",t,"air.duct",t=>Pa("air.duct",`Air path ${t}`,"airduct",t,e)):G`<p class="control-hint">The printer controls the air path in this mode.</p>`}
+          </div>`:Z,this.feedback("air")])}fanRow(e){const t=Ra(e.entity),i=`air.${e.key}`,r=this.fans.get(e.key)??(this.commands.pending(i)?this.fansSent.get(e.key):void 0)??t??0,a=()=>{const t=this.fans.get(e.key);void 0!==t&&setTimeout(()=>{this.fans.get(e.key)===t&&(this.fans.delete(e.key),this.host.requestUpdate())},100)};return G`<div @pointerup=${a} @pointercancel=${a} @focusout=${a}>${function(e){const t=(t,i)=>{const r=t.target;e.pending?r.value=String(e.value):i?.(Number(r.value))};return G`<label
+    class="family-range ${e.className||""}"
+    aria-busy=${e.pending?"true":"false"}
+  >
+    <span class="family-range-head"
+      ><span>${e.label}</span
+      ><span class="family-range-value"
+        >${e.pending?ct():Z}<strong>${e.valueText}</strong></span
+      ></span
+    >
+    <input
+      type="range"
+      aria-label=${e.label}
+      aria-valuetext=${e.valueText}
+      min=${e.min??0}
+      max=${e.max??100}
+      step=${e.step??1}
+      .value=${yt(String(e.value))}
+      ?disabled=${!!e.disabled}
+      aria-disabled=${e.disabled||e.pending?"true":"false"}
+      @input=${i=>t(i,e.onInput)}
+      @change=${i=>t(i,e.onChange)}
+    />
+  </label>`}({label:e.label,value:r,step:10,valueText:ba(e.entity)?r?`${r}%`:"Off":"Unavailable",disabled:!ba(e.entity),pending:this.commands.pending(i),onInput:i=>{i===t?this.fans.delete(e.key):this.fans.set(e.key,i),this.host.requestUpdate()},onChange:t=>{this.fans.delete(e.key),this.fansSent.set(e.key,t),this.commands.send(function(e,t){const i=Math.min(100,Math.max(0,10*Math.round(t/10)));return{id:`air.${e.key}`,label:`${e.label} fan`,domain:"fan",service:"set_percentage",data:{entity_id:e.entity.entity_id,percentage:i},allowed:t=>wa(t)&&ba(Na(t.controls.fans,e.key)),confirmed:t=>Ra(Na(t.controls.fans,e.key))===i}}(e,t)),this.host.requestUpdate()}})}</div>`}toggleRow(e,t){const{entity:i,label:r}=t,a=this.commands.pending(`device.${t.key}`),n=i=>{this.commands.send(function(e,t,i){const r=mr(t.entity);return{id:`device.${t.key}`,label:t.label,domain:"lights"===e?"light":"switch",service:i?"turn_on":"turn_off",data:{entity_id:t.entity.entity_id},allowed:i=>ba(Na(i.controls[e],t.key)),confirmed:r?r=>Na(r.controls[e],t.key)?.state===(i?"on":"off"):void 0}}(e,t,i))};if(ba(i)&&"on"!==i.state&&"off"!==i.state)return bt({label:r,secondary:"The printer does not report its state",control:G`${dt({label:"On",ariaLabel:`Turn on ${r.toLowerCase()}`,pending:a,onClick:()=>n(!0)})}
+          ${dt({label:"Off",ariaLabel:`Turn off ${r.toLowerCase()}`,disabled:a,onClick:()=>n(!1)})}`});const s="on"===i.state;return bt({label:r,control:ht({label:ba(i)?s?"On":"Off":"Unavailable",ariaLabel:r,pressed:s,pending:a,disabled:!ba(i),title:`Turn ${r.toLowerCase()} ${s?"off":"on"}`,onClick:()=>n(!s)})})}deviceSection(e,t){const{lights:i,switches:r,liveView:a,snapshotInterval:n}=e.controls;return this.section("Lights, camera and sound",[...i.map(e=>this.toggleRow("lights",e)),...r.map(e=>this.toggleRow("switches",e)),t&&a&&ba(a)?G`<div class="control-block">
+            <span class="control-label">Live view</span>
+            ${this.choice("Live view camera",a,"device.live",t=>Pa("device.live","Live view","liveView",t,e))}
+          </div>`:Z,t&&n?this.snapshotRow(e,n):Z,this.feedback("device")])}snapshotRow(e,t){const i=pr(t)??0,{min:r,max:a}=Ma(t),n=this.targets.get("snapshotInterval")??i,s=this.commands.pending("device.snapshot"),o=e=>{this.targets.set("snapshotInterval",e),this.host.requestUpdate()},l=e=>o(ln(e,r,a));return bt({label:"Print snapshots",secondary:i?`Every ${oa(1e3*i)} while printing`:"Off. Set the seconds between pictures.",className:"target-row",control:G`${vt({label:"Print snapshot interval",value:String(n),unit:ur(t)||"s",canDecrease:n>r,canIncrease:n<a,disabled:!ba(t),pending:s,onStep:e=>l(n+30*e),field:{value:n,min:r,max:a,step:1,onInput:o,onChange:l}})}
+        ${dt({label:"Set",ariaLabel:`Set print snapshot interval to ${n} seconds`,primary:n!==i,pending:s,pendingLabel:"Setting…",disabled:!ba(t)||n===i,onClick:()=>{this.commands.send(La("device.snapshot","Print snapshot interval","snapshotInterval",ln(n,r,a),e))}})}`})}motionSection(e){const t=ka(e),i=this.commands.pending("move"),r=this.idleReason(e),a=/^A\d/i.test(e.model),n=Math.min(this.jogStep,10),s=(r,a,s,o,l)=>{const c="Z"===r?n:this.jogStep;return G`<button
+        type="button"
+        class="jog-button"
+        style=${`grid-area:${l}`}
+        data-jog=${l}
+        aria-label=${`${s} ${c} mm`}
+        title=${`${s} ${c} mm`}
+        ?disabled=${!t}
+        aria-disabled=${!t||i?"true":"false"}
+        @click=${()=>{this.commands.pending("move")||this.commands.send(function(e,t,i){const r="Z"===t?10:100;return!e.deviceId||!Number.isInteger(i)||!i||Math.abs(i)>r?null:Ia("move.jog",`Move ${t}`,"move_axis",{device_id:e.deviceId,axis:t,distance:i},{allowed:ka})}(e,r,a*c))}}
+      ><ha-icon .icon=${o} aria-hidden="true"></ha-icon></button>`},o=a?"nozzle":"bed",l=Sa(e);return this.section("Move and extrude",[r?G`<p class="control-hint">${r}</p>`:Z,G`<div class="control-block">
+        <span class="control-label">Step</span>
+        <div class="choice" role="group" aria-label="Movement step">
+          ${ya.map(e=>ht({label:`${e} mm`,pressed:this.jogStep===e,disabled:!t,onClick:()=>{this.jogStep=e,this.host.requestUpdate()}}))}
+        </div>
+      </div>
+      <div class="jog">
+        <div class="jog-pad">
+          ${s("Y",1,"Move back","mdi:arrow-up","back")}
+          ${s("X",-1,"Move left","mdi:arrow-left","left")}
+          <button
+            type="button" class="jog-button" style="grid-area:home" data-jog="home" aria-label="Home all axes" title="Home all axes"
+            aria-haspopup="dialog" ?disabled=${!t||i}
+            @click=${()=>this.confirmHome(e)}
+          ><ha-icon icon="mdi:home" aria-hidden="true"></ha-icon></button>
+          ${s("X",1,"Move right","mdi:arrow-right","right")}
+          ${s("Y",-1,"Move forward","mdi:arrow-down","front")}
+        </div>
+        <div class="jog-z" role="group" aria-label=${`Move ${o} up or down`}>
+          ${s("Z",-1,`Move ${o} up`,"mdi:arrow-collapse-up","up")}
+          <span>${Er(o)}<small>${n} mm</small></span>
+          ${s("Z",1,`Move ${o} down`,"mdi:arrow-collapse-down","down")}
+        </div>
+      </div>
+      <p class="control-hint">Home first if the printer was switched off. ${a?"":"Bed steps stop at 10 mm because up brings the plate to the nozzle."}</p>`,bt({label:"Filament",secondary:l||!t?"10 mm through the active nozzle":"Heat the nozzle to 170 °C or more first",control:G`${["Extrude","Retract"].map(t=>dt({label:t,ariaLabel:`${t} 10 mm of filament`,pending:this.commands.pending(`move.${t.toLowerCase()}`),pendingLabel:"Sending…",disabled:!l||i,onClick:()=>{this.commands.send(function(e,t){return e.deviceId?Ia(`move.${t.toLowerCase()}`,`${t} 10 mm`,"extrude_retract",{device_id:e.deviceId,type:t},{allowed:Sa,response:!0}):null}(e,t))}}))}`}),this.feedback("move")])}confirmHome(e){const t=function(e){return e.deviceId?Ia("move.home","Home","move_axis",{device_id:e.deviceId,axis:"Home"},{allowed:ka}):null}(e);t&&this.confirm({title:"Home the printer?",body:"The head and the bed move, and the plate comes up to the nozzle. Take any finished print off the plate and close the door first.",action:"Home",icon:"mdi:home",command:t})}idleReason(e){const t=zr(e);return Mr(t)||"paused"===t?"Available when no print is running.":_a(e)?"Answer the printer's filament question first.":$a(e)?`Wait for the filament change: ${Er(e.filamentChange?.state).toLowerCase()}.`:Cr(t)?null:"Available when the printer is idle."}machineSection(e){const{beep:t,silence:i,alarm:r,refresh:a}=e.controls,n=(t,i,r,a)=>a?dt({label:i,icon:r,disabled:!ba(a),pending:this.commands.pending(`machine.${t}`),pendingLabel:"Sending…",onClick:()=>{this.commands.send(ja(e,t))}}):Z,s=[n("beep","Beep","mdi:volume-high",t),r?dt({label:"Fire alarm sound",icon:"mdi:alarm-light-outline",hasPopup:"dialog",disabled:!ba(r),pending:this.commands.pending("machine.alarm"),pendingLabel:"Sending…",onClick:()=>{const t=ja(e,"alarm");t&&this.confirm({title:"Play the fire alarm sound?",body:"The printer sounds its loud fire alarm until you choose Silence. It does not detect or report a fire.",action:"Play alarm",icon:"mdi:alarm-light-outline",command:t})}}):Z,n("silence","Silence","mdi:volume-off",i),n("refresh","Refresh data","mdi:refresh",a)].filter(e=>e!==Z);return s.length?this.section("Buzzer and data",[G`<div class="choice">${s}</div>`,this.feedback("machine")]):Z}spoolView(e){const t=this.spool();if(!t)return{title:"Filament",content:mt({message:"This spool is no longer reported by the printer.",tone:"warning"})};const{spool:i,label:r,unit:a}=t,n=this.context.format(),s=i.remainEnabled&&null!==i.remain&&i.remain>=0?Math.min(100,i.remain):null,o="ready"===xa(e),l=this.commands.pending("filament"),c=e=>this.filamentTarget===i.id&&this.commands.pending(e),d=e=>{this.filamentTarget=i.id,this.commands.send(e)},h=this.idleReason(e),p=null!==i.nozzleMin&&null!==i.nozzleMax,m="deviceId"in i?i.deviceId:a?.deviceId??null,u=[["Type",i.empty?"Empty":i.type||"Not set"],...null===i.nozzleMin||null===i.nozzleMax||i.empty?[]:[["Nozzle temperature",`${ea(i.nozzleMin,0,n)}–${ea(i.nozzleMax,0,n)} °C`]],..."dryTemperature"in i&&null!==i.dryTemperature&&!i.empty?[["Drying advice",`${ea(i.dryTemperature,0,n)} °C${i.dryHours?` · ${i.dryHours} h`:""}`]]:[],...i.empty?[]:[["Bambu tag",i.tagged?"Yes":"No"]]],f=o?h??(Ha(e)?i.loaded?Ga(i)?null:"Unload this spool on the printer's screen. Home Assistant would unload the right nozzle instead.":i.empty&&"slot"in i?"Put a spool in this tray to load it.":i.empty||!p?"Set the filament first, then load it.":null:"Home Assistant cannot load or unload filament on this printer model. Use the printer's screen."):"offline"===xa(e)?"The printer is offline. Commands return when it reconnects.":this.offReason(e);return{title:r,content:G`<div class="modal-content">
+        <div class="spool-head">
+          <span class="tray-swatch ${i.colors.length?"":"none"}" style=${Tr(i.colors)} aria-hidden="true"></span>
+          <span class="tray-copy"><strong>${i.empty?"No filament":i.name}</strong>
+            ${null!==s?G`<small>${ea(s,0,n)}% left</small>`:Z}</span>
+          ${i.active?pt({label:"Active",tone:"accent"}):i.loaded?pt({label:"In nozzle",tone:"neutral"}):Z}
+        </div>
+        ${null!==s?nt({value:s,label:"Filament left",valueText:`${s}%`}):Z}
+        <section class="group family-surface"><h3>Filament</h3><div class="rows">
+          ${u.map(([e,t])=>G`<div class="data-row"><span>${e}</span><b>${t}</b></div>`)}
+        </div></section>
+        ${o?G`<div class="choice">
+          ${i.loaded?dt({label:"Unload",icon:"mdi:arrow-up-bold-outline",pending:c("filament.unload"),pendingLabel:"Unloading…",disabled:l||!m||!Wa(e,i),onClick:()=>{m&&d(Za(i,m,r))}}):dt({label:"Load",icon:"mdi:arrow-down-bold-outline",emphasis:"primary",pending:c("filament.load"),pendingLabel:"Loading…",disabled:l||!Ba(e,i),onClick:()=>d(Va(i,r))})}
+          ${"slot"in i&&!i.empty?dt({label:"Read tag",icon:"mdi:nfc-variant",pending:c("filament.tag"),pendingLabel:"Sending…",disabled:l||!ka(e)||i.loaded,onClick:()=>d(function(e,t){return Ia("filament.tag",`Read tag of ${t}`,"read_rfid",{entity_id:e.id},{allowed:t=>ka(t)&&!Oa(t,e.id)?.loaded})}(i,r))}):Z}
+          ${i.tagged||!e.deviceId||"slot"in i&&i.empty?Z:dt({label:"Set filament",icon:Re.edit,hasPopup:"dialog",pending:c("filament.set"),pendingLabel:"Saving…",disabled:l||!Ka(e,i),onClick:()=>this.openFilament(i)})}
+        </div>`:Z}
+        ${f?G`<p class="hint">${f}</p>`:Z}
+        ${!o||i.empty||i.loaded||f?Z:G`<p class="hint">Loading heats the nozzle and swaps out the filament that is in it now. It takes a few minutes.</p>`}
+        ${this.feedback("filament")}
+        ${dt({label:"Entity details",icon:Re.details,className:"spool-details",onClick:()=>this.context.moreInfo(i.id)})}
+      </div>`}}openFilament(e){this.filamentDraft={id:e.filamentId,color:e.color||"#ffffff",dirty:!1},this.context.open("filament"),this.loadFilaments()}async loadFilaments(){const e=this.context.hass(),t=this.context.printer()?.deviceId;if(e&&t&&!this.filaments&&!this.filamentsLoading){this.filamentsLoading=!0,this.filamentsError="",this.host.requestUpdate();try{const r=await e.callService("bambu_lab","get_filament_data",{device_id:t},void 0,!1,!0);if(this.context.printer()?.deviceId!==t)return;const a=(i=r?.response,i&&"object"==typeof i?Object.entries(i).flatMap(([e,t])=>{const i=t&&"object"==typeof t?t:{},r=hr(i.nozzle_temperature_range_low),a=hr(i.nozzle_temperature_range_high),n=String(i.filament_type??"").trim(),s=String(i.name??"").trim();return s&&n&&null!==r&&null!==a&&r>0&&a>=r?[{id:e,name:s,type:n,min:r,max:a}]:[]}).sort((e,t)=>e.type.localeCompare(t.type)||e.name.localeCompare(t.name)):[]);a.length?this.filaments=a:this.filamentsError="The Bambu Lab integration returned no filaments."}catch(e){this.filamentsError=nn(e)}finally{this.filamentsLoading=!1,this.host.requestUpdate()}var i}}filamentView(e){const t=this.spool(),i=this.filamentDraft;if(!t||!i)return{title:"Set filament",content:mt({message:"This spool is no longer reported by the printer.",tone:"warning"})};const{spool:r,label:a}=t,n=this.filaments?.find(e=>e.id===i.id),s=[...new Set((this.filaments??[]).map(e=>e.type))],o=Ka(e,r),l=e=>{this.filamentDraft={...i,...e,dirty:!0},this.host.requestUpdate()};return{title:`Set filament · ${a}`,equalFooter:!0,content:G`<div class="modal-content">
+        ${o?Z:mt({message:"Filament can be set when no print or filament change is running.",tone:"warning"})}
+        ${this.filamentsError?ut({state:"error",message:this.filamentsError,onRetry:()=>{this.loadFilaments()}}):this.filaments?G`<div class="form-field">
+                <label for="filament-choice">Filament</label>
+                <select id="filament-choice" @change=${e=>l({id:e.target.value})}>
+                  ${n?Z:G`<option value="" selected disabled>Choose a filament</option>`}
+                  ${s.map(e=>G`<optgroup label=${e}>
+                    ${this.filaments.filter(t=>t.type===e).map(e=>G`<option value=${e.id} ?selected=${e.id===i.id}>${e.name}</option>`)}
+                  </optgroup>`)}
+                </select>
+              </div>
+              <div class="form-field">
+                <label for="filament-color">Colour</label>
+                <input id="filament-color" type="color" .value=${i.color}
+                  @input=${e=>l({color:e.target.value})} />
+              </div>
+              ${n?G`<p class="hint">${n.type} · nozzle ${n.min}–${n.max} °C</p>`:Z}`:ut({state:"loading",message:"Loading filaments…"})}
+      </div>`,footer:G`${dt({label:"Cancel",onClick:()=>this.leave()})}
+        ${dt({label:"Save",icon:Re.check,emphasis:"primary",disabled:!n||!o||!(i.dirty||!r.filamentId),onClick:()=>{const e=n&&function(e,t,i,r){const a=/^#([0-9a-f]{6})$/i.exec(i)?.[1];return a?Ia("filament.set",`Set filament of ${r}`,"set_filament",{entity_id:e.id,tray_info_idx:t.id,tray_color:`${a.toUpperCase()}FF`,tray_type:t.type,nozzle_temp_min:t.min,nozzle_temp_max:t.max},{allowed:t=>{const i=Oa(t,e.id);return!!i&&Ka(t,i)},confirmed:r=>{const a=Oa(r,e.id);return a?.filamentId===t.id&&a.color.toLowerCase()===i.toLowerCase()},timeoutMs:3e4}):null}(r,n,i.color,a);e&&(this.filamentDraft={...i,dirty:!1},this.leave(),this.filamentTarget=r.id,this.commands.send(e))}})}`}}dryingView(e){const t=this.dryingUnit,i=e.ams.find(e=>e.index===t?.index&&e.deviceId===t?.deviceId),r=this.dryingPlan,a=i?Ya(i):null;if(!i||!r||null===a)return{title:"Dry filament",content:mt({message:"This AMS is no longer reported by the printer.",tone:"warning"})};const n=Qa(i),{limit:s,unadvised:o}=Ja(i),l=null!=s?.dryTemperature&&r.temperature>s.dryTemperature,c=e=>{this.dryingPlan={...r,...e},this.host.requestUpdate()},d=(e,t,i)=>Math.min(i,Math.max(t,Math.round(e)));return{title:`Dry filament · ${i.label}`,equalFooter:!0,content:G`<div class="modal-content">
+        ${i.drying?mt({message:`${i.label} is already drying.`,tone:"neutral"}):n.length?mt({title:"Drying cannot start",message:`Reported by the AMS: ${n.map(e=>sn[e]??"unknown reason").join("; ")}.`,tone:"warning"}):Z}
+        <section class="group family-surface control-group">
+          ${bt({label:"Temperature",secondary:`45–${a} °C for this unit`,control:vt({label:"Drying temperature",value:String(r.temperature),unit:"°C",canDecrease:r.temperature>va,canIncrease:r.temperature<a,onStep:e=>c({temperature:d(r.temperature+5*e,va,a)}),field:{value:r.temperature,min:va,max:a,step:1,onChange:e=>c({temperature:d(e,va,a)})}})})}
+          ${bt({label:"Time",secondary:"Up to 24 hours",control:vt({label:"Drying time",value:String(r.hours),unit:"h",canDecrease:r.hours>1,canIncrease:r.hours<24,onStep:e=>c({hours:d(r.hours+e,1,24)})})})}
+          ${bt({label:"Turn spools",secondary:"Dries more evenly. Spools must be free to turn.",control:ht({label:r.rotate?"On":"Off",ariaLabel:"Turn spools while drying",pressed:r.rotate,onClick:()=>c({rotate:!r.rotate})})})}
+        </section>
+        ${l?mt({title:"Hotter than advised",message:`${s.name} in tray ${s.slot} should be dried at ${s.dryTemperature} °C or less. It can soften and stick.`,tone:"warning"}):Z}
+        ${o.length?G`<p class="hint">No drying advice for ${o.map(e=>`${e.name} in tray ${e.slot}`).join(", ")}, so this starts at the lowest temperature. Check the spool label before raising it.</p>`:s&&!l?G`<p class="hint">Starts from the loaded spools: ${s.name} in tray ${s.slot} sets the ${s.dryTemperature} °C limit.</p>`:Z}
+      </div>`,footer:G`${dt({label:"Cancel",onClick:()=>this.leave()})}
+        ${dt({label:"Start drying",icon:"mdi:hair-dryer-outline",emphasis:"primary",disabled:!Xa(e,i)||this.commands.pending("drying"),onClick:()=>{const e=function(e,t){const i=Ya(e);return!e.deviceId||null===i||t.temperature<va||t.temperature>i||t.hours<1||t.hours>24?null:Ia("drying.start",`Dry ${e.label}`,"start_filament_drying",{device_id:e.deviceId,temp:t.temperature,duration:t.hours,rotate_tray:t.rotate},{allowed:t=>{const i=en(t,e);return!!i&&Xa(t,i)},confirmed:t=>!!en(t,e)?.drying,timeoutMs:6e4})}(i,r);e&&(this.leave(),this.commands.send(e))}})}`}}dryingFeedback(){return this.feedback("drying","filament")}skipView(e){const t=tn(e),i=rn(e),r=t.filter(e=>!e.skipped),a=r.filter(e=>this.skipIds.has(e.id)),n=a.length>=r.length-1;return{title:"Skip objects",equalFooter:!0,content:G`<div class="modal-content">
+        ${i?Z:mt({message:"Objects can be skipped while a print with several objects is running.",tone:"warning"})}
+        <p class="hint">Choose the objects to leave unfinished. At least one must remain; to give up all of them, stop the print.</p>
+        <ul class="skip-list">
+          ${t.map(e=>{const t=e.skipped||this.skipIds.has(e.id);return G`<li><label class="skip-item">
+              <input type="checkbox" .checked=${t}
+                ?disabled=${!i||e.skipped||!t&&n}
+                @change=${t=>{t.target.checked?this.skipIds.add(e.id):this.skipIds.delete(e.id),this.host.requestUpdate()}} />
+              <span>${e.name}<small>${e.skipped?"Already skipped":`ID ${e.id}`}</small></span>
+            </label></li>`})}
+        </ul>
+      </div>`,footer:G`${dt({label:"Cancel",onClick:()=>this.leave()})}
+        ${dt({label:a.length>1?`Skip ${a.length} objects`:"Skip object",emphasis:"destructive",hasPopup:"dialog",disabled:!i||!a.length,onClick:()=>{const t=function(e,t){const i=tn(e),r=i.filter(e=>t.includes(e.id)&&!e.skipped),a=i.filter(e=>!e.skipped&&!t.includes(e.id));if(!e.deviceId||!r.length||!a.length)return null;const n=e.task?.state,s=e.start?.state,o=i.filter(e=>e.skipped||r.includes(e)).map(e=>e.id);return Ia("job.skip",1===r.length?"Skip object":"Skip objects","skip_objects",{device_id:e.deviceId,objects:o.join(",")},{allowed:e=>{const t=tn(e);return rn(e)&&e.task?.state===n&&e.start?.state===s&&r.every(e=>t.some(t=>t.id===e.id&&t.name===e.name))&&t.some(e=>!e.skipped&&!o.includes(e.id))},confirmed:e=>{const t=tn(e);return r.every(e=>t.find(t=>t.id===e.id)?.skipped)},timeoutMs:45e3})}(e,a.map(e=>e.id));t&&this.confirm({title:a.length>1?`Skip ${a.length} objects?`:"Skip this object?",body:`${a.map(e=>e.name).join(", ")} will stay unfinished. This cannot be undone. ${r.length-a.length===1?"One object keeps printing.":r.length-a.length+" objects keep printing."}`,action:a.length>1?"Skip objects":"Skip object",destructive:!0,command:t,back:2})}})}`}}}const dn=3e5;function hn(e){return"overview"===e?120:160}function pn(e){return`power-${e}`}function mn(e,t,i,r){const a={start:i,end:r,bucketMs:dn};return{chartPower:zi(e,a),chartCurrent:zi(t,a)}}function un(e){return e.map(e=>null!==e.v&&e.v<0?{...e,v:0}:e)}function fn(e){const t=e.map(e=>e.v).filter(e=>null!==e&&Number.isFinite(e));return t.length?Math.max(...t):null}function gn(e,t,i){const r=un(e.chartPower),a=un(e.chartCurrent),n=fn(r),s=fn(a),o=[`Power and current for the last ${Ot(t,(e.chartEnd-e.chartStart)/36e5,{maximumFractionDigits:1})} hours.`,null===n?"Power unavailable.":`Highest plotted power ${Ot(t,n,{digits:0})} watts.`,null===s?"Current unavailable.":`Highest plotted current ${Ot(t,s,{maximumFractionDigits:2})} amps.`].join(" "),l={id:"power",label:"Power",points:r,curve:"step",intervalMs:dn,format:e=>function(e,t){return Math.abs(e)>=1e4?Ot(t,e/1e3,{maximumFractionDigits:1,unit:"kW"}):Ot(t,e,{digits:0,unit:"W"})}(e,t)},c={id:"current",label:"Current",points:a,curve:"step",intervalMs:dn,axis:"secondary",emphasis:"secondary",format:e=>Ot(t,e,{maximumFractionDigits:2,unit:"A"})},d=[...null!==n?[l]:[],...null!==s?[c]:[]];return{id:pn(i),label:"Power and current",description:o,series:d.length?d:[l,c],domain:{start:e.chartStart,end:e.chartEnd},height:hn(i),hass:t,axes:{primary:{includeZero:!0,minSpan:100,format:(e,i)=>function(e,t,i){return Math.max(Math.abs(t.min),Math.abs(t.max))>=1e4?Ot(i,e/1e3,{digits:di(t.step/1e3),unit:"kW"}):Ot(i,e,{digits:di(t.step),unit:"W"})}(e,i,t)},secondary:{includeZero:!0,minSpan:1,format:(e,i)=>Ot(t,e,{digits:di(i.step),unit:"A"})}},nowMarker:!1,emptyMessage:"No recorded power data for this period."}}const yn=[je,De,Ie,Oe,Ue,He,At,wt,ft,xt,nr,Gt,o`
     :host {
       display: block;
       color: var(--primary-text-color, #1b1b1b);
@@ -2498,6 +3068,128 @@ const pt=t=>(e,i)=>{void 0!==i?i.addInitializer(()=>{customElements.define(t,e)}
       line-height: 1.6;
       color: var(--secondary-text-color);
     }
+    /* Printer control ---------------------------------------------------- */
+    .job-controls,
+    .choice {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .job-controls > * { flex: 1 1 120px; }
+    .feedback { display: grid; gap: 8px; }
+    .feedback .family-notice { margin: 0; }
+    .control-group { display: grid; gap: 14px; }
+    .control-group h3 { margin: 0; }
+    .control-block { display: grid; gap: 8px; min-width: 0; }
+    .control-label { font-size: 14px; font-weight: 600; line-height: 1.35; }
+    .control-hint {
+      margin: 0;
+      color: var(--secondary-text-color);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .reading { white-space: nowrap; }
+    .confirm-copy { display: grid; gap: 12px; }
+    .confirm-copy p { margin: 0; font-size: 14px; line-height: 1.5; }
+    .confirm-copy .family-notice { margin: 0; }
+    .jog {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 16px 32px;
+    }
+    .jog-pad {
+      display: grid;
+      grid-template-areas: ". back ." "left home right" ". front .";
+      grid-template-columns: repeat(3, 48px);
+      gap: 6px;
+    }
+    .jog-z {
+      display: grid;
+      grid-template-areas: "up" "." "down";
+      justify-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      text-align: center;
+    }
+    .jog-z small {
+      display: block;
+      color: var(--secondary-text-color);
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .jog-button {
+      display: grid;
+      place-items: center;
+      width: 48px;
+      height: 48px;
+      padding: 0;
+      border: 0;
+      border-radius: 14px;
+      color: inherit;
+      background: color-mix(in srgb, var(--primary-text-color) 7%, transparent);
+      cursor: pointer;
+    }
+    .jog-button[aria-disabled="true"], .jog-button:disabled { cursor: default; opacity: 0.45; }
+    .target-row .family-control-end { justify-content: flex-end; }
+    .jog-button:focus-visible,
+    .form-field select:focus-visible,
+    .form-field input:focus-visible,
+    .skip-item input:focus-visible {
+      outline: 3px solid var(--primary-color);
+      outline-offset: 2px;
+    }
+    .ams-details {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .ams-facts { color: var(--secondary-text-color); font-size: 12px; line-height: 1.5; }
+    .spool-head {
+      display: grid;
+      grid-template-columns: 26px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 12px;
+      padding: 0 4px;
+    }
+    .spool-head strong { font-size: 15px; font-weight: 650; overflow-wrap: anywhere; }
+    .spool-head small { color: var(--secondary-text-color); font-size: 12px; }
+    .spool-details { justify-self: start; }
+    .form-field { display: grid; gap: 6px; }
+    .form-field label { font-size: 13px; font-weight: 600; }
+    .form-field select,
+    .form-field input {
+      box-sizing: border-box;
+      width: 100%;
+      min-height: 44px;
+      padding: 0 12px;
+      border: 1px solid var(--divider-color);
+      border-radius: 12px;
+      color: var(--primary-text-color);
+      background: var(--family-surface);
+      font: inherit;
+      font-size: 16px;
+    }
+    .form-field input[type="color"] { width: 72px; padding: 4px; cursor: pointer; }
+    .skip-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+    .skip-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 48px;
+      padding: 4px 8px;
+      cursor: pointer;
+    }
+    .skip-item:has(input:disabled) { cursor: default; }
+    .skip-item input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--primary-color); }
+    .skip-item span { display: grid; min-width: 0; font-size: 14px; overflow-wrap: anywhere; }
+    .skip-item small { color: var(--secondary-text-color); font-size: 12px; }
+
     .hint strong {
       color: var(--primary-text-color);
       font-weight: 600;
@@ -2801,10 +3493,10 @@ const pt=t=>(e,i)=>{void 0!==i?i.addInitializer(()=>{customElements.define(t,e)}
         scroll-behavior: auto !important;
       }
     }
-  `],Fi=36e5,Ni=new Set(["unavailable","unknown","none","null",""]);function Di(t){return null==t||Ni.has(String(t).trim().toLowerCase())}function Ui(t){if("number"==typeof t)return Number.isFinite(t)?t:null;if("string"!=typeof t)return null;const e=t.trim();if(!e||Ni.has(e.toLowerCase()))return null;const i=Number(e);return Number.isFinite(i)?i:null}function Oi(t){return t?Ui(t.state):null}function Hi(t){return!!t&&!Di(t.state)}function Ii(t){return String(t?.attributes.unit_of_measurement??"")}function qi(t,e){const i=Ui(t);if(null===i)return null;const r=e.toLowerCase();return"kw"===r||r.includes("kilowatt")?1e3*i:"mw"===r||r.includes("milliwatt")?i/1e3:i}function ji(t,e){const i=Ui(t);if(null===i)return null;const r=e.toLowerCase();return"wh"===r||r.includes("watt-hour")||r.includes("watt hour")?i/1e3:"mwh"===r||r.includes("megawatt")?1e3*i:i}function Gi(t,e){const i=Ui(t);if(null===i)return null;const r=e.toLowerCase();return r.includes("/mwh")||r.includes("per mwh")?i/1e3:r.includes("c/kwh")||r.includes("cent/kwh")||r.includes("¢/kwh")?i/100:i}function Bi(t,e){const i=Ui(t);return null===i?null:"ma"===e.toLowerCase()?i/1e3:i}function Wi(t){return t?qi(t.state,Ii(t)):null}function Zi(t){return t?Gi(t.state,Ii(t)):null}function Vi(t){return t?Bi(t.state,Ii(t)):null}function Ki(t,e){if(e)return e.toUpperCase();const i=Ii(t),r=i.match(/\b([A-Z]{3})\b/);return r?r[1]:i.includes("€")?"EUR":i.includes("$")?"USD":i.includes("£")?"GBP":i.toLowerCase().includes("kr")?"SEK":void 0}const Yi={running:"printing",printing:"printing",print:"printing",prepare:"preparing",preparing:"preparing",slicing:"preparing",init:"preparing",initializing:"preparing",pause:"paused",paused:"paused",finish:"finished",finished:"finished",completed:"finished",complete:"finished",success:"finished",failed:"failed",failure:"failed",error:"failed",idle:"idle",ready:"idle",standby:"idle",offline:"offline",disconnected:"offline",unavailable:"unavailable",unknown:"unknown"};function Qi(t){const e=String(t??"").trim().toLowerCase();return Yi[e]??"unknown"}function Xi(t){return"printing"===t||"preparing"===t||"paused"===t}function Ji(t){return"printing"===t||"preparing"===t}function tr(t){switch(t){case"printing":return"Printing";case"preparing":return"Preparing";case"paused":return"Paused";case"finished":return"Finished";case"failed":return"Failed";case"idle":return"Idle";case"offline":return"Offline";case"unavailable":return"Unavailable";default:return"Unknown"}}function er(t){switch(t){case"printing":case"preparing":return"accent";case"paused":return"warning";case"finished":return"success";case"failed":return"error";default:return"neutral"}}function ir(t){return t.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")}function rr(t){const e="string"==typeof t?t.trim():"";if(!/^#[0-9a-f]{6,8}$/i.test(e))return"";const i=e.slice(0,7).toLowerCase();return"#000000"===i&&9===e.length&&e.endsWith("00")?"":i}function ar(t){const e=Array.isArray(t.cols)?t.cols.map(rr).filter(t=>!!t):[];if(e.length)return e;const i=rr(t.color);return i?[i]:[]}function nr(t){const e=t.attributes||{},i=Ui(e.remain),r=!0===e.empty||Di(t.state)||"?"===t.state.trim()||"?"===String(e.name??"").trim(),a=ar(e);return{id:t.entity_id,slot:Ui(e.slot)??0,name:r?"Empty":String(e.name||t.state||"Filament"),type:String(e.type||e.filament_id||""),color:a[0]||"",colors:a,remain:null===i||i<0?null:Math.max(0,i),remainEnabled:!1!==e.remain_enabled,empty:r,active:!0===e.active,nozzleMin:Ui(e.nozzle_temp_min),nozzleMax:Ui(e.nozzle_temp_max)}}function sr(t){if(!t||"on"!==t.state)return[];const e=t.attributes||{},i=Math.max(0,Ui(e.Count)??0),r=[];for(let t=1;t<=i;t++){const i=String(e[`${t}-Error`]??"").trim();i&&r.push({code:String(e[`${t}-Code`]??"").trim(),message:i,severity:String(e[`${t}-Severity`]??"").trim()})}return r}function or(t,e,i){const r=[`filter_entity_id=${encodeURIComponent(t.join(","))}`,`end_time=${encodeURIComponent(new Date(i).toISOString())}`,"minimal_response","no_attributes"];return`history/period/${encodeURIComponent(new Date(e).toISOString())}?${r.join("&")}`}function lr(t,e){const i=new Map;return Array.isArray(t)?(t.forEach((t,r)=>{if(!Array.isArray(t)||0===t.length)return;const a=t[0],n="string"==typeof a?.entity_id&&a.entity_id||e[r];if(!n)return;const s=t.filter(t=>!!t&&"object"==typeof t&&"string"==typeof t.state&&"string"==typeof t.last_changed);s.length&&i.set(n,s)}),i):i}function cr(t){if(!t?.length)return[];const e=[];for(const i of t){const t=Date.parse(i.last_changed);Number.isFinite(t)&&e.push({t:t,state:i.state})}return e.sort((t,e)=>t.t-e.t),e.filter((t,i)=>i===e.length-1||t.t!==e[i+1].t)}function hr(t,e=t=>Ui(t)){if(!t?.length)return[];const i=[];for(const r of t){const t=Date.parse(r.last_changed);Number.isFinite(t)&&i.push({t:t,v:Di(r.state)?null:e(r.state)})}return i.sort((t,e)=>t.t-e.t),i.filter((t,e)=>e===i.length-1||t.t!==i[e+1].t)}function dr(t,e){let i,r=-1/0;for(const a of t){if(a.t>e+6e5)continue;const t=a.state.trim();t&&!Di(t)&&"?"!==t&&"0"!==t&&(a.t>=r&&(i=t,r=a.t))}return i}function pr(t){return t.pricedEnergy=Math.max(0,t.energy-t.unpricedEnergy),t.averagePrice=t.pricedEnergy>1e-7?t.cost/t.pricedEnergy:null,t.complete=!t.gaps&&t.unpricedEnergy<1e-7,t}function mr(t,e){let i=0,r=null;return(a,n,s)=>{let o=a;for(;i<e.length&&e[i].t<=o;)r=e[i++].v;for(;o<n;){const a=Math.min(n,e[i]?.t??n),l=s*(a-o);for(t.energy+=l,null!==r&&Number.isFinite(r)?t.cost+=l*r:t.unpricedEnergy+=l,o=a;i<e.length&&e[i].t<=o;)r=e[i++].v}}}function ur(t,e,i,r){return e.length?function(t,e,i){const r={energy:0,cost:0,pricedEnergy:0,unpricedEnergy:0,averagePrice:null,gaps:!1,complete:!0},{start:a}=t,n=Math.max(a,t.end);if(!(n>a))return pr(r);const s=mr(r,i);let o=0;for(let t=0;t<e.length;t++){const i=e[t];if(i.t>=n)break;const r=Math.max(a,i.t),l=Math.min(n,e[t+1]?.t??n);if(l<=r)continue;if(null===i.v||!Number.isFinite(i.v)||i.v<0)continue;const c=i.v>2?Math.min(l,i.t+Fi):l;c<=r||(s(r,c,i.v/36e5/1e3),o+=c-r)}return r.gaps=o<n-a,pr(r)}(t,e,r):function(t,e,i){const r={energy:0,cost:0,pricedEnergy:0,unpricedEnergy:0,averagePrice:null,gaps:!1,complete:!0},{start:a}=t,n=Math.max(a,t.end);if(!(n>a))return pr(r);const s=mr(r,i);let o=0;for(let t=1;t<e.length;t++){const i=e[t-1],r=e[t];if(i.t>=n)break;const l=Math.max(a,i.t),c=Math.min(n,r.t),h=r.t-i.t;c<=l||h<=0||null===i.v||null===r.v||!Number.isFinite(i.v)||!Number.isFinite(r.v)||i.v<0||r.v<i.v||h>216e5||(s(l,c,(r.v-i.v)/h),o+=c-l)}return r.gaps=o<n-a,pr(r)}(t,i,r)}function fr(t,e,i,r,a=12e4){const n={...t};if(t.lastAt>0){const i=e-t.lastAt;if(i>0&&i<=a&&null!==t.lastPower&&Number.isFinite(t.lastPower)&&t.lastPower>=0){const e=t.lastPower*i/36e5/1e3;n.energy+=e,null!==t.lastPrice&&Number.isFinite(t.lastPrice)?n.cost+=e*t.lastPrice:n.unpricedEnergy+=e}else i>0&&(n.gaps=!0)}return n.lastAt=e,n.lastPower=i,n.lastPrice=r,n}function gr(t){return pr({energy:t.energy,cost:t.cost,pricedEnergy:0,unpricedEnergy:t.unpricedEnergy,averagePrice:null,gaps:t.gaps,complete:!1})}function yr(t,e){const i="none"===t.numberFormat?{...e,useGrouping:!1}:e;try{return new Intl.NumberFormat(function(t){switch(t.numberFormat){case"comma_decimal":return["en-US","en"];case"decimal_comma":return["de","es","it"];case"space_comma":return["fr","sv","cs"];case"quote_decimal":return"de-CH";case"none":return"en-US";case"system":return;default:return t.locale||void 0}}(t),i)}catch{return new Intl.NumberFormat(void 0,i)}}function vr(t,e={}){if(null==t||!Number.isFinite(t))return"—";if(!e.currency)return yr(e,{minimumFractionDigits:2,maximumFractionDigits:2}).format(t);const i=yr(e,{style:"currency",currency:e.currency,minimumFractionDigits:2,maximumFractionDigits:2});return t>0&&t<.005?`<${i.format(.01)}`:i.format(t)}function xr(t,e={}){if(null==t||!Number.isFinite(t))return"—";const i=Math.abs(t)<1?3:2;return yr(e,{minimumFractionDigits:i,maximumFractionDigits:i}).format(t)}function br(t,e=1,i={}){return null!=t&&Number.isFinite(t)?yr(i,{minimumFractionDigits:0,maximumFractionDigits:e}).format(t):"—"}function wr(t,e={}){return null!=t&&Number.isFinite(t)?t>0&&t<.01?`<${br(.01,2,e)} kWh`:`${br(t,2,e)} kWh`:"—"}function $r(t,e={}){return null!=t&&Number.isFinite(t)?Math.abs(t)>=1e4?`${br(t/1e3,1,e)} kW`:`${br(t,0,e)} W`:"—"}function _r(t,e={}){return null!=t&&Number.isFinite(t)?`${br(t,2,e)} A`:"—"}function kr(t,e={}){return null!=t&&Number.isFinite(t)?`${br(t,0,e)} V`:"—"}function Cr(t,e={}){return null!=t&&Number.isFinite(t)?`${br(t,1,e)} °C`:"—"}function Sr(t,e={}){return null!=t&&Number.isFinite(t)?`${br(t,0,e)}%`:"—"}function Er(t,e=!0){if(null==t||!Number.isFinite(t)||t<0)return"—";const i=Math.round(t/6e4),r=Math.floor(i/1440),a=Math.floor(i%1440/60),n=i%60,s=[];return r&&s.push(`${r} d`),a&&s.push(`${a} h`),(n||!r&&!a)&&s.push(`${n} min`),e?s.slice(0,2).join(" "):s.join(" ")}function Ar(t,e=Date.now()){if(null==t||!Number.isFinite(t))return"—";const i=Math.max(0,e-t);return i<45e3?"just now":i<36e5?`${Math.round(i/6e4)} min ago`:i<864e5?`${Math.round(i/36e5)} h ago`:`${Math.round(i/864e5)} d ago`}function zr(t){if("12"===t.timeFormat)return"h12";if("24"===t.timeFormat)return"h23";try{const e="system"===t.timeFormat?void 0:t.locale,i=new Intl.DateTimeFormat(e,{hour:"numeric"}).resolvedOptions().hourCycle;return"h11"===i||"h12"===i?"h12":"h23"}catch{return}}function Mr(t,e,i){if(!Number.isFinite(t))return"—";const r={...i,timeZone:e.timeZone,...i.hour?{hourCycle:zr(e)}:{}};try{return new Intl.DateTimeFormat(e.locale||void 0,r).format(new Date(t))}catch{try{return new Intl.DateTimeFormat(void 0,r).format(new Date(t))}catch{return new Intl.DateTimeFormat(void 0,i).format(new Date(t))}}}function Pr(t,e={}){return null==t?"—":Mr(t,e,{hour:"2-digit",minute:"2-digit"})}function Rr(t,e={}){return null==t?"—":Mr(t,e,{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"})}function Tr(t){const e=Oi(t);if(null===e||e<0)return null;const i=Ii(t).toLowerCase();return i.includes("min")?6e4*e:i.includes("s")&&!i.includes("h")?1e3*e:36e5*e}function Lr(t,e){try{const i=new Intl.DateTimeFormat("en-US",{timeZone:e.timeZone,year:"numeric",month:"numeric",day:"numeric"}).formatToParts(new Date(t)),r=t=>Number(i.find(e=>e.type===t)?.value),a=Date.UTC(r("year"),r("month")-1,r("day"));return Number.isFinite(a)?Math.round(a/864e5):null}catch{return null}}function Fr(t){if(!t||"object"!=typeof t)throw new Error("This card needs a configuration object.");if(void 0!==t.printer_entity&&"string"!=typeof t.printer_entity)throw new Error("printer_entity must be an entity id.");for(const e of["entity_prefix","name","power_entity","energy_entity","current_entity","voltage_entity","price_entity","camera_entity","printer_power_entity","air_purifier_entity","currency"])if(void 0!==t[e]&&"string"!=typeof t[e])throw new Error(`${e} must be a string.`);if(t.currency&&!/^[A-Za-z]{3}$/.test(t.currency))throw new Error("currency must be a three-letter ISO 4217 code.");for(const e of["printer_power_entity","air_purifier_entity"]){const i=t[e]?.trim();if(i&&!/^switch\.[a-z0-9_]+$/.test(i))throw new Error(`${e} must be a switch entity id.`)}if(t.printer_power_entity?.trim()&&t.printer_power_entity.trim()===t.air_purifier_entity?.trim())throw new Error("Printer power and air purifier must use different switch entities.");return{...t,printer_entity:t.printer_entity?.trim()||"",history_days:Nr(t.history_days),show_camera:!1!==t.show_camera,show_ams:!1!==t.show_ams,printer_power_entity:t.printer_power_entity?.trim()||void 0,air_purifier_entity:t.air_purifier_entity?.trim()||void 0}}function Nr(t){const e=Ui(t);return null===e?7:Math.max(1,Math.min(30,Math.round(e)))}const Dr="bambu-printer-card",Ur=864e5,Or=12e4;function Hr(t){if("string"!=typeof t||!t.trim())return null;const e=Date.parse(t);return Number.isFinite(e)?e:null}function Ir(t){if(!t||Di(t))return"—";const e=t.replace(/_/g," ").trim();return e?e.charAt(0).toUpperCase()+e.slice(1):"—"}function qr(t){return t.length?1===t.length?`background-color:${t[0]}`:`background-image:linear-gradient(135deg,${t.join(",")})`:""}let jr=class extends ht{constructor(){super(...arguments),this.page="overview",this.printer=null,this.overview=null,this.overviewLoading=!1,this.overviewError="",this.history=null,this.historyLoading=!1,this.historyError="",this.live=null,this.liveStart=null,this.liveReady=!1,this.cameraReady=!1,this.cameraLive=!0,this.cameraFullscreen=!1,this.cameraLoadError=!1,this.cameraExpanding=!1,this.imageFailed=!1,this.cameraZoom=new fe(this,{enabled:()=>this.cameraFullscreen}),this.cameraFallback=new Se(this,{onChange:t=>{this.cameraFullscreen=t,this.cameraZoom.reset()}}),this.flow=new Qt(this),this.charts=new vi(this),this.cameraExpansion=0,this.cameraNativeFullscreen=!1,this.overviewRequested=!1,this.overviewGeneration=0,this.liveGeneration=0,this.historyGeneration=0,this.lastStatus=null,this.lastCoverUrl="",this.cameraLoadStarted=!1,this.cameraLoadKey="",this.cameraGeneration=0,this.lastHistoryLoad=0,this.onVisibility=()=>{!document.hidden&&this.isConnected&&(Xi(this.status)&&null!==this.liveStart?this.seedLive(this.liveStart):this.overview&&Date.now()-this.overview.loadedAt>6e5&&!this.overviewLoading&&this.loadOverview(!0))},this.retryCamera=()=>{this.cameraLoadStarted=!1,this.ensureCameraElements()},this.onFullscreenChange=()=>{const t=this.shadowRoot?.querySelector(".camera-frame"),e=xe(document);e.isFullscreen||(this.cameraNativeFullscreen=!1);const i=this.cameraFallback.active||this.cameraNativeFullscreen||!!t&&ye(e,t);i!==this.cameraFullscreen&&this.cameraZoom.reset(),this.cameraFullscreen=i}}setConfig(t){const e=Fr(t),i=JSON.stringify(this.config);this.config=e,i!==JSON.stringify(e)&&(this.flow.forceClose(!1),this.closeCamera(),this.overviewGeneration++,this.liveGeneration++,this.historyGeneration++,this.overviewRequested=!1,this.overview=null,this.overviewError="",this.overviewLoading=!1,this.history=null,this.historyError="",this.historyLoading=!1,this.live=null,this.liveStart=null,this.liveReady=!1,this.printer=null,this.lastStatus=null,this.lastCoverUrl="",this.imageFailed=!1,this.cameraGeneration++,this.cameraLoadStarted=!1,this.cameraReady=!1,this.cameraLoadError=!1,this.cameraExpanding=!1,this.cameraExpansion++,this.cameraZoom.reset(),this.cameraLive=!0,this.page="overview",this.clearFinishTimer(),this.hass&&this.isConnected&&this.handleHass(),this.requestUpdate())}getCardSize(){return"overview"===this.page?14:8}getGridOptions(){return{columns:12,min_columns:6,rows:"auto"}}static async getConfigElement(){return await Promise.resolve().then(function(){return Wr}),document.createElement("bambu-printer-card-editor")}static getStubConfig(){return{type:`custom:${Dr}`,printer_entity:"",history_days:7,show_camera:!0}}connectedCallback(){super.connectedCallback(),document.addEventListener("visibilitychange",this.onVisibility),document.addEventListener("fullscreenchange",this.onFullscreenChange),document.addEventListener("webkitfullscreenchange",this.onFullscreenChange),this.startRefreshTimer(),this.handleHass()}firstUpdated(){this.ensureCameraElements()}disconnectedCallback(){document.removeEventListener("visibilitychange",this.onVisibility),document.removeEventListener("fullscreenchange",this.onFullscreenChange),document.removeEventListener("webkitfullscreenchange",this.onFullscreenChange),this.closeCamera(),this.cameraExpansion++,this.cameraExpanding=!1,this.cameraZoom.reset(),this.cameraFullscreen=!1,this.stopRefreshTimer(),this.clearFinishTimer(),this.overviewGeneration++,this.liveGeneration++,this.historyGeneration++,this.overviewLoading=!1,this.historyLoading=!1,this.overviewRequested=!1,this.live=null,this.liveStart=null,this.liveReady=!1,this.cameraGeneration++,this.cameraLoadStarted=!1,super.disconnectedCallback()}updated(t){this.isConnected&&((t.has("hass")||t.has("config"))&&this.handleHass(),"history"!==this.flow.current||this.history||this.historyLoading||this.historyError||this.loadHistory())}get formatContext(){return function(t,e,i){const r=t?.locale?.time_zone;return{locale:t?.locale?.language||t?.language,numberFormat:t?.locale?.number_format,timeFormat:t?.locale?.time_format,timeZone:"local"===r?void 0:r&&"server"!==r?r:"string"==typeof t?.config?.time_zone?t.config.time_zone:void 0,currency:e?.currency||i}}(this.hass,this.config,Ki(this.printer?.price,this.config?.currency))}get currencyCode(){return this.config?.currency||Ki(this.printer?.price,this.config?.currency)}get priceUnit(){const t=function(t){switch(t){case"EUR":return"€";case"USD":return"$";case"GBP":return"£";case"SEK":case"NOK":case"DKK":return"kr";case"PLN":return"zł";default:return t||""}}(this.currencyCode);return t?`${t}/kWh`:"/kWh"}cost(t){return`≈ ${vr(t,this.formatContext)}`}statusOf(t){const e=Qi(t?.printer.state);return"off"===t?.online?.state&&"unavailable"!==e?"offline":e}get status(){return this.statusOf(this.printer)}handleHass(){if(!this.isConnected||!this.hass||!this.config)return;if(!this.config.printer_entity)return void(this.printer=null);const t=function(t,e){const i=e.printer_entity?t[e.printer_entity]:void 0;if(!i)return null;const r=function(t,e){if(e)return e.replace(/^(sensor|binary_sensor|camera|image|light)\./,"");const i=/^sensor\.(.+)_print_status$/.exec(t);if(i)return i[1];const r=t.split(".")[1]||"";return r?r.replace(/_(print_)?status$/,""):null}(e.printer_entity,e.entity_prefix);if(!r)return null;const a=(e,i,a)=>(a?t[a]:void 0)??t[`${e}.${r}_${i}`]??null,n=a("sensor","active_tray"),s=Ui(n?.attributes?.ams_index),o=Ui(n?.attributes?.tray_index),l=new RegExp(`^sensor\\.${ir(r)}_ams_(\\d+)_tray_(\\d+)$`),c=new Map;for(const e of Object.keys(t)){const i=l.exec(e);if(!i)continue;const r=Number(i[1]),a=nr(t[e]);a.slot=Number(i[2]),null!==s&&null!==o&&(a.active=a.active||r-1===s&&a.slot-1===o);const n=c.get(r)??[];n.push(a),c.set(r,n)}const h=[...c.entries()].sort(([t],[e])=>t-e).map(([e,i])=>{const a=`ams_${e}`;return{index:e,label:`AMS ${e}`,active:"on"===t[`binary_sensor.${r}_${a}_active`]?.state||i.some(t=>t.active),drying:"on"===t[`binary_sensor.${r}_${a}_drying`]?.state,dryingRemaining:Ui(t[`sensor.${r}_${a}_remaining_drying_time`]?.state),temperature:t[`sensor.${r}_${a}_temperature`]??null,humidity:t[`sensor.${r}_${a}_humidity`]??null,trays:i.sort((t,e)=>t.slot-e.slot)}}),d=new RegExp(`^sensor\\.${ir(r)}_externalspool(\\d*)_external_spool$`),p=[];for(const e of Object.keys(t).sort()){const i=d.exec(e);if(!i)continue;const a=t[e],n=a.attributes||{},s=i[1]?Number(i[1]):1,o=ar(n),l=!0===n.empty||Di(a.state)||"?"===a.state.trim()||"?"===String(n.name??"").trim();p.push({id:e,index:s,label:s>1?`External spool ${s}`:"External spool",name:l?"Empty":String(n.name||a.state||"Filament"),type:String(n.type||n.filament_id||""),color:o[0]||"",colors:o,remain:Ui(n.remain),remainEnabled:!1!==n.remain_enabled,empty:l,active:!0===n.active||"on"===t[`binary_sensor.${r}_externalspool${s>1?s:""}_active`]?.state})}const m=a("sensor","printer_name"),u=a("sensor","serial_number");return{prefix:r,printer:i,name:e.name?.trim()||Hi(m)&&String(m?.state).trim()||"3D printer",serial:Hi(u)?String(u?.state):null,task:a("sensor","task_name"),progress:a("sensor","print_progress"),stage:a("sensor","current_stage"),remaining:a("sensor","remaining_time"),start:a("sensor","start_time"),end:a("sensor","end_time"),currentLayer:a("sensor","current_layer"),totalLayers:a("sensor","total_layer_count"),printWeight:a("sensor","print_weight"),printLength:a("sensor","print_length"),bedType:a("sensor","print_bed_type"),speedProfile:a("sensor","speed_profile"),printType:a("sensor","print_type"),gcodeFile:a("sensor","gcode_file_downloaded"),printableObjects:a("sensor","printable_objects"),bed:a("sensor","bed_temperature"),bedTarget:a("sensor","bed_target_temperature"),chamber:a("sensor","chamber_temperature"),chamberTarget:a("sensor","chamber_target_temperature"),nozzle:a("sensor","nozzle_temperature"),nozzleTarget:a("sensor","nozzle_target_temperature"),leftNozzle:a("sensor","left_nozzle_temperature"),leftNozzleTarget:a("sensor","left_nozzle_target_temperature"),leftNozzleType:a("sensor","left_nozzle_type"),leftNozzleSize:a("sensor","left_nozzle_size"),rightNozzle:a("sensor","right_nozzle_temperature"),rightNozzleTarget:a("sensor","right_nozzle_target_temperature"),rightNozzleType:a("sensor","right_nozzle_type"),rightNozzleSize:a("sensor","right_nozzle_size"),nozzleSize:a("sensor","nozzle_size"),coolingFan:a("sensor","cooling_fan_speed"),auxFan:a("sensor","aux_fan_speed"),chamberFan:a("sensor","chamber_fan_speed"),heatbreakFan:a("sensor","heatbreak_fan_speed"),hms:a("binary_sensor","hms_errors"),printError:a("binary_sensor","print_error"),online:a("binary_sensor","online"),door:a("binary_sensor","enclosure_door"),filament:a("binary_sensor","extruder_filament_state"),camera:a("camera","camera",e.camera_entity),coverImage:a("image","cover_image"),chamberLight:a("light","chamber_light"),heatbedLight:a("light","heatbed_light"),wifi:a("sensor","wi_fi_signal"),ip:a("sensor","ip_address"),mqttMode:a("sensor","mqtt_connection_mode"),sdCard:a("sensor","sd_card_status"),toolModule:a("sensor","tool_module"),firmware:a("binary_sensor","firmware_update"),lanMode:a("binary_sensor","developer_lan_mode"),activeTray:n,totalUsage:a("sensor","total_usage"),ams:h,external:p,power:e.power_entity?t[e.power_entity]??null:null,energy:e.energy_entity?t[e.energy_entity]??null:null,current:e.current_entity?t[e.current_entity]??null:null,voltage:e.voltage_entity?t[e.voltage_entity]??null:null,price:e.price_entity?t[e.price_entity]??null:null}}(this.hass.states,this.config);if(t?.camera?.entity_id!==this.printer?.camera?.entity_id&&(this.closeCamera(),this.cameraGeneration++,this.cameraLoadStarted=!1,this.cameraReady=!1),!t)return this.printer&&(this.overviewGeneration++,this.historyGeneration++,this.liveGeneration++,this.overviewLoading=!1,this.historyLoading=!1,this.overviewRequested=!1,this.overview=null,this.history=null,this.live=null,this.liveStart=null,this.liveReady=!1),void(this.printer=null);this.printer=t,this.resetImageFailure(t),this.ensureCameraElements(),this.overviewRequested||(this.overviewRequested=!0,this.loadOverview()),this.handleLive(t)}resetImageFailure(t){const e=this.coverUrl(t);e&&e!==this.lastCoverUrl&&(this.lastCoverUrl=e,this.imageFailed&&(this.imageFailed=!1))}coverUrl(t=this.printer){const e=t?.coverImage?.attributes?.entity_picture;return"string"==typeof e?e:""}sensorStart(t){const e=Hr(t.start?.state),i=Date.now();return null!==e&&e<=i+6e4&&e>i-2592e6?e:null}printStart(t){const e=this.sensorStart(t);if(null!==e)return e;const i=this.overview?.sessions.find(t=>t.open);return i?.start??null}handleLive(t){const e=this.statusOf(t),i=null!==this.lastStatus&&Xi(this.lastStatus);if(this.lastStatus=e,Xi(e)){const e=this.printStart(t)??(null!==this.liveStart?this.liveStart:Date.now());(null===this.liveStart||Math.abs(this.liveStart-e)>9e4)&&this.startLive(e);const i=Wi(t.power),r=Zi(t.price),a=Date.now();return void(this.live&&!this.live.lastAt?this.live={...this.live,lastAt:a,lastPower:i,lastPrice:r}:this.live&&this.live.lastAt>0&&(a-this.live.lastAt>=5e3||i!==this.live.lastPower||r!==this.live.lastPrice)&&this.advanceLive(a,t))}null!==this.liveStart?(this.liveGeneration++,this.liveStart=null,this.live=null,this.liveReady=!1,this.scheduleOverviewRefresh(2500)):!i||"finished"!==e&&"failed"!==e&&"idle"!==e||this.scheduleOverviewRefresh(2500)}startLive(t){this.liveGeneration++,this.liveStart=t,this.liveReady=!1,this.live={energy:0,cost:0,unpricedEnergy:0,lastAt:Date.now(),lastPower:Wi(this.printer?.power),lastPrice:Zi(this.printer?.price),gaps:!1};const e=this.overview?.sessions.find(e=>e.open&&Math.abs(e.start-t)<=9e4);e&&this.overview&&this.overview.chartStart<=t+3e5&&this.overview.chartEnd>=t?this.seedFromHistory(e,this.overview):this.overviewLoading||this.seedLive(t)}advanceLive(t,e){if(!this.live||t<this.live.lastAt)return;const i=Wi(e.power),r=Hr(e.power?.last_updated)??Hr(e.power?.last_changed),a=null!==i&&i>2&&null!==r&&t-r>Fi?null:i,n=Zi(e.price),s=this.live.lastAt;if(t-s>Or)return void(this.live=fr(this.live,t,a,n,Or));const o=[],l=i=>{const r=Hr(i?.last_changed)??Hr(i?.last_updated),a=Hr(i?.last_updated);return i===e.power&&null===this.live?.lastPower&&(null===r||r<s)&&null!==a&&a>s?Math.min(t,a):null===r?t:Math.max(s,Math.min(t,r))};a!==this.live.lastPower&&o.push({t:l(e.power),kind:"power",value:a}),n!==this.live.lastPrice&&o.push({t:l(e.price),kind:"price",value:n});for(const t of o.sort((t,e)=>t.t-e.t))this.live=fr(this.live,t.t,"power"===t.kind?t.value:this.live.lastPower,"price"===t.kind?t.value:this.live.lastPrice,Or);this.live=fr(this.live,t,a,n,Or)}installLiveSeed(t,e,i,r){const a=(t,i=!1)=>{let r;for(const i of t){if(i.t>e)break;r=i}return i&&null!=r?.v&&r.v>2&&e-r.t>Fi?null:r?.v??null};if(this.live={energy:t.energy,cost:t.cost,unpricedEnergy:t.unpricedEnergy,lastAt:e,lastPower:a(i,!0),lastPrice:a(r),gaps:t.gaps},this.printer){const t=Wi(this.printer.power)!==this.live.lastPower||Zi(this.printer.price)!==this.live.lastPrice,i=[this.printer.power,this.printer.price].some(t=>(Hr(t?.last_changed)??Hr(t?.last_updated)??e)>e);this.advanceLive(Date.now(),this.printer),(t||i)&&this.live&&(this.live={...this.live,gaps:!0})}this.liveReady=!0}seedFromHistory(t,e){const i=ur(t,e.powerSeries,e.energySeries,e.priceSeries);this.installLiveSeed(i,e.chartEnd,e.powerSeries,e.priceSeries)}async seedLive(t){if(!this.hass||!this.config||!this.printer)return;const e=++this.liveGeneration,i=this.printer.power?.entity_id,r=this.printer.price?.entity_id,a=this.printer.energy?.entity_id,n=[i,r,a].filter(t=>!!t);if(!n.length)return this.liveReady=!0,void(this.live&&(this.live={...this.live,gaps:!0}));const s=Date.now(),o=t-3e5;try{const l=await this.hass.callApi("GET",or(n,o,s));if(e!==this.liveGeneration||this.liveStart!==t||!Xi(this.status))return;const c=lr(l,n),h=i?hr(c.get(i),t=>qi(t,Ii(this.printer?.power))):[],d=r?hr(c.get(r),t=>Gi(t,Ii(this.printer?.price))):[],p=ur({start:t,end:s},h,a?hr(c.get(a),t=>ji(t,Ii(this.printer?.energy))):[],d);this.installLiveSeed(p,s,h,d)}catch{if(e!==this.liveGeneration)return;this.liveReady=!0,this.live&&(this.live={...this.live,gaps:!0})}}scheduleOverviewRefresh(t){this.clearFinishTimer(),this.overviewGeneration++,this.historyGeneration++,this.overviewLoading=!1,this.historyLoading=!1,this.lastHistoryLoad=0,this.finishTimer=setTimeout(()=>{this.finishTimer=void 0,this.isConnected&&(this.loadOverview(!0),"history"===this.flow.current&&this.loadHistory(!0))},t)}clearFinishTimer(){void 0!==this.finishTimer&&(clearTimeout(this.finishTimer),this.finishTimer=void 0)}startRefreshTimer(){void 0===this.refreshTimer&&(this.refreshTimer=setInterval(()=>this.onTick(),3e5))}stopRefreshTimer(){void 0!==this.refreshTimer&&(clearInterval(this.refreshTimer),this.refreshTimer=void 0)}onTick(){this.isConnected&&!document.hidden&&(Xi(this.status)&&null!==this.liveStart?this.seedLive(this.liveStart):this.overview&&Date.now()-this.overview.loadedAt>6e5&&!this.overviewLoading&&this.loadOverview(!0))}historyIds(){const t=this.printer;if(!t||!this.config)return{ids:[],status:""};return{ids:[[t.printer.entity_id,"status"],[t.task?.entity_id,"task"],[t.power?.entity_id,"power"],[t.current?.entity_id,"current"],[t.price?.entity_id,"price"],[t.energy?.entity_id,"energy"]].map(([t])=>t).filter(t=>"string"==typeof t&&!!t),status:t.printer.entity_id,task:t.task?.entity_id}}seriesFromHistory(t,e){const i=this.printer,r=Ii(i?.power),a=Ii(i?.current),n=Ii(i?.price),s=Ii(i?.energy);return{statusPoints:cr(t.get(e.status)),taskPoints:e.task?cr(t.get(e.task)):[],powerSeries:i?.power?hr(t.get(i.power.entity_id),t=>qi(t,r)):[],currentSeries:i?.current?hr(t.get(i.current.entity_id),t=>Bi(t,a)):[],priceSeries:i?.price?hr(t.get(i.price.entity_id),t=>Gi(t,n)):[],energySeries:i?.energy?hr(t.get(i.energy.entity_id),t=>ji(t,s)):[]}}sessionsFor(t,e,i,r){const a=function(t,e,i,r){if(!t.length)return[];const a=[];let n;const s=(t,e,i=!1)=>{n&&(n.end=Math.max(n.start,t),n.status=e,n.open=!1,n.partialEnd=i,(n.end-n.start>=6e4||"failed"===e)&&a.push(n),n=void 0)};for(let e=0;e<t.length;e++){const a=t[e],o=Qi(a.state);if(n)if("printing"!==o&&"preparing"!==o&&"paused"!==o)if("finished"!==o&&"failed"!==o&&"idle"!==o){if("offline"===o||"unavailable"===o||"unknown"===o){const i=t[e+1],r=i?Qi(i.state):null;if(i&&i.t-a.t<=12e4&&r&&("printing"===r||"preparing"===r||"paused"===r||"finished"===r||"failed"===r))continue;s(a.t,o,!0);continue}}else s(a.t,o);else n.status=o;else"printing"!==o&&"preparing"!==o||(n={start:a.t,end:i,status:o,open:!0,partialStart:a.t<=r+1e3,partialEnd:!1})}n&&(n.end=Math.max(n.start,i),n.open=!0,a.push(n),n=void 0);for(const t of a)t.task=dr(e,t.start);return a}(t,e,r,i),n=this.status;if(!Xi(n))return a;const s=null!==this.printer?this.sensorStart(this.printer):null,o=a.find(t=>t.open);if(o)null!==s&&s<o.start-9e4&&(o.start=s,o.partialStart=!1);else{const t=s??this.liveStart??r-36e5,e=this.printer?.task?String(this.printer.task.state):void 0;a.push(function(t,e,i,r){return{start:t,end:Math.max(t,e),status:i,task:r,open:Xi(i),partialStart:!0,partialEnd:!1}}(t,r,n,e))}return a}quotesFor(t){const e=new Map;if(!this.printer)return e;const i=this.overview;if(!i)return e;for(const r of t)e.set(r.start,ur(r,i.powerSeries,i.energySeries,i.priceSeries));return e}async loadOverview(t=!1){if(!this.hass||!this.config||!this.printer)return;if(this.overviewLoading)return;if(!t&&this.overview&&Date.now()-this.overview.loadedAt<6e4)return;const e=++this.overviewGeneration,{ids:i,status:r,task:a}=this.historyIds();if(!i.length)return;this.overviewLoading=!0,this.overviewError="";const n=Date.now(),s=n-Ur;try{const t=await this.hass.callApi("GET",or(i,s,n));if(e!==this.overviewGeneration)return;const o=lr(t,i),l=this.seriesFromHistory(o,{status:r,task:a}),c=l.statusPoints.length?l.statusPoints:[{t:n,state:this.statusOf(this.printer)}],h=l.taskPoints.length?l.taskPoints:this.printer.task?[{t:n,state:this.printer.task.state}]:[],d=this.sessionsFor(c,h,s,n),p={loadedAt:Date.now(),chartStart:s,chartEnd:n,...Mi(l.powerSeries,l.currentSeries,s,n),sessions:d,quotes:new Map,powerSeries:l.powerSeries,priceSeries:l.priceSeries,energySeries:l.energySeries};for(const t of d)p.quotes.set(t.start,ur(t,p.powerSeries,p.energySeries,p.priceSeries));this.overview=p,this.charts.select(zi("overview"),void 0),this.syncLiveFromOverview()}catch(t){if(e!==this.overviewGeneration)return;this.overviewError=t instanceof Error?t.message:"Home Assistant history is unavailable.",Xi(this.status)&&null!==this.liveStart&&this.seedLive(this.liveStart)}finally{e===this.overviewGeneration&&(this.overviewLoading=!1)}}syncLiveFromOverview(){if(this.overview&&this.printer){if(Xi(this.status)&&null!==this.liveStart){const t=this.overview.sessions.find(t=>t.open&&Math.abs(t.start-this.liveStart)<=9e4);return void(!(t&&this.overview.chartStart<=this.liveStart+3e5)||this.liveReady&&this.live?.energy?this.liveReady||this.seedLive(this.liveStart):this.seedFromHistory(t,this.overview))}null!==this.liveStart&&(this.liveStart=null,this.live=null,this.liveReady=!1)}}async loadHistory(t=!1){if(!this.hass||!this.config||!this.printer)return;if(this.historyLoading)return;if(!t&&this.history&&Date.now()-this.lastHistoryLoad<6e4)return;const e=++this.historyGeneration,{ids:i,status:r,task:a}=this.historyIds();if(!i.length)return void(this.historyError="No recorder entities are configured for this card.");this.historyLoading=!0,this.historyError="";const n=Nr(this.config.history_days),s=Date.now(),o=s-864e5*n;try{const t=await this.hass.callApi("GET",or(i,o,s));if(e!==this.historyGeneration)return;const l=lr(t,i),c=this.seriesFromHistory(l,{status:r,task:a}),h=c.statusPoints.length?c.statusPoints:[{t:s,state:this.statusOf(this.printer)}],d=c.taskPoints.length?c.taskPoints:this.printer.task?[{t:s,state:this.printer.task.state}]:[],p=this.sessionsFor(h,d,o,s),m=new Map;let u=0,f=0,g=0;for(const t of p){const e=ur(t,c.powerSeries,c.energySeries,c.priceSeries);m.set(t.start,e);const i=t.open&&this.live&&this.liveStart===t.start?this.live:null,r=i?gr(i).cost:e.cost,a=i?gr(i).energy:e.energy;u+=r,f+=a,e.pricedEnergy>0&&g++}const y={loadedAt:Date.now(),chartStart:Math.max(o,s-Ur),chartEnd:s,...Mi(c.powerSeries,c.currentSeries,Math.max(o,s-Ur),s),sessions:p,quotes:m,powerSeries:c.powerSeries,priceSeries:c.priceSeries,energySeries:c.energySeries,days:n,totalCost:u,totalEnergy:f,pricedSessions:g};if(this.history=y,this.charts.select(zi("history"),void 0),this.lastHistoryLoad=Date.now(),Xi(this.status)&&null!==this.liveStart&&!this.liveReady){const t=p.find(t=>t.open&&Math.abs(t.start-this.liveStart)<=9e4);t&&this.seedFromHistory(t,y)}}catch(t){if(e!==this.historyGeneration)return;this.historyError=t instanceof Error?t.message:"Home Assistant history is unavailable."}finally{e===this.historyGeneration&&(this.historyLoading=!1)}}latestSession(){const t=this.overview?.sessions;if(!t?.length)return null;const e=[...t].sort((t,e)=>t.start-e.start);return e[e.length-1]??null}lastCompletedSession(){const t=this.overview?.sessions;if(!t?.length)return null;const e=[...t].filter(t=>!t.open).sort((t,e)=>t.start-e.start);return e[e.length-1]??null}quoteFor(t){if(!t)return null;if(t.open&&this.live&&null!==this.liveStart&&Math.abs(this.liveStart-t.start)<=9e4)return gr(this.live);const e=[this.overview,this.history].filter(e=>!!e&&e.quotes.has(t.start)).sort((t,e)=>e.chartEnd-t.chartEnd||e.loadedAt-t.loadedAt);return e[0]?.quotes.get(t.start)??null}currentQuote(){return Xi(this.status)?this.liveReady&&this.live?gr(this.live):null:this.quoteFor(this.lastCompletedSession())}currentSession(){return Xi(this.status)?this.overview?.sessions.find(t=>t.open&&null!==this.liveStart&&Math.abs(t.start-this.liveStart)<=9e4)??this.latestSession():this.lastCompletedSession()}get cameraUsesWebRtc(){const t=this.printer?.camera?.attributes?.frontend_stream_type;return"string"==typeof t&&"web_rtc"===t.toLowerCase()}async ensureCameraElements(){if(!this.config?.show_camera||!this.printer?.camera)return;const t=this.printer.camera.entity_id,e=this.cameraUsesWebRtc?"ha-web-rtc-player":"ha-camera-stream",i=`${t}:${e}`;if(this.cameraLoadStarted&&this.cameraLoadKey===i)return;this.cameraLoadKey!==i&&this.cameraZoom.reset(),this.cameraLoadKey=i,this.cameraLoadStarted=!0,this.cameraReady=!1;const r=++this.cameraGeneration;this.cameraLoadError=!1;try{await function(t,e,i={}){if("undefined"==typeof window||"undefined"==typeof customElements)return Promise.reject(new Error("Home Assistant camera elements require a browser."));const r=customElements;if(r.get(e))return Promise.resolve();let a=ge.get(r);a||(a=new Map,ge.set(r,a));const n=a.get(e);if(n)return n;const s=i.timeoutMs,o="number"==typeof s&&Number.isFinite(s)&&s>0?Math.min(6e4,s):1e4;let l;const c=(async()=>{const i=window.loadCardHelpers;if(!i)throw new Error("Home Assistant camera helpers are not available yet.");const a=await i();await a.createCardElement({type:"picture-entity",entity:t,camera_view:"live"}),await r.whenDefined(e)})(),h=Promise.race([c,new Promise((t,e)=>{l=setTimeout(()=>e(new Error("Home Assistant camera elements did not load in time.")),o)})]).finally(()=>{void 0!==l&&clearTimeout(l),a?.get(e)===h&&a.delete(e)});return a.set(e,h),h}(t,e),r===this.cameraGeneration&&this.isConnected&&(this.cameraReady=!0)}catch{r===this.cameraGeneration&&this.isConnected&&(this.cameraLoadError=!0)}}closeCamera(){this.cameraExpansion++,this.cameraExpanding=!1,this.cameraFallback.close(!1),this.cameraZoom.reset();const t=this.shadowRoot?.querySelector(".camera-frame"),e=xe(document);(t&&ye(e,t)||this.cameraNativeFullscreen&&e.isFullscreen)&&e.exit().catch(()=>{}),this.cameraNativeFullscreen=!1}async expandCamera(t){if(this.cameraExpanding)return;if(this.cameraFallback.active)return void this.cameraFallback.close();const e=this.flow.generation,i=++this.cameraExpansion,r=this.shadowRoot?.querySelector(".camera-frame");if(!r)return;this.cameraExpanding=!0;const a=xe(document);if(this.cameraFullscreen&&a.isFullscreen)return await a.exit().catch(()=>{}),i===this.cameraExpansion&&(this.cameraExpanding=!1),void this.onFullscreenChange();const n=a.isFullscreen,s=await async function(t,e){if(!t.isEnabled)return!1;try{return t.isFullscreen?!!ye(t,e)&&(await t.exit(),ve(()=>!t.isFullscreen)):(await t.request(e),ve(()=>ye(t,e)))}catch{return!1}}(a,r);i===this.cameraExpansion&&(this.cameraExpanding=!1),this.isConnected&&i===this.cameraExpansion&&e===this.flow.generation?(!n&&a.isFullscreen&&(this.cameraNativeFullscreen=!0),this.onFullscreenChange(),s||a.isFullscreen||this.flow.active||this.cameraFallback.open(r,t)):ye(a,r)&&await a.exit().catch(()=>{})}openDialog(t,e){this.flow.current!==t&&(this.flow.active?this.flow.push(t):this.flow.open(t,e),"history"===t&&this.loadHistory())}moreInfo(t){t&&this.hass?.states[t]&&(this.flow.active?this.flow.handoff(()=>de(this,t)):de(this,t))}renderDialog(){const t=this.flow.current;if(!t)return V;const e="history"===t;return Xt(this.flow,{title:{ams:"AMS",history:"Print history",details:"Printer details",preview:"Print preview"}[t],content:this.printer?"ams"===t?this.renderAmsPage():"history"===t?this.renderHistory():"details"===t?this.renderDetails():this.renderPreview():le({message:"Printer data is unavailable. It will return when the entity reconnects.",tone:"warning"}),footer:e?this.renderHistoryFooter():void 0,wide:!0,long:e})}renderHistoryFooter(){const t=this.history?`Updated ${Ar(this.history.loadedAt)}`:this.historyLoading?"Reading recorder history…":"Recorder history";return B`<div class="dialog-footer">
-      <small>${t}</small>
-      ${se({label:this.historyLoading?"Refreshing…":"Refresh",icon:"mdi:refresh",onClick:()=>{this.loadHistory(!0)},pending:this.historyLoading,pendingLabel:"Refreshing…"})}
-    </div>`}render(){return this.config?B`
+  `],vn="bambu-printer-card",bn=864e5,xn=12e4,wn=["control","confirm","tray","drying","skip","filament"];function $n(e){if("string"!=typeof e||!e.trim())return null;const t=Date.parse(e);return Number.isFinite(t)?t:null}let _n=class extends de{constructor(){super(...arguments),this.page="overview",this.printer=null,this.overview=null,this.overviewLoading=!1,this.overviewError="",this.history=null,this.historyLoading=!1,this.historyError="",this.live=null,this.liveStart=null,this.liveReady=!1,this.cameraReady=!1,this.cameraLive=!0,this.cameraFullscreen=!1,this.cameraLoadError=!1,this.cameraExpanding=!1,this.imageFailed=!1,this.cameraZoom=new kt(this,{enabled:()=>this.cameraFullscreen}),this.cameraFallback=new Rt(this,{onChange:e=>{this.cameraFullscreen=e,this.cameraZoom.reset()}}),this.flow=new tt(this,{guard:()=>this.panels.guard(),onClose:()=>this.panels.closed()}),this.panels=new cn(this,this.flow,{hass:()=>this.hass,printer:()=>this.printer,format:()=>this.formatContext,open:(e,t)=>this.openDialog(e,t??this.focusedElement),moreInfo:e=>this.moreInfo(e)}),this.charts=new Qi(this),this.cameraExpansion=0,this.cameraNativeFullscreen=!1,this.overviewRequested=!1,this.overviewGeneration=0,this.liveGeneration=0,this.historyGeneration=0,this.lastStatus=null,this.lastCoverUrl="",this.cameraLoadStarted=!1,this.cameraLoadKey="",this.cameraGeneration=0,this.lastHistoryLoad=0,this.onVisibility=()=>{!document.hidden&&this.isConnected&&(Sr(this.status)&&null!==this.liveStart?this.seedLive(this.liveStart):this.overview&&Date.now()-this.overview.loadedAt>6e5&&!this.overviewLoading&&this.loadOverview(!0))},this.retryCamera=()=>{this.cameraLoadStarted=!1,this.ensureCameraElements()},this.onFullscreenChange=()=>{const e=this.shadowRoot?.querySelector(".camera-frame"),t=Mt(document);t.isFullscreen||(this.cameraNativeFullscreen=!1);const i=this.cameraFallback.active||this.cameraNativeFullscreen||!!e&&Ct(t,e);i!==this.cameraFullscreen&&this.cameraZoom.reset(),this.cameraFullscreen=i}}setConfig(e){const t=fa(e),i=JSON.stringify(this.config);this.config=t,i!==JSON.stringify(t)&&(this.flow.forceClose(!1),this.panels.reset(),this.closeCamera(),this.overviewGeneration++,this.liveGeneration++,this.historyGeneration++,this.overviewRequested=!1,this.overview=null,this.overviewError="",this.overviewLoading=!1,this.history=null,this.historyError="",this.historyLoading=!1,this.live=null,this.liveStart=null,this.liveReady=!1,this.printer=null,this.lastStatus=null,this.lastCoverUrl="",this.imageFailed=!1,this.cameraGeneration++,this.cameraLoadStarted=!1,this.cameraReady=!1,this.cameraLoadError=!1,this.cameraExpanding=!1,this.cameraExpansion++,this.cameraZoom.reset(),this.cameraLive=!0,this.page="overview",this.clearFinishTimer(),this.hass&&this.isConnected&&this.handleHass(),this.requestUpdate())}getCardSize(){return"overview"===this.page?14:8}getGridOptions(){return{columns:12,min_columns:6,rows:"auto"}}static async getConfigElement(){return await Promise.resolve().then(function(){return Cn}),document.createElement("bambu-printer-card-editor")}static getStubConfig(){return{type:`custom:${vn}`,printer_entity:"",history_days:7,show_camera:!0}}connectedCallback(){super.connectedCallback(),document.addEventListener("visibilitychange",this.onVisibility),document.addEventListener("fullscreenchange",this.onFullscreenChange),document.addEventListener("webkitfullscreenchange",this.onFullscreenChange),this.startRefreshTimer(),this.handleHass()}firstUpdated(){this.ensureCameraElements()}disconnectedCallback(){document.removeEventListener("visibilitychange",this.onVisibility),document.removeEventListener("fullscreenchange",this.onFullscreenChange),document.removeEventListener("webkitfullscreenchange",this.onFullscreenChange),this.closeCamera(),this.cameraExpansion++,this.cameraExpanding=!1,this.cameraZoom.reset(),this.cameraFullscreen=!1,this.stopRefreshTimer(),this.clearFinishTimer(),this.overviewGeneration++,this.liveGeneration++,this.historyGeneration++,this.overviewLoading=!1,this.historyLoading=!1,this.overviewRequested=!1,this.live=null,this.liveStart=null,this.liveReady=!1,this.cameraGeneration++,this.cameraLoadStarted=!1,super.disconnectedCallback()}updated(e){this.isConnected&&((e.has("hass")||e.has("config"))&&this.handleHass(),"history"!==this.flow.current||this.history||this.historyLoading||this.historyError||this.loadHistory())}get formatContext(){return function(e,t,i){const r=e?.locale?.time_zone;return{locale:e?.locale?.language||e?.language,numberFormat:e?.locale?.number_format,timeFormat:e?.locale?.time_format,timeZone:"local"===r?void 0:r&&"server"!==r?r:"string"==typeof e?.config?.time_zone?e.config.time_zone:void 0,currency:t?.currency||i}}(this.hass,this.config,$r(this.printer?.price,this.config?.currency))}get currencyCode(){return this.config?.currency||$r(this.printer?.price,this.config?.currency)}get priceUnit(){const e=function(e){switch(e){case"EUR":return"€";case"USD":return"$";case"GBP":return"£";case"SEK":case"NOK":case"DKK":return"kr";case"PLN":return"zł";default:return e||""}}(this.currencyCode);return e?`${e}/kWh`:"/kWh"}cost(e){return`≈ ${Xr(e,this.formatContext)}`}get status(){return zr(this.printer)}get showControls(){return!1!==this.config?.show_controls}get focusedElement(){const e=this.shadowRoot?.activeElement;return e instanceof HTMLElement?e:void 0}handleHass(){if(!this.isConnected||!this.hass||!this.config)return;if(!this.config.printer_entity)return void(this.printer=null);const e=Ir(this.hass.states,this.config,this.hass);if(e?.camera?.entity_id!==this.printer?.camera?.entity_id&&(this.closeCamera(),this.cameraGeneration++,this.cameraLoadStarted=!1,this.cameraReady=!1),!e)return this.printer&&(this.overviewGeneration++,this.historyGeneration++,this.liveGeneration++,this.overviewLoading=!1,this.historyLoading=!1,this.overviewRequested=!1,this.overview=null,this.history=null,this.live=null,this.liveStart=null,this.liveReady=!1),void(this.printer=null);this.printer=e,this.panels.settle(),this.resetImageFailure(e),this.ensureCameraElements(),this.overviewRequested||(this.overviewRequested=!0,this.loadOverview()),this.handleLive(e)}resetImageFailure(e){const t=this.coverUrl(e);t&&t!==this.lastCoverUrl&&(this.lastCoverUrl=t,this.imageFailed&&(this.imageFailed=!1))}coverUrl(e=this.printer){const t=e?.coverImage?.attributes?.entity_picture;return"string"==typeof t?t:""}sensorStart(e){const t=$n(e.start?.state),i=Date.now();return null!==t&&t<=i+6e4&&t>i-2592e6?t:null}printStart(e){const t=this.sensorStart(e);if(null!==t)return t;const i=this.overview?.sessions.find(e=>e.open);return i?.start??null}handleLive(e){const t=zr(e),i=null!==this.lastStatus&&Sr(this.lastStatus);if(this.lastStatus=t,Sr(t)){const t=this.printStart(e)??(null!==this.liveStart?this.liveStart:Date.now());(null===this.liveStart||Math.abs(this.liveStart-t)>9e4)&&this.startLive(t);const i=br(e.power),r=xr(e.price),a=Date.now();return void(this.live&&!this.live.lastAt?this.live={...this.live,lastAt:a,lastPower:i,lastPrice:r}:this.live&&this.live.lastAt>0&&(a-this.live.lastAt>=5e3||i!==this.live.lastPower||r!==this.live.lastPrice)&&this.advanceLive(a,e))}null!==this.liveStart?(this.liveGeneration++,this.liveStart=null,this.live=null,this.liveReady=!1,this.scheduleOverviewRefresh(2500)):!i||"finished"!==t&&"failed"!==t&&"idle"!==t||this.scheduleOverviewRefresh(2500)}startLive(e){this.liveGeneration++,this.liveStart=e,this.liveReady=!1,this.live={energy:0,cost:0,unpricedEnergy:0,lastAt:Date.now(),lastPower:br(this.printer?.power),lastPrice:xr(this.printer?.price),gaps:!1};const t=this.overview?.sessions.find(t=>t.open&&Math.abs(t.start-e)<=9e4);t&&this.overview&&this.overview.chartStart<=e+3e5&&this.overview.chartEnd>=e?this.seedFromHistory(t,this.overview):this.overviewLoading||this.seedLive(e)}advanceLive(e,t){if(!this.live||e<this.live.lastAt)return;const i=br(t.power),r=$n(t.power?.last_updated)??$n(t.power?.last_changed),a=null!==i&&i>2&&null!==r&&e-r>lr?null:i,n=xr(t.price),s=this.live.lastAt;if(e-s>xn)return void(this.live=Kr(this.live,e,a,n,xn));const o=[],l=i=>{const r=$n(i?.last_changed)??$n(i?.last_updated),a=$n(i?.last_updated);return i===t.power&&null===this.live?.lastPower&&(null===r||r<s)&&null!==a&&a>s?Math.min(e,a):null===r?e:Math.max(s,Math.min(e,r))};a!==this.live.lastPower&&o.push({t:l(t.power),kind:"power",value:a}),n!==this.live.lastPrice&&o.push({t:l(t.price),kind:"price",value:n});for(const e of o.sort((e,t)=>e.t-t.t))this.live=Kr(this.live,e.t,"power"===e.kind?e.value:this.live.lastPower,"price"===e.kind?e.value:this.live.lastPrice,xn);this.live=Kr(this.live,e,a,n,xn)}installLiveSeed(e,t,i,r){const a=(e,i=!1)=>{let r;for(const i of e){if(i.t>t)break;r=i}return i&&null!=r?.v&&r.v>2&&t-r.t>lr?null:r?.v??null};if(this.live={energy:e.energy,cost:e.cost,unpricedEnergy:e.unpricedEnergy,lastAt:t,lastPower:a(i,!0),lastPrice:a(r),gaps:e.gaps},this.printer){const e=br(this.printer.power)!==this.live.lastPower||xr(this.printer.price)!==this.live.lastPrice,i=[this.printer.power,this.printer.price].some(e=>($n(e?.last_changed)??$n(e?.last_updated)??t)>t);this.advanceLive(Date.now(),this.printer),(e||i)&&this.live&&(this.live={...this.live,gaps:!0})}this.liveReady=!0}seedFromHistory(e,t){const i=Zr(e,t.powerSeries,t.energySeries,t.priceSeries);this.installLiveSeed(i,t.chartEnd,t.powerSeries,t.priceSeries)}async seedLive(e){if(!this.hass||!this.config||!this.printer)return;const t=++this.liveGeneration,i=this.printer.power?.entity_id,r=this.printer.price?.entity_id,a=this.printer.energy?.entity_id,n=[i,r,a].filter(e=>!!e);if(!n.length)return this.liveReady=!0,void(this.live&&(this.live={...this.live,gaps:!0}));const s=Date.now(),o=e-3e5;try{const l=await this.hass.callApi("GET",Or(n,o,s));if(t!==this.liveGeneration||this.liveStart!==e||!Sr(this.status))return;const c=Hr(l,n),d=i?Br(c.get(i),e=>fr(e,ur(this.printer?.power))):[],h=r?Br(c.get(r),e=>yr(e,ur(this.printer?.price))):[],p=Zr({start:e,end:s},d,a?Br(c.get(a),e=>gr(e,ur(this.printer?.energy))):[],h);this.installLiveSeed(p,s,d,h)}catch{if(t!==this.liveGeneration)return;this.liveReady=!0,this.live&&(this.live={...this.live,gaps:!0})}}scheduleOverviewRefresh(e){this.clearFinishTimer(),this.overviewGeneration++,this.historyGeneration++,this.overviewLoading=!1,this.historyLoading=!1,this.lastHistoryLoad=0,this.finishTimer=setTimeout(()=>{this.finishTimer=void 0,this.isConnected&&(this.loadOverview(!0),"history"===this.flow.current&&this.loadHistory(!0))},e)}clearFinishTimer(){void 0!==this.finishTimer&&(clearTimeout(this.finishTimer),this.finishTimer=void 0)}startRefreshTimer(){void 0===this.refreshTimer&&(this.refreshTimer=setInterval(()=>this.onTick(),3e5))}stopRefreshTimer(){void 0!==this.refreshTimer&&(clearInterval(this.refreshTimer),this.refreshTimer=void 0)}onTick(){this.isConnected&&!document.hidden&&(Sr(this.status)&&null!==this.liveStart?this.seedLive(this.liveStart):this.overview&&Date.now()-this.overview.loadedAt>6e5&&!this.overviewLoading&&this.loadOverview(!0))}historyIds(){const e=this.printer;if(!e||!this.config)return{ids:[],status:""};return{ids:[[e.printer.entity_id,"status"],[e.task?.entity_id,"task"],[e.power?.entity_id,"power"],[e.current?.entity_id,"current"],[e.price?.entity_id,"price"],[e.energy?.entity_id,"energy"]].map(([e])=>e).filter(e=>"string"==typeof e&&!!e),status:e.printer.entity_id,task:e.task?.entity_id}}seriesFromHistory(e,t){const i=this.printer,r=ur(i?.power),a=ur(i?.current),n=ur(i?.price),s=ur(i?.energy);return{statusPoints:qr(e.get(t.status)),taskPoints:t.task?qr(e.get(t.task)):[],powerSeries:i?.power?Br(e.get(i.power.entity_id),e=>fr(e,r)):[],currentSeries:i?.current?Br(e.get(i.current.entity_id),e=>vr(e,a)):[],priceSeries:i?.price?Br(e.get(i.price.entity_id),e=>yr(e,n)):[],energySeries:i?.energy?Br(e.get(i.energy.entity_id),e=>gr(e,s)):[]}}sessionsFor(e,t,i,r){const a=function(e,t,i,r){if(!e.length)return[];const a=[];let n;const s=(e,t,i=!1)=>{n&&(n.end=Math.max(n.start,e),n.status=t,n.open=!1,n.partialEnd=i,(n.end-n.start>=6e4||"failed"===t)&&a.push(n),n=void 0)};for(let t=0;t<e.length;t++){const a=e[t],o=kr(a.state);if(n)if("printing"!==o&&"preparing"!==o&&"paused"!==o)if("finished"!==o&&"failed"!==o&&"idle"!==o){if("offline"===o||"unavailable"===o||"unknown"===o){const i=e[t+1],r=i?kr(i.state):null;if(i&&i.t-a.t<=12e4&&r&&("printing"===r||"preparing"===r||"paused"===r||"finished"===r||"failed"===r))continue;s(a.t,o,!0);continue}}else s(a.t,o);else n.status=o;else"printing"!==o&&"preparing"!==o||(n={start:a.t,end:i,status:o,open:!0,partialStart:a.t<=r+1e3,partialEnd:!1})}n&&(n.end=Math.max(n.start,i),n.open=!0,a.push(n),n=void 0);for(const e of a)e.task=Gr(t,e.start);return a}(e,t,r,i),n=this.status;if(!Sr(n))return a;const s=null!==this.printer?this.sensorStart(this.printer):null,o=a.find(e=>e.open);if(o)null!==s&&s<o.start-9e4&&(o.start=s,o.partialStart=!1);else{const e=s??this.liveStart??r-36e5,t=this.printer?.task?String(this.printer.task.state):void 0;a.push(function(e,t,i,r){return{start:e,end:Math.max(e,t),status:i,task:r,open:Sr(i),partialStart:!0,partialEnd:!1}}(e,r,n,t))}return a}quotesFor(e){const t=new Map;if(!this.printer)return t;const i=this.overview;if(!i)return t;for(const r of e)t.set(r.start,Zr(r,i.powerSeries,i.energySeries,i.priceSeries));return t}async loadOverview(e=!1){if(!this.hass||!this.config||!this.printer)return;if(this.overviewLoading)return;if(!e&&this.overview&&Date.now()-this.overview.loadedAt<6e4)return;const t=++this.overviewGeneration,{ids:i,status:r,task:a}=this.historyIds();if(!i.length)return;this.overviewLoading=!0,this.overviewError="";const n=Date.now(),s=n-bn;try{const e=await this.hass.callApi("GET",Or(i,s,n));if(t!==this.overviewGeneration)return;const o=Hr(e,i),l=this.seriesFromHistory(o,{status:r,task:a}),c=l.statusPoints.length?l.statusPoints:[{t:n,state:zr(this.printer)}],d=l.taskPoints.length?l.taskPoints:this.printer.task?[{t:n,state:this.printer.task.state}]:[],h=this.sessionsFor(c,d,s,n),p={loadedAt:Date.now(),chartStart:s,chartEnd:n,...mn(l.powerSeries,l.currentSeries,s,n),sessions:h,quotes:new Map,powerSeries:l.powerSeries,priceSeries:l.priceSeries,energySeries:l.energySeries};for(const e of h)p.quotes.set(e.start,Zr(e,p.powerSeries,p.energySeries,p.priceSeries));this.overview=p,this.charts.select(pn("overview"),void 0),this.syncLiveFromOverview()}catch(e){if(t!==this.overviewGeneration)return;this.overviewError=e instanceof Error?e.message:"Home Assistant history is unavailable.",Sr(this.status)&&null!==this.liveStart&&this.seedLive(this.liveStart)}finally{t===this.overviewGeneration&&(this.overviewLoading=!1)}}syncLiveFromOverview(){if(this.overview&&this.printer){if(Sr(this.status)&&null!==this.liveStart){const e=this.overview.sessions.find(e=>e.open&&Math.abs(e.start-this.liveStart)<=9e4);return void(!(e&&this.overview.chartStart<=this.liveStart+3e5)||this.liveReady&&this.live?.energy?this.liveReady||this.seedLive(this.liveStart):this.seedFromHistory(e,this.overview))}null!==this.liveStart&&(this.liveStart=null,this.live=null,this.liveReady=!1)}}async loadHistory(e=!1){if(!this.hass||!this.config||!this.printer)return;if(this.historyLoading)return;if(!e&&this.history&&Date.now()-this.lastHistoryLoad<6e4)return;const t=++this.historyGeneration,{ids:i,status:r,task:a}=this.historyIds();if(!i.length)return void(this.historyError="No recorder entities are configured for this card.");this.historyLoading=!0,this.historyError="";const n=ga(this.config.history_days),s=Date.now(),o=s-864e5*n;try{const e=await this.hass.callApi("GET",Or(i,o,s));if(t!==this.historyGeneration)return;const l=Hr(e,i),c=this.seriesFromHistory(l,{status:r,task:a}),d=c.statusPoints.length?c.statusPoints:[{t:s,state:zr(this.printer)}],h=c.taskPoints.length?c.taskPoints:this.printer.task?[{t:s,state:this.printer.task.state}]:[],p=this.sessionsFor(d,h,o,s),m=new Map;let u=0,f=0,g=0;for(const e of p){const t=Zr(e,c.powerSeries,c.energySeries,c.priceSeries);m.set(e.start,t);const i=e.open&&this.live&&this.liveStart===e.start?this.live:null,r=i?Yr(i).cost:t.cost,a=i?Yr(i).energy:t.energy;u+=r,f+=a,t.pricedEnergy>0&&g++}const y={loadedAt:Date.now(),chartStart:Math.max(o,s-bn),chartEnd:s,...mn(c.powerSeries,c.currentSeries,Math.max(o,s-bn),s),sessions:p,quotes:m,powerSeries:c.powerSeries,priceSeries:c.priceSeries,energySeries:c.energySeries,days:n,totalCost:u,totalEnergy:f,pricedSessions:g};if(this.history=y,this.charts.select(pn("history"),void 0),this.lastHistoryLoad=Date.now(),Sr(this.status)&&null!==this.liveStart&&!this.liveReady){const e=p.find(e=>e.open&&Math.abs(e.start-this.liveStart)<=9e4);e&&this.seedFromHistory(e,y)}}catch(e){if(t!==this.historyGeneration)return;this.historyError=e instanceof Error?e.message:"Home Assistant history is unavailable."}finally{t===this.historyGeneration&&(this.historyLoading=!1)}}latestSession(){const e=this.overview?.sessions;if(!e?.length)return null;const t=[...e].sort((e,t)=>e.start-t.start);return t[t.length-1]??null}lastCompletedSession(){const e=this.overview?.sessions;if(!e?.length)return null;const t=[...e].filter(e=>!e.open).sort((e,t)=>e.start-t.start);return t[t.length-1]??null}quoteFor(e){if(!e)return null;if(e.open&&this.live&&null!==this.liveStart&&Math.abs(this.liveStart-e.start)<=9e4)return Yr(this.live);const t=[this.overview,this.history].filter(t=>!!t&&t.quotes.has(e.start)).sort((e,t)=>t.chartEnd-e.chartEnd||t.loadedAt-e.loadedAt);return t[0]?.quotes.get(e.start)??null}currentQuote(){return Sr(this.status)?this.liveReady&&this.live?Yr(this.live):null:this.quoteFor(this.lastCompletedSession())}currentSession(){return Sr(this.status)?this.overview?.sessions.find(e=>e.open&&null!==this.liveStart&&Math.abs(e.start-this.liveStart)<=9e4)??this.latestSession():this.lastCompletedSession()}get cameraUsesWebRtc(){const e=this.printer?.camera?.attributes?.frontend_stream_type;return"string"==typeof e&&"web_rtc"===e.toLowerCase()}async ensureCameraElements(){if(!this.config?.show_camera||!this.printer?.camera)return;const e=this.printer.camera.entity_id,t=this.cameraUsesWebRtc?"ha-web-rtc-player":"ha-camera-stream",i=`${e}:${t}`;if(this.cameraLoadStarted&&this.cameraLoadKey===i)return;this.cameraLoadKey!==i&&this.cameraZoom.reset(),this.cameraLoadKey=i,this.cameraLoadStarted=!0,this.cameraReady=!1;const r=++this.cameraGeneration;this.cameraLoadError=!1;try{await function(e,t,i={}){if("undefined"==typeof window||"undefined"==typeof customElements)return Promise.reject(new Error("Home Assistant camera elements require a browser."));const r=customElements;if(r.get(t))return Promise.resolve();let a=St.get(r);a||(a=new Map,St.set(r,a));const n=a.get(t);if(n)return n;const s=i.timeoutMs,o="number"==typeof s&&Number.isFinite(s)&&s>0?Math.min(6e4,s):1e4;let l;const c=(async()=>{const i=window.loadCardHelpers;if(!i)throw new Error("Home Assistant camera helpers are not available yet.");const a=await i();await a.createCardElement({type:"picture-entity",entity:e,camera_view:"live"}),await r.whenDefined(t)})(),d=Promise.race([c,new Promise((e,t)=>{l=setTimeout(()=>t(new Error("Home Assistant camera elements did not load in time.")),o)})]).finally(()=>{void 0!==l&&clearTimeout(l),a?.get(t)===d&&a.delete(t)});return a.set(t,d),d}(e,t),r===this.cameraGeneration&&this.isConnected&&(this.cameraReady=!0)}catch{r===this.cameraGeneration&&this.isConnected&&(this.cameraLoadError=!0)}}closeCamera(){this.cameraExpansion++,this.cameraExpanding=!1,this.cameraFallback.close(!1),this.cameraZoom.reset();const e=this.shadowRoot?.querySelector(".camera-frame"),t=Mt(document);(e&&Ct(t,e)||this.cameraNativeFullscreen&&t.isFullscreen)&&t.exit().catch(()=>{}),this.cameraNativeFullscreen=!1}async expandCamera(e){if(this.cameraExpanding)return;if(this.cameraFallback.active)return void this.cameraFallback.close();const t=this.flow.generation,i=++this.cameraExpansion,r=this.shadowRoot?.querySelector(".camera-frame");if(!r)return;this.cameraExpanding=!0;const a=Mt(document);if(this.cameraFullscreen&&a.isFullscreen)return await a.exit().catch(()=>{}),i===this.cameraExpansion&&(this.cameraExpanding=!1),void this.onFullscreenChange();const n=a.isFullscreen,s=await async function(e,t){if(!e.isEnabled)return!1;try{return e.isFullscreen?!!Ct(e,t)&&(await e.exit(),zt(()=>!e.isFullscreen)):(await e.request(t),zt(()=>Ct(e,t)))}catch{return!1}}(a,r);i===this.cameraExpansion&&(this.cameraExpanding=!1),this.isConnected&&i===this.cameraExpansion&&t===this.flow.generation?(!n&&a.isFullscreen&&(this.cameraNativeFullscreen=!0),this.onFullscreenChange(),s||a.isFullscreen||this.flow.active||this.cameraFallback.open(r,e)):Ct(a,r)&&await a.exit().catch(()=>{})}openDialog(e,t){this.flow.current!==e&&(this.flow.active?this.flow.push(e):this.flow.open(e,t),"history"===e&&this.loadHistory())}moreInfo(e){e&&this.hass?.states[e]&&(this.flow.active?this.flow.handoff(()=>gt(this,e)):gt(this,e))}renderDialog(){const e=this.flow.current;if(!e)return Z;if((e=>wn.includes(e))(e)){const t=this.panels.view(e);return it(this.flow,{title:t.title,content:t.content,footer:t.footer,footerLayout:t.equalFooter?"equal":void 0,ariaDescribedBy:t.describedBy,wide:t.wide})}const t="history"===e;return it(this.flow,{title:{ams:"AMS",history:"Print history",details:"Printer details",preview:"Print preview"}[e],content:this.printer?"ams"===e?this.renderAmsPage():"history"===e?this.renderHistory():"details"===e?this.renderDetails():this.renderPreview():mt({message:"Printer data is unavailable. It will return when the entity reconnects.",tone:"warning"}),footer:t?this.renderHistoryFooter():void 0,wide:!0,long:t})}renderHistoryFooter(){const e=this.history?`Updated ${la(this.history.loadedAt)}`:this.historyLoading?"Reading recorder history…":"Recorder history";return G`<div class="dialog-footer">
+      <small>${e}</small>
+      ${dt({label:this.historyLoading?"Refreshing…":"Refresh",icon:"mdi:refresh",onClick:()=>{this.loadHistory(!0)},pending:this.historyLoading,pendingLabel:"Refreshing…"})}
+    </div>`}render(){return this.config?G`
       <ha-card>
         <div class="outer">
           <div class="root family-tile-group">
@@ -2814,76 +3506,79 @@ const pt=t=>(e,i)=>{void 0!==i?i.addInitializer(()=>{customElements.define(t,e)}
         </div>
       </ha-card>
       ${this.renderDialog()}
-    `:V}renderNav(){if(!this.printer)return V;const t=[{page:"ams",label:"AMS",icon:"mdi:palette-swatch-outline"},{page:"history",label:"History",icon:Pt.history},{page:"details",label:"Details",icon:Pt.details}],e=!1===this.config?.show_ams?t.filter(t=>"ams"!==t.page):t;return B`<nav
+    `:Z}renderNav(){if(!this.printer)return Z;const e=[{page:"control",label:"Control",icon:"mdi:tune-variant"},{page:"ams",label:"AMS",icon:"mdi:palette-swatch-outline"},{page:"history",label:"History",icon:Re.history},{page:"details",label:"Details",icon:Re.details}].filter(e=>"ams"===e.page?!1!==this.config?.show_ams:"control"!==e.page||this.showControls);return G`<nav
       class="family-navigation"
       aria-label="Printer sections"
       style=${`--family-nav-columns:${e.length}`}
     >
-      ${e.map(t=>B`<button
+      ${e.map(e=>G`<button
           type="button"
-          data-nav=${t.page}
+          data-nav=${e.page}
           aria-haspopup="dialog"
-          @click=${e=>this.openDialog(t.page,e.currentTarget)}
+          @click=${t=>this.openDialog(e.page,t.currentTarget)}
         >
-          <ha-icon .icon=${t.icon} aria-hidden="true"></ha-icon>${t.label}
+          <ha-icon .icon=${e.icon} aria-hidden="true"></ha-icon>${e.label}
         </button>`)}
-    </nav>`}latestUpdate(t){let e=null;for(const i of[t.power,t.progress,t.nozzle,t.bed,t.chamber,t.printer]){const t=Hr(i?.last_updated);null!==t&&(null===e||t>e)&&(e=t)}return e}renderHeader(){const t=this.printer,e=this.status,i=t?.name||this.config?.name||"3D printer",r=t?this.latestUpdate(t):null,a=t?"Bambu Lab"+(r?" · updated "+Ar(r):""):"Bambu Lab printer",n=t?er(e):this.hass?.states[this.config?.printer_entity??""]?"error":"neutral";return B`<header class="family-header">
+    </nav>`}latestUpdate(e){let t=null;for(const i of[e.power,e.progress,e.nozzle,e.bed,e.chamber,e.printer]){const e=$n(i?.last_updated);null!==e&&(null===t||e>t)&&(t=e)}return t}renderHeader(){const e=this.printer,t=this.status,i=e?.name||this.config?.name||"3D printer",r=e?this.latestUpdate(e):null,a=e?"Bambu Lab"+(r?" · updated "+la(r):""):"Bambu Lab printer",n=e?Lr(t):this.hass?.states[this.config?.printer_entity??""]?"error":"neutral";return G`<header class="family-header">
       <div class="family-brand">
         <ha-icon icon="mdi:printer-3d-nozzle" aria-hidden="true"></ha-icon>
       </div>
       <div class="family-identity">
         <div class="family-title-row">
           <h1 class="family-title">${i}</h1>
-          ${oe({label:t?tr(e):this.config?.printer_entity?"Unavailable":"Setup",tone:n})}
+          ${pt({label:e?Ar(t):this.config?.printer_entity?"Unavailable":"Setup",tone:n})}
         </div>
         <div class="family-subtitle">${a}</div>
       </div>
-    </header>`}renderNotices(){if(!this.printer)return V;const t=this.printer,e=this.status,i=[],r=t.online;("offline"===e||"unavailable"===e||r&&"off"===r.state)&&i.push(le({message:"unavailable"===e?"The printer is unavailable or offline. Readings may be stale and cost tracking is paused.":"The printer is offline. Readings may be stale and cost tracking is paused.",tone:"warning"})),"on"===t.printError?.state&&i.push(le({message:"The printer reports a print error. Check the printer display or Bambu Handy.",tone:"error",action:{label:"Details",onClick:()=>this.openDialog("details")}}));const a=sr(t.hms);if(a.length){const t=a[0],e=a.length>1?` (+${a.length-1} more HMS message${a.length>2?"s":""})`:"";i.push(le({message:`HMS · ${t.message}${e}`,tone:"fatal"===t.severity?"error":"warning",action:{label:"Details",onClick:()=>this.openDialog("details")}}))}return"on"===t.door?.state&&Ji(e)&&i.push(le({message:"The enclosure door is open while printing.",tone:"warning"})),i.length?B`<div class="notices">${i}</div>`:V}renderBody(){if(!this.config?.printer_entity)return this.renderSetup("Connect a printer","Select the Bambu Lab print status sensor in the card editor. The card discovers temperatures, AMS units, camera, images and power entities from the same entity prefix.",!1);if(!this.printer){const t=!!this.hass?.states[this.config.printer_entity];return B`${this.renderAccessories()}${t?this.renderSetup("Entity prefix not recognised",`The entity ${this.config.printer_entity} exists, but the related Bambu entities could not be derived. Set entity_prefix to the part before _print_status, for example h2d_0123456789abcdef.`,!0):this.renderSetup("Printer entity not found",`Home Assistant does not currently expose ${this.config.printer_entity}. Check the Bambu Lab integration, or select another print status sensor in the editor.`,!0)}`}return B`<main class="panel" aria-label=${`${this.page} panel`}>
+    </header>`}renderNotices(){if(!this.printer)return Z;const e=this.printer,t=this.status,i=[],r=e.online;if(("offline"===t||"unavailable"===t||r&&"off"===r.state)&&i.push(mt({message:"unavailable"===t?"The printer is unavailable or offline. Readings may be stale and cost tracking is paused.":"The printer is offline. Readings may be stale and cost tracking is paused.",tone:"warning"})),this.showControls){const e=this.panels.filamentQuestion();e!==Z&&i.push(e)}"on"===e.printError?.state&&i.push(mt({message:"The printer reports a print error. Check the printer display or Bambu Handy.",tone:"error",action:{label:"Details",onClick:()=>this.openDialog("details")}}));const a=Ur(e.hms);if(a.length){const e=a[0],t=a.length>1?` (+${a.length-1} more HMS message${a.length>2?"s":""})`:"";i.push(mt({message:`HMS · ${e.message}${t}`,tone:"fatal"===e.severity?"error":"warning",action:{label:"Details",onClick:()=>this.openDialog("details")}}))}return"on"===e.door?.state&&Mr(t)&&i.push(mt({message:"The enclosure door is open while printing.",tone:"warning"})),i.length?G`<div class="notices">${i}</div>`:Z}renderBody(){if(!this.config?.printer_entity)return this.renderSetup("Connect a printer","Select the Bambu Lab print status sensor in the card editor. The card discovers temperatures, AMS units, camera, images and power entities from the same entity prefix.",!1);if(!this.printer){const e=!!this.hass?.states[this.config.printer_entity];return G`${this.renderAccessories()}${e?this.renderSetup("Entity prefix not recognised",`The entity ${this.config.printer_entity} exists, but the related Bambu entities could not be derived. Set entity_prefix to the part before _print_status, for example h2d_0123456789abcdef.`,!0):this.renderSetup("Printer entity not found",`Home Assistant does not currently expose ${this.config.printer_entity}. Check the Bambu Lab integration, or select another print status sensor in the editor.`,!0)}`}return G`<main class="panel" aria-label=${`${this.page} panel`}>
         ${this.renderOverviewPage()}
       </main>
-      ${this.renderNav()}`}renderAccessories(){return B`<printer-accessory-controls
+      ${this.renderNav()}`}renderAccessories(){return G`<printer-accessory-controls
       .hass=${this.hass}
       .printerPowerEntity=${this.config?.printer_power_entity}
       .airPurifierEntity=${this.config?.air_purifier_entity}
+      .lightEntity=${this.showControls?this.printer?.controls.lights.find(e=>"chamber_light"===e.key)?.entity.entity_id:void 0}
       .printerStatus=${this.status}
-    ></printer-accessory-controls>`}renderOverviewPage(){return B`
-      ${this.renderOverviewGrid()} ${this.renderAccessories()} ${this.renderMetrics()}
+    ></printer-accessory-controls>`}renderOverviewPage(){return G`
+      ${this.renderOverviewGrid()} ${this.showControls?this.panels.jobRow():Z}
+      ${this.renderAccessories()} ${this.renderMetrics()}
       ${this.renderTelemetry()} ${this.renderChart()} ${this.renderAmsSummary()}
-    `}renderAmsPage(){if(!1===this.config?.show_ams)return B`<div class="empty-state">
+    `}renderAmsPage(){if(!1===this.config?.show_ams)return G`<div class="empty-state">
         <strong>AMS is hidden</strong>
         <span>Set <code>show_ams: true</code> in the card editor to show AMS units.</span>
-      </div>`;const t=this.renderAms();return B`<div class="ams-page">
-      ${t===V?B`<div class="empty-state">
+      </div>`;const e=this.renderAms();return G`<div class="ams-page">
+      ${e===Z?G`<div class="empty-state">
             <strong>No AMS detected</strong>
             <span
               >This printer has not reported an AMS unit. Loaded external spools
               would appear here.</span
             >
-          </div>`:t}
+          </div>`:e}
+      ${this.showControls?this.panels.dryingFeedback():Z}
       <p class="hint">
-        Tap a tray for its Home Assistant entity details. Remaining filament is
-        reported by the AMS; a 0% estimate is not the same as an empty tray.
+        ${this.showControls?this.panels.trayHint():"Tap a tray for its Home Assistant entity details."}
+        Remaining filament is reported by the AMS; a 0% estimate is not the same as an empty tray.
       </p>
-    </div>`}renderSetup(t,e,i){return B`<section class="setup">
+    </div>`}renderSetup(e,t,i){return G`<section class="setup">
       <ha-icon
         .icon=${i?"mdi:alert-circle-outline":"mdi:printer-3d-nozzle-outline"}
         aria-hidden="true"
       ></ha-icon>
-      <h2>${t}</h2>
-      <p>${e}</p>
+      <h2>${e}</h2>
+      <p>${t}</p>
       <p>
         Configure it in Home Assistant's card editor, or use
         <code>printer_entity</code> in YAML.
       </p>
-    </section>`}renderOverviewGrid(){const t=this.printer?.camera,e=!!this.config?.show_camera&&!!t;return B`<div class="overview-grid">
-      ${this.renderHero()} ${e?this.renderCamera():V}
-    </div>`}renderHero(){const t=this.printer,e=this.status,i=Xi(e),r=this.lastCompletedSession(),a=!i&&!!r,n=i?null!==(s=Oi(t.progress))&&Number.isFinite(s)?Math.max(0,Math.min(100,s)):0:a&&"finished"===r?.status?100:0;var s;const o=this.currentQuote(),l=i?String(t.task?.state||r?.task||"Current print"):a?String(r?.task||"Print"):"",c=i?"printing"===e?"Now printing":"preparing"===e?"Preparing":"Paused":"finished"===e&&a?"Last print finished":a?"Last print":"offline"===e||"unavailable"===e?"Printer offline":"Ready to print",h=Date.now(),d=function(t,e,i,r=Date.now()){if("printing"!==t)return null;if(e&&!Di(e.state)){const t=Date.parse(e.state);if(Number.isFinite(t)&&t>=r-6e4)return t}if(!i||Di(i.state))return null;const a=Tr(i);if(null===a||a<=0)return null;const n=Date.parse(i.last_updated??""),s=(Number.isFinite(n)&&n<=r?n:r)+a;return s>=r-6e4?s:null}(e,t.end,t.remaining,h),p=function(t,e=Date.now(),i={}){if(null==t||!Number.isFinite(t))return"";const r=Pr(t,i),a=Lr(t,i),n=Lr(e,i),s=null===a||null===n?null:a-n;return null===s?`Ready ${Rr(t,i)}`:s<=0?`Ready ${r}`:1===s?`Ready tomorrow ${r}`:s<7?`Ready ${Mr(t,i,{weekday:"short"})} ${r}`:`Ready ${Rr(t,i)}`}(d,h,this.formatContext),m=i?`${function(t){if(null==t||!Number.isFinite(t)||t<=0)return"—";const e=Math.round(t/6e4);if(e<1)return"<1 min";if(e<60)return`${e} min`;const i=Math.floor(e/60),r=e%60;return r?`${i} h ${r} min`:`${i} h`}(Tr(t.remaining))} left`:a&&r?`Finished ${Pr(r.end,this.formatContext)}`:"offline"===e||"unavailable"===e?"Last known readings":"Waiting for a print",u=i?[t.currentLayer&&t.totalLayers?`Layer ${t.currentLayer.state} / ${t.totalLayers.state}`:null,t.printWeight&&Hi(t.printWeight)?`${br(Oi(t.printWeight),1,this.formatContext)} g`:null,t.printLength&&Hi(t.printLength)?`${br(Oi(t.printLength),1,this.formatContext)} m`:null,t.speedProfile&&Hi(t.speedProfile)?String(t.speedProfile.state):null].filter(t=>!!t):a&&r?[Er(r.end-r.start),o?wr(o.energy,this.formatContext):null,r.partialEnd?"connection lost":null].filter(t=>!!t):["offline"===e||"unavailable"===e?"Offline":"Online",t.serial||null].filter(t=>!!t),f=i?"Electricity cost · this print":a?"Electricity cost · last print":"Electricity cost",g=this.costConfigured?o?o.energy<=0&&o.gaps?"No estimate":o.pricedEnergy<=0&&o.unpricedEnergy>0?"Unpriced":this.cost(o.cost):i?"Estimating…":a?"No estimate":"—":"Not tracked",y=this.costConfigured?o?`${wr(o.energy,this.formatContext)} · ${null!==o.averagePrice?`avg ${xr(o.averagePrice,this.formatContext)} ${this.priceUnit}`:"no priced energy"}${function(t){return t?t.gaps?" · partial":t.unpricedEnergy>0?" · unpriced period":"":""}(o)}`:i?"Reading recorder history for this print.":"Open history to see earlier prints.":"Add a power and price sensor in the editor.",v=function(t){switch(t){case"printing":return{mode:"pulse",active:!0,color:"var(--family-active)"};case"preparing":return{mode:"static",active:!0,color:"var(--family-active)"};case"paused":return{mode:"static",active:!0,color:"var(--family-warning)"};case"finished":return{mode:"static",active:!0,color:"var(--family-success)"};case"failed":return{mode:"static",active:!0,color:"var(--family-error)"};default:return{mode:"none",active:!1,color:"transparent"}}}(e),x=function(t,e="static",i=!1){return t&&"none"!==e&&i?{style:`--pulse-weak: ${t.weak}; --pulse-strong: ${t.strong}; ${"pulse"===e?"animation: glowPulse 2.4s ease-in-out infinite;":""} box-shadow: 0 18px 40px var(--pulse-strong, ${t.strong}), 0 6px 18px var(--pulse-weak, ${t.weak});`,overlay:B`<div class="glow-overlay" aria-hidden="true"></div>`}:{style:"",overlay:V}}({weak:`color-mix(in srgb, ${v.color} 7%, transparent)`,strong:`color-mix(in srgb, ${v.color} 13%, transparent)`},v.mode,v.active),b=this.coverUrl(t);return B`<div class="hero-wrap family-tile-wrap">
-      ${function(t){return B`<div class="glow-under" style=${t.style} aria-hidden="true">
-    ${t.overlay}
-  </div>`}(x)}
+    </section>`}renderOverviewGrid(){const e=this.printer?.camera,t=!!this.config?.show_camera&&!!e;return G`<div class="overview-grid">
+      ${this.renderHero()} ${t?this.renderCamera():Z}
+    </div>`}renderHero(){const e=this.printer,t=this.status,i=Sr(t),r=this.lastCompletedSession(),a=!i&&!!r,n=i?null!==(s=pr(e.progress))&&Number.isFinite(s)?Math.max(0,Math.min(100,s)):0:a&&"finished"===r?.status?100:0;var s;const o=this.currentQuote(),l=i?String(e.task?.state||r?.task||"Current print"):a?String(r?.task||"Print"):"",c=i?"printing"===t?"Now printing":"preparing"===t?"Preparing":"Paused":"finished"===t&&a?"Last print finished":a?"Last print":"offline"===t||"unavailable"===t?"Printer offline":"Ready to print",d=Date.now(),h=function(e,t,i,r=Date.now()){if("printing"!==e)return null;if(t&&!dr(t.state)){const e=Date.parse(t.state);if(Number.isFinite(e)&&e>=r-6e4)return e}if(!i||dr(i.state))return null;const a=ma(i);if(null===a||a<=0)return null;const n=Date.parse(i.last_updated??""),s=(Number.isFinite(n)&&n<=r?n:r)+a;return s>=r-6e4?s:null}(t,e.end,e.remaining,d),p=function(e,t=Date.now(),i={}){if(null==e||!Number.isFinite(e))return"";const r=ha(e,i),a=ua(e,i),n=ua(t,i),s=null===a||null===n?null:a-n;return null===s?`Ready ${pa(e,i)}`:s<=0?`Ready ${r}`:1===s?`Ready tomorrow ${r}`:s<7?`Ready ${da(e,i,{weekday:"short"})} ${r}`:`Ready ${pa(e,i)}`}(h,d,this.formatContext),m=i?`${function(e){if(null==e||!Number.isFinite(e)||e<=0)return"—";const t=Math.round(e/6e4);if(t<1)return"<1 min";if(t<60)return`${t} min`;const i=Math.floor(t/60),r=t%60;return r?`${i} h ${r} min`:`${i} h`}(ma(e.remaining))} left`:a&&r?`Finished ${ha(r.end,this.formatContext)}`:"offline"===t||"unavailable"===t?"Last known readings":"Waiting for a print",u=i?[e.currentLayer&&e.totalLayers?`Layer ${e.currentLayer.state} / ${e.totalLayers.state}`:null,e.printWeight&&mr(e.printWeight)?`${ea(pr(e.printWeight),1,this.formatContext)} g`:null,e.printLength&&mr(e.printLength)?`${ea(pr(e.printLength),1,this.formatContext)} m`:null,e.speedProfile&&mr(e.speedProfile)?String(e.speedProfile.state):null].filter(e=>!!e):a&&r?[oa(r.end-r.start),o?ta(o.energy,this.formatContext):null,r.partialEnd?"connection lost":null].filter(e=>!!e):["offline"===t||"unavailable"===t?"Offline":"Online",e.serial||null].filter(e=>!!e),f=i?"Electricity cost · this print":a?"Electricity cost · last print":"Electricity cost",g=this.costConfigured?o?o.energy<=0&&o.gaps?"No estimate":o.pricedEnergy<=0&&o.unpricedEnergy>0?"Unpriced":this.cost(o.cost):i?"Estimating…":a?"No estimate":"—":"Not tracked",y=this.costConfigured?o?`${ta(o.energy,this.formatContext)} · ${null!==o.averagePrice?`avg ${Jr(o.averagePrice,this.formatContext)} ${this.priceUnit}`:"no priced energy"}${function(e){return e?e.gaps?" · partial":e.unpricedEnergy>0?" · unpriced period":"":""}(o)}`:i?"Reading recorder history for this print.":"Open history to see earlier prints.":"Add a power and price sensor in the editor.",v=function(e){switch(e){case"printing":return{mode:"pulse",active:!0,color:"var(--family-active)"};case"preparing":return{mode:"static",active:!0,color:"var(--family-active)"};case"paused":return{mode:"static",active:!0,color:"var(--family-warning)"};case"finished":return{mode:"static",active:!0,color:"var(--family-success)"};case"failed":return{mode:"static",active:!0,color:"var(--family-error)"};default:return{mode:"none",active:!1,color:"transparent"}}}(t),b=function(e,t="static",i=!1){return e&&"none"!==t&&i?{style:`--pulse-weak: ${e.weak}; --pulse-strong: ${e.strong}; ${"pulse"===t?"animation: glowPulse 2.4s ease-in-out infinite;":""} box-shadow: 0 18px 40px var(--pulse-strong, ${e.strong}), 0 6px 18px var(--pulse-weak, ${e.weak});`,overlay:G`<div class="glow-overlay" aria-hidden="true"></div>`}:{style:"",overlay:Z}}({weak:`color-mix(in srgb, ${v.color} 7%, transparent)`,strong:`color-mix(in srgb, ${v.color} 13%, transparent)`},v.mode,v.active),x=this.coverUrl(e);return G`<div class="hero-wrap family-tile-wrap">
+      ${function(e){return G`<div class="glow-under" style=${e.style} aria-hidden="true">
+    ${e.overlay}
+  </div>`}(b)}
       <section
         class="hero family-surface family-tile-face"
-        style=${`--hero-accent:${function(t){switch(t){case"paused":return"var(--family-warning)";case"finished":return"var(--family-success)";case"failed":return"var(--family-error)";default:return"var(--family-active)"}}(e)}`}
+        style=${`--hero-accent:${function(e){switch(e){case"paused":return"var(--family-warning)";case"finished":return"var(--family-success)";case"failed":return"var(--family-error)";default:return"var(--family-active)"}}(t)}`}
         aria-label=${`${c}: ${l||"no active print"}`}
       >
         <div class="hero-top">
@@ -2892,35 +3587,35 @@ const pt=t=>(e,i)=>{void 0!==i?i.addInitializer(()=>{customElements.define(t,e)}
             <h2 class="hero-task ${l?"":"muted"}">
               ${l||"No active print"}
             </h2>
-            ${i||a?B`<div class="hero-progress-row">
+            ${i||a?G`<div class="hero-progress-row">
                     <strong class="hero-percent">
-                      ${br(n,0,this.formatContext)}<small>%</small>
+                      ${ea(n,0,this.formatContext)}<small>%</small>
                     </strong>
                     <span class="hero-eta">
                       <span class="hero-remaining">${m}</span>
-                      ${null!==d&&p?B`<time
+                      ${null!==h&&p?G`<time
                             class="hero-ready"
-                            datetime=${new Date(d).toISOString()}
-                            title=${`Estimated ready ${Rr(d,this.formatContext)}`}
+                            datetime=${new Date(h).toISOString()}
+                            title=${`Estimated ready ${pa(h,this.formatContext)}`}
                             >${p}</time
-                          >`:V}
+                          >`:Z}
                     </span>
                   </div>
-                  ${ee({value:n,label:"Print progress",role:"progressbar",className:"progress-meter"})}`:V}
+                  ${nt({value:n,label:"Print progress",role:"progressbar",className:"progress-meter"})}`:Z}
             <div class="hero-meta">
-              ${u.length?u.map(t=>B`<span>${t}</span>`):B`<span>${m}</span>`}
+              ${u.length?u.map(e=>G`<span>${e}</span>`):G`<span>${m}</span>`}
             </div>
           </div>
-          ${b&&!this.imageFailed?B`<button
+          ${x&&!this.imageFailed?G`<button
                 class="hero-art"
                 type="button"
                 title="Open print preview"
                 aria-label="Open print preview"
                 aria-haspopup="dialog"
-                @click=${t=>this.openDialog("preview",t.currentTarget)}
+                @click=${e=>this.openDialog("preview",e.currentTarget)}
               >
                 <img
-                  src=${b}
+                  src=${x}
                   alt=""
                   loading="lazy"
                   @error=${()=>{this.imageFailed=!0}}
@@ -2928,7 +3623,7 @@ const pt=t=>(e,i)=>{void 0!==i?i.addInitializer(()=>{customElements.define(t,e)}
                 <span class="hero-art-expand" aria-hidden="true">
                   <ha-icon icon="mdi:arrow-expand" aria-hidden="true"></ha-icon>
                 </span>
-              </button>`:B`<div class="hero-art" aria-hidden="true">
+              </button>`:G`<div class="hero-art" aria-hidden="true">
                 <ha-icon icon="mdi:printer-3d-nozzle-outline"></ha-icon>
               </div>`}
         </div>
@@ -2938,7 +3633,7 @@ const pt=t=>(e,i)=>{void 0!==i?i.addInitializer(()=>{customElements.define(t,e)}
             type="button"
             aria-haspopup="dialog"
             aria-label=${`Electricity cost: ${g}. ${y} Open print cost history.`}
-            @click=${t=>this.openDialog("history",t.currentTarget)}
+            @click=${e=>this.openDialog("history",e.currentTarget)}
           >
             <span class="cost-icon"
               ><ha-icon icon="mdi:flash-outline" aria-hidden="true"></ha-icon
@@ -2952,13 +3647,13 @@ const pt=t=>(e,i)=>{void 0!==i?i.addInitializer(()=>{customElements.define(t,e)}
             </span>
             <ha-icon
               class="cost-chevron"
-              .icon=${Pt.next}
+              .icon=${Re.next}
               aria-hidden="true"
             ></ha-icon>
           </button>
         </div>
       </section>
-    </div>`}get costConfigured(){return!(!this.config?.price_entity||!this.config?.power_entity&&!this.config?.energy_entity)}renderCamera(){const t=this.printer?.camera;if(!t)return B``;const e="string"==typeof t.attributes?.entity_picture?t.attributes.entity_picture:"",i=this.cameraUsesWebRtc,r=this.cameraLive&&this.cameraReady&&Hi(t),a=this.cameraLive&&!this.cameraReady&&!this.cameraLoadError&&Hi(t),n=this.cameraFullscreen,s=[this.cameraLoadError&&this.cameraLive?Le({icon:"mdi:reload",label:"Retry live stream",onClick:this.retryCamera}):V,e||r?Le({icon:this.cameraLive?"mdi:image-outline":"mdi:video-outline",label:this.cameraLive?"Show snapshot":"Show live stream",onClick:()=>{this.cameraLive=!this.cameraLive,this.cameraZoom.reset(),this.cameraLive&&this.cameraLoadError&&this.retryCamera()}}):V,Le({icon:"mdi:fullscreen",activeIcon:"mdi:fullscreen-exit",active:n,label:n?"Exit fullscreen":"Enter fullscreen",disabled:this.cameraExpanding,onClick:t=>{this.expandCamera(t.currentTarget)}})];return B`<section
+    </div>`}get costConfigured(){return!(!this.config?.price_entity||!this.config?.power_entity&&!this.config?.energy_entity)}renderCamera(){const e=this.printer?.camera;if(!e)return G``;const t="string"==typeof e.attributes?.entity_picture?e.attributes.entity_picture:"",i=this.cameraUsesWebRtc,r=this.cameraLive&&this.cameraReady&&mr(e),a=this.cameraLive&&!this.cameraReady&&!this.cameraLoadError&&mr(e),n=this.cameraFullscreen,s=[this.cameraLoadError&&this.cameraLive?qt({icon:"mdi:reload",label:"Retry live stream",onClick:this.retryCamera}):Z,t||r?qt({icon:this.cameraLive?"mdi:image-outline":"mdi:video-outline",label:this.cameraLive?"Show snapshot":"Show live stream",onClick:()=>{this.cameraLive=!this.cameraLive,this.cameraZoom.reset(),this.cameraLive&&this.cameraLoadError&&this.retryCamera()}}):Z,qt({icon:"mdi:fullscreen",activeIcon:"mdi:fullscreen-exit",active:n,label:n?"Exit fullscreen":"Enter fullscreen",disabled:this.cameraExpanding,onClick:e=>{this.expandCamera(e.currentTarget)}})];return G`<section
       class="camera-tile family-surface"
       aria-label="Printer camera"
     >
@@ -2968,275 +3663,277 @@ const pt=t=>(e,i)=>{void 0!==i?i.addInitializer(()=>{customElements.define(t,e)}
           @touchmove=${this.cameraZoom.touchMove}
           @touchend=${this.cameraZoom.touchEnd}
           @touchcancel=${this.cameraZoom.touchEnd}
-          @click=${{handleEvent:t=>this.cameraZoom.consumeClick(t),capture:!0}}
+          @click=${{handleEvent:e=>this.cameraZoom.consumeClick(e),capture:!0}}
         >
           <div class="camera-media" style=${`transform:${this.cameraZoom.transform}`}>
-            ${r?i?B`<ha-web-rtc-player
+            ${r?i?G`<ha-web-rtc-player
                     .hass=${this.hass}
-                    .entityid=${t.entity_id}
+                    .entityid=${e.entity_id}
                     .controls=${!1}
                     .muted=${!0}
                     autoplay
                     playsinline
-                  ></ha-web-rtc-player>`:B`<ha-camera-stream
+                  ></ha-web-rtc-player>`:G`<ha-camera-stream
                     .hass=${this.hass}
-                    .stateObj=${t}
+                    .stateObj=${e}
                     .controls=${!1}
                     .muted=${!0}
-                  ></ha-camera-stream>`:e?B`<img
+                  ></ha-camera-stream>`:t?G`<img
                     class="camera-image"
-                    src=${e}
+                    src=${t}
                     alt="Printer camera snapshot"
-                  />`:V}
+                  />`:Z}
           </div>
-          ${r||e?V:function(t,e={}){return B`<div class="family-media-message ${e.className||""}" role=${e.role||"status"}>
-    ${e.icon?B`<ha-icon .icon=${e.icon} aria-hidden="true"></ha-icon>`:V}<span>${t}</span>
+          ${r||t?Z:function(e,t={}){return G`<div class="family-media-message ${t.className||""}" role=${t.role||"status"}>
+    ${t.icon?G`<ha-icon .icon=${t.icon} aria-hidden="true"></ha-icon>`:Z}<span>${e}</span>
   </div>`}(a?"Loading camera…":"Camera unavailable",{icon:a?"mdi:camera-outline":"mdi:camera-off-outline"})}
         </div>
-        ${function(t,e={}){return B`<div
-    class="family-media-controls ${e.className||""}"
+        ${function(e,t={}){return G`<div
+    class="family-media-controls ${t.className||""}"
     role="toolbar"
-    aria-label=${e.label||"Camera controls"}
+    aria-label=${t.label||"Camera controls"}
   >
-    ${t}
+    ${e}
   </div>`}(s)}
-        ${n?(o={hass:this.hass,scale:this.cameraZoom.state.scale,onClick:()=>this.cameraZoom.reset()},o.scale>1?B`<button
+        ${n?function(e){return e.scale>1?G`<button
     type="button"
     class="family-media-zoom-reset"
     aria-label="Reset zoom"
     data-media-control
-    @click=${o.onClick}
+    @click=${e.onClick}
   >
-    ${Re(o.hass,o.scale,{digits:1})}×
+    ${Ot(e.hass,e.scale,{digits:1})}×
     <ha-icon .icon=${"mdi:magnify-minus-outline"} aria-hidden="true"></ha-icon>
-  </button>`:V):V}
+  </button>`:Z}({hass:this.hass,scale:this.cameraZoom.state.scale,onClick:()=>this.cameraZoom.reset()}):Z}
       </div>
-    </section>`;var o}metric(t,e,i,r,a,n=!1,s){const o=B`<span class="family-metric-top"
-        ><ha-icon .icon=${e} aria-hidden="true"></ha-icon
-        ><span class="family-metric-label">${t}</span></span
+    </section>`}metric(e,t,i,r,a,n=!1,s){const o=G`<span class="family-metric-top"
+        ><ha-icon .icon=${t} aria-hidden="true"></ha-icon
+        ><span class="family-metric-label">${e}</span></span
       >
       <span class="family-metric-value ${n?"missing family-unavailable":""}"
-        >${n?Ee:i}${!n&&r?B`<small>${r}</small>`:V}</span
+        >${n?Nt:i}${!n&&r?G`<small>${r}</small>`:Z}</span
       >
-      ${a&&!n?B`<span class="metric-sub">${a}</span>`:V}`;return!!s&&!!this.hass?.states[s]?B`<button
+      ${a&&!n?G`<span class="metric-sub">${a}</span>`:Z}`;return!!s&&!!this.hass?.states[s]?G`<button
           class="metric family-metric family-surface"
           type="button"
-          data-metric=${t.toLowerCase()}
+          data-metric=${e.toLowerCase()}
           aria-haspopup="dialog"
-          aria-label=${`${t}: ${n?"unavailable":`${i} ${r}`}. Open entity details`}
+          aria-label=${`${e}: ${n?"unavailable":`${i} ${r}`}. Open entity details`}
           @click=${()=>this.moreInfo(s)}
         >
           ${o}
-        </button>`:B`<div
+        </button>`:G`<div
           class="metric family-metric family-surface"
-          data-metric=${t.toLowerCase()}
+          data-metric=${e.toLowerCase()}
         >
           ${o}
-        </div>`}temperatureMetric(t,e,i,r,a=0){const n=Oi(i),s=Oi(r),o=Ii(i)||"°C",l=!Hi(i)||null===n;return this.metric(t,e,l?"—":br(n,a,this.formatContext),l?"":o,l?"Unavailable":null===s?r?"Target unavailable":"":s>0?`Target ${br(s,a,this.formatContext)} ${Ii(r)||o}`:"No target",l,i?.entity_id)}renderMetrics(){const t=this.printer,e=[];e.push(this.temperatureMetric("Bed","mdi:radiator",t.bed,t.bedTarget));const i=t.nozzle??t.leftNozzle,r=t.nozzleTarget??t.leftNozzleTarget;if((i||t.leftNozzle||t.rightNozzle)&&e.push(this.temperatureMetric("Nozzle","mdi:printer-3d-nozzle-heat",i,r,0)),t.chamber&&e.push(this.temperatureMetric("Chamber","mdi:thermometer-lines",t.chamber,t.chamberTarget,0)),t.power){const i=Wi(t.power);e.push(this.metric("Power","mdi:flash",null===i?"—":br(i,0,this.formatContext),null===i?"":"W",null===i?"Unavailable":Ji(this.status)?"Printing load":"Printer load",null===i,t.power.entity_id))}else if(t.price){const i=Zi(t.price);e.push(this.metric("Price","mdi:currency-eur",null===i?"—":xr(i,this.formatContext),null===i?"":this.priceUnit,"Electricity price",null===i,t.price.entity_id))}return B`<div class="metrics family-metrics">${e}</div>`}telemetryCell(t,e,i,r={}){const a=B`<span class="telemetry-label family-telemetry-label">${e}</span>
-      <span class="telemetry-value family-telemetry-value">${i}</span>`;return r.entityId&&this.hass?.states[r.entityId]?B`<button
+        </div>`}temperatureMetric(e,t,i,r,a=0){const n=pr(i),s=pr(r),o=ur(i)||"°C",l=!mr(i)||null===n;return this.metric(e,t,l?"—":ea(n,a,this.formatContext),l?"":o,l?"Unavailable":null===s?r?"Target unavailable":"":s>0?`Target ${ea(s,a,this.formatContext)} ${ur(r)||o}`:"No target",l,i?.entity_id)}renderMetrics(){const e=this.printer,t=[];t.push(this.temperatureMetric("Bed","mdi:radiator",e.bed,e.bedTarget));const i=e.nozzle??e.leftNozzle,r=e.nozzleTarget??e.leftNozzleTarget;if((i||e.leftNozzle||e.rightNozzle)&&t.push(this.temperatureMetric("Nozzle","mdi:printer-3d-nozzle-heat",i,r,0)),e.chamber&&t.push(this.temperatureMetric("Chamber","mdi:thermometer-lines",e.chamber,e.chamberTarget,0)),e.power){const i=br(e.power);t.push(this.metric("Power","mdi:flash",null===i?"—":ea(i,0,this.formatContext),null===i?"":"W",null===i?"Unavailable":Mr(this.status)?"Printing load":"Printer load",null===i,e.power.entity_id))}else if(e.price){const i=xr(e.price);t.push(this.metric("Price","mdi:currency-eur",null===i?"—":Jr(i,this.formatContext),null===i?"":this.priceUnit,"Electricity price",null===i,e.price.entity_id))}return G`<div class="metrics family-metrics">${t}</div>`}telemetryCell(e,t,i,r={}){const a=G`<span class="telemetry-label family-telemetry-label">${t}</span>
+      <span class="telemetry-value family-telemetry-value">${i}</span>`;return r.entityId&&this.hass?.states[r.entityId]?G`<button
         class="telemetry-cell family-telemetry-cell"
         type="button"
-        data-telemetry=${t}
+        data-telemetry=${e}
         aria-haspopup="dialog"
-        aria-label=${`${e}: ${i}. Open entity details`}
+        aria-label=${`${t}: ${i}. Open entity details`}
         @click=${()=>this.moreInfo(r.entityId)}
       >
         ${a}
-      </button>`:r.onClick?B`<button
+      </button>`:r.onClick?G`<button
         class="telemetry-cell family-telemetry-cell"
         type="button"
-        data-telemetry=${t}
+        data-telemetry=${e}
         aria-haspopup="dialog"
-        aria-label=${`${e}: ${i}. Open print history`}
+        aria-label=${`${t}: ${i}. Open print history`}
         @click=${r.onClick}
       >
         ${a}
-      </button>`:B`<div class="telemetry-cell family-telemetry-cell" data-telemetry=${t}>${a}</div>`}renderTelemetry(){const t=this.printer,e=[];t.current&&e.push(this.telemetryCell("current","Current",_r(Vi(t.current),this.formatContext),{entityId:t.current.entity_id})),t.voltage&&e.push(this.telemetryCell("voltage","Voltage",kr(Ui(t.voltage.state),this.formatContext),{entityId:t.voltage.entity_id})),t.price&&e.push(this.telemetryCell("price","Electricity price",`${xr(Zi(t.price),this.formatContext)} ${this.priceUnit}`,{entityId:t.price.entity_id}));const i=this.currentQuote();return i&&e.push(this.telemetryCell("energy",Xi(this.status)?"Energy · this print":"Energy · last print",wr(i.energy,this.formatContext),{onClick:()=>this.openDialog("history")})),e.length?B`<div class="telemetry family-telemetry family-surface">${e}</div>`:V}renderChart(){const t=this.printer;if(!t.power&&!t.current)return V;const e=Wi(t.power),i=Vi(t.current),r=[null!==e?$r(e,this.formatContext):null,null!==i?_r(i,this.formatContext):null].filter(t=>!!t).join(" · "),a=B`<button
+      </button>`:G`<div class="telemetry-cell family-telemetry-cell" data-telemetry=${e}>${a}</div>`}renderTelemetry(){const e=this.printer,t=[];e.current&&t.push(this.telemetryCell("current","Current",ra(wr(e.current),this.formatContext),{entityId:e.current.entity_id})),e.voltage&&t.push(this.telemetryCell("voltage","Voltage",aa(hr(e.voltage.state),this.formatContext),{entityId:e.voltage.entity_id})),e.price&&t.push(this.telemetryCell("price","Electricity price",`${Jr(xr(e.price),this.formatContext)} ${this.priceUnit}`,{entityId:e.price.entity_id}));const i=this.currentQuote();return i&&t.push(this.telemetryCell("energy",Sr(this.status)?"Energy · this print":"Energy · last print",ta(i.energy,this.formatContext),{onClick:()=>this.openDialog("history")})),t.length?G`<div class="telemetry family-telemetry family-surface">${t}</div>`:Z}renderChart(){const e=this.printer;if(!e.power&&!e.current)return Z;const t=br(e.power),i=wr(e.current),r=[null!==t?ia(t,this.formatContext):null,null!==i?ra(i,this.formatContext):null].filter(e=>!!e).join(" · "),a=G`<button
       class="chart-head"
       type="button"
       aria-haspopup="dialog"
       aria-label="Open power and current history"
-      @click=${t=>this.openDialog("history",t.currentTarget)}
+      @click=${e=>this.openDialog("history",e.currentTarget)}
     >
       <span class="chart-head-copy">
         <span class="chart-title">Power · 24 h</span>
         <span class="chart-sub">${r||"Recorded printer load"}</span>
       </span>
-      <ha-icon .icon=${Pt.history} aria-hidden="true"></ha-icon>
-    </button>`;if(!this.overview){const t=Ai("overview");return xi({className:"chart-panel",title:a,body:this.overviewLoading?$i({height:t,label:"Loading power history"}):this.overviewError?_i({height:t,state:"error",message:`Could not load power history. ${this.overviewError}`,onRetry:()=>{this.loadOverview(!0)}}):_i({height:t,state:"empty",message:"No recorded power history yet."})})}return this.renderPowerChart(this.overview,"overview",a)}renderHistoryChartState(t){const e=Ai("history");return xi({className:"history-chart",title:t,body:this.historyLoading||this.overviewLoading?$i({height:e,label:"Loading power history"}):this.historyError?_i({height:e,state:"error",message:"Power history is unavailable."}):_i({height:e,state:"empty",message:"No recorded power history yet."})})}renderPowerChart(t,e,i){const r=Ti(t,this.hass,e),a=this.charts.render(r);return xi({className:"overview"===e?"chart-panel":"history-chart",title:i,readout:a.readout,legend:a.model.empty?V:wi(r.series,{gapNote:"Gaps mean missing data",show:a.model.hasGaps}),body:a.svg})}spoolButton(t){const e=t.remainEnabled&&null!==t.remain&&t.remain>=0?Math.min(100,t.remain):null,i=[t.empty?"No filament":t.type||null,null!==e?`${br(e,0,this.formatContext)}%`:null,t.active?"Active":null].filter(t=>!!t),r=[t.label,t.empty?"empty":t.name,null!==e?`${br(e,0,this.formatContext)} percent remaining`:null,t.active?"active":null].filter(t=>!!t).join(", ");return B`<button
-      class="tray ${t.active?"active":""} ${t.empty?"empty":""}"
+      <ha-icon .icon=${Re.history} aria-hidden="true"></ha-icon>
+    </button>`;if(!this.overview){const e=hn("overview");return Xi({className:"chart-panel",title:a,body:this.overviewLoading?ir({height:e,label:"Loading power history"}):this.overviewError?rr({height:e,state:"error",message:`Could not load power history. ${this.overviewError}`,onRetry:()=>{this.loadOverview(!0)}}):rr({height:e,state:"empty",message:"No recorded power history yet."})})}return this.renderPowerChart(this.overview,"overview",a)}renderHistoryChartState(e){const t=hn("history");return Xi({className:"history-chart",title:e,body:this.historyLoading||this.overviewLoading?ir({height:t,label:"Loading power history"}):this.historyError?rr({height:t,state:"error",message:"Power history is unavailable."}):rr({height:t,state:"empty",message:"No recorded power history yet."})})}renderPowerChart(e,t,i){const r=gn(e,this.hass,t),a=this.charts.render(r);return Xi({className:"overview"===t?"chart-panel":"history-chart",title:i,readout:a.readout,legend:a.model.empty?Z:tr(r.series,{gapNote:"Gaps mean missing data",show:a.model.hasGaps}),body:a.svg})}spoolButton(e){const t=e.remainEnabled&&null!==e.remain&&e.remain>=0?Math.min(100,e.remain):null,i=[e.empty?"No filament":e.type||null,null!==t?`${ea(t,0,this.formatContext)}%`:null,e.active?"Active":null].filter(e=>!!e),r=[e.label,e.empty?"empty":e.name,null!==t?`${ea(t,0,this.formatContext)} percent remaining`:null,e.active?"active":null].filter(e=>!!e).join(", ");return G`<button
+      class="tray ${e.active?"active":""} ${e.empty?"empty":""}"
       type="button"
       title=${r}
       aria-label=${`${r}. Open filament details`}
-      @click=${()=>this.moreInfo(t.id)}
+      aria-haspopup="dialog"
+      @click=${()=>this.showControls?this.panels.openSpool(e.id):this.moreInfo(e.id)}
     >
       <span
-        class="tray-swatch ${t.colors.length?"":"none"}"
-        style=${qr(t.colors)}
+        class="tray-swatch ${e.colors.length?"":"none"}"
+        style=${Tr(e.colors)}
         aria-hidden="true"
       ></span>
       <span class="tray-copy">
-        <span class="tray-name">${t.name}</span>
+        <span class="tray-name">${e.name}</span>
         <span class="tray-meta">${i.join(" · ")}</span>
       </span>
-      ${null!==e?B`<span class="tray-bar" aria-hidden="true"
-            ><span style=${`width:${e}%`}></span
-          ></span>`:V}
-    </button>`}trayButton(t,e){return this.spoolButton({id:t.id,label:`${e} tray ${t.slot}`,name:t.name,type:t.type,colors:t.colors,remain:t.remain,remainEnabled:t.remainEnabled,empty:t.empty,active:t.active})}amsSummaryTile(t){const e=t.trays.find(t=>t.active)??[...t.trays].filter(t=>!t.empty).sort((t,e)=>(e.remain??-1)-(t.remain??-1))[0]??null,i=t.trays.filter(t=>!t.empty).length,r=[t.temperature?Cr(Oi(t.temperature),this.formatContext):null,t.humidity?Sr(Oi(t.humidity),this.formatContext):null].filter(t=>!!t).join(" · "),a=Gr(e,this.formatContext),n=e?[e.type||null,a,e.active?"Active":null].filter(t=>!!t).join(" · "):"No active tray";return B`<button
+      ${null!==t?G`<span class="tray-bar" aria-hidden="true"
+            ><span style=${`width:${t}%`}></span
+          ></span>`:Z}
+    </button>`}trayButton(e,t){return this.spoolButton({id:e.id,label:`${t} tray ${e.slot}`,name:e.name,type:e.type,colors:e.colors,remain:e.remain,remainEnabled:e.remainEnabled,empty:e.empty,active:e.active})}amsSummaryTile(e){const t=e.trays.find(e=>e.active)??[...e.trays].filter(e=>!e.empty).sort((e,t)=>(t.remain??-1)-(e.remain??-1))[0]??null,i=e.trays.filter(e=>!e.empty).length,r=[e.temperature?na(pr(e.temperature),this.formatContext):null,e.humidity?sa(pr(e.humidity),this.formatContext):null].filter(e=>!!e).join(" · "),a=kn(t,this.formatContext),n=t?[t.type||null,a,t.active?"Active":null].filter(e=>!!e).join(" · "):"No active tray";return G`<button
       class="ams-summary-tile family-surface"
       type="button"
-      aria-label=${`Open ${t.label} details`}
+      aria-label=${`Open ${e.label} details`}
       aria-haspopup="dialog"
-      @click=${t=>this.openDialog("ams",t.currentTarget)}
+      @click=${e=>this.openDialog("ams",e.currentTarget)}
     >
       <span class="ams-summary-head">
-        <span class="ams-name">${t.label}</span>
-        ${t.active?oe({label:"Active",tone:"accent",className:"ams-state"}):V}
-        ${r?B`<span class="ams-env">${r}</span>`:V}
+        <span class="ams-name">${e.label}</span>
+        ${e.active?pt({label:"Active",tone:"accent",className:"ams-state"}):Z}
+        ${r?G`<span class="ams-env">${r}</span>`:Z}
       </span>
       <span class="ams-summary-tray">
         <span
-          class="tray-swatch ${e?.colors.length?"":"none"}"
-          style=${qr(e?.colors??[])}
+          class="tray-swatch ${t?.colors.length?"":"none"}"
+          style=${Tr(t?.colors??[])}
           aria-hidden="true"
         ></span>
         <span class="ams-summary-copy">
-          <strong>${e?e.name:"No filament loaded"}</strong>
+          <strong>${t?t.name:"No filament loaded"}</strong>
           <small>${n}</small>
         </span>
       </span>
       <span class="ams-summary-dots" aria-hidden="true">
-        ${t.trays.map(t=>B`<span
-            class="ams-dot ${t.active?"active":""} ${t.empty?"empty":""} ${t.colors.length?"":"none"}"
-            style=${qr(t.colors)}
-            title=${t.name}
+        ${e.trays.map(e=>G`<span
+            class="ams-dot ${e.active?"active":""} ${e.empty?"empty":""} ${e.colors.length?"":"none"}"
+            style=${Tr(e.colors)}
+            title=${e.name}
           ></span>`)}
-        <span class="ams-summary-loaded">${i}/${t.trays.length} loaded</span>
+        <span class="ams-summary-loaded">${i}/${e.trays.length} loaded</span>
       </span>
-    </button>`}externalSummaryTile(t){const e=t.find(t=>t.active)??[...t].filter(t=>!t.empty).sort((t,e)=>(e.remain??-1)-(t.remain??-1))[0]??t[0],i=t.filter(t=>!t.empty).length;return B`<button
+    </button>`}externalSummaryTile(e){const t=e.find(e=>e.active)??[...e].filter(e=>!e.empty).sort((e,t)=>(t.remain??-1)-(e.remain??-1))[0]??e[0],i=e.filter(e=>!e.empty).length;return G`<button
       class="ams-summary-tile family-surface"
       type="button"
       aria-label="Open external spool details"
       aria-haspopup="dialog"
-      @click=${t=>this.openDialog("ams",t.currentTarget)}
+      @click=${e=>this.openDialog("ams",e.currentTarget)}
     >
       <span class="ams-summary-head">
         <span class="ams-name">External</span>
-        ${e?.active?oe({label:"Active",tone:"accent",className:"ams-state"}):V}
-        <span class="ams-env">${i}/${t.length} loaded</span>
+        ${t?.active?pt({label:"Active",tone:"accent",className:"ams-state"}):Z}
+        <span class="ams-env">${i}/${e.length} loaded</span>
       </span>
       <span class="ams-summary-tray">
         <span
-          class="tray-swatch ${e?.colors.length?"":"none"}"
-          style=${qr(e?.colors??[])}
+          class="tray-swatch ${t?.colors.length?"":"none"}"
+          style=${Tr(t?.colors??[])}
           aria-hidden="true"
         ></span>
         <span class="ams-summary-copy">
-          <strong>${e&&!e.empty?e.name:"No filament loaded"}</strong>
-          <small>${e&&!e.empty?[e.type||null,Gr(e,this.formatContext),e.active?"Active":null].filter(t=>!!t).join(" · "):"External spool"}</small>
+          <strong>${t&&!t.empty?t.name:"No filament loaded"}</strong>
+          <small>${t&&!t.empty?[t.type||null,kn(t,this.formatContext),t.active?"Active":null].filter(e=>!!e).join(" · "):"External spool"}</small>
         </span>
       </span>
-    </button>`}renderAmsSummary(){if(!this.config?.show_ams||!this.printer)return V;const t=this.printer.ams,e=this.printer.external.filter(t=>!t.empty||t.active);return t.length||e.length?B`<section class="ams-summary">
+    </button>`}renderAmsSummary(){if(!this.config?.show_ams||!this.printer)return Z;const e=this.printer.ams,t=this.printer.external.filter(e=>!e.empty||e.active);return e.length||t.length?G`<section class="ams-summary">
       <div class="section-title">
         <h2>AMS</h2>
         <button
           class="ams-all"
           type="button"
           aria-haspopup="dialog"
-      @click=${t=>this.openDialog("ams",t.currentTarget)}
+      @click=${e=>this.openDialog("ams",e.currentTarget)}
         >
-          All trays<ha-icon .icon=${Pt.next} aria-hidden="true"></ha-icon>
+          All trays<ha-icon .icon=${Re.next} aria-hidden="true"></ha-icon>
         </button>
       </div>
       <div class="ams-summary-grid">
-        ${t.map(t=>this.amsSummaryTile(t))}
-        ${e.length?this.externalSummaryTile(e):V}
+        ${e.map(e=>this.amsSummaryTile(e))}
+        ${t.length?this.externalSummaryTile(t):Z}
       </div>
-    </section>`:V}renderAms(){if(!this.config?.show_ams||!this.printer)return V;const t=this.printer.ams,e=this.printer.external.filter(t=>!t.empty||t.active);if(!t.length&&!e.length)return V;const i=t.reduce((t,e)=>t+e.trays.length,0),r=t.length>0?`${t.length} unit${t.length>1?"s":""} · ${i} slot${1===i?"":"s"}`:"External filament";return B`<section class="ams-section">
+    </section>`:Z}renderAms(){if(!this.config?.show_ams||!this.printer)return Z;const e=this.printer.ams,t=this.showControls&&"ready"===xa(this.printer),i=this.printer.external.filter(e=>!e.empty||e.active||t&&!!e.deviceId);if(!e.length&&!i.length)return Z;const r=e.reduce((e,t)=>e+t.trays.length,0),a=e.length>0?`${e.length} unit${e.length>1?"s":""} · ${r} slot${1===r?"":"s"}`:"External filament";return G`<section class="ams-section">
       <div class="section-title">
         <h2>AMS</h2>
-        ${oe({label:r,className:"section-chip"})}
+        ${pt({label:a,className:"section-chip"})}
       </div>
       <div class="ams-grid">
-        ${t.map(t=>{const e=Cr(Oi(t.temperature),this.formatContext),i=Sr(Oi(t.humidity),this.formatContext),r=[t.temperature?e:null,t.humidity?i:null].filter(t=>!!t).join(" · ");return B`<section
+        ${e.map(e=>{const t=na(pr(e.temperature),this.formatContext),i=sa(pr(e.humidity),this.formatContext),r=[e.temperature?t:null,e.humidity?i:null].filter(e=>!!e).join(" · ");return G`<section
             class="ams-card family-surface"
-            aria-label=${t.label}
+            aria-label=${e.label}
           >
             <div class="ams-head">
-              <span class="ams-name">${t.label}</span>
-              ${t.active?oe({label:"Active",tone:"accent",className:"ams-state"}):V}
-              ${r?B`<span class="ams-env">${r}</span>`:V}
+              <span class="ams-name">${e.label}</span>
+              ${e.active?pt({label:"Active",tone:"accent",className:"ams-state"}):Z}
+              ${r?G`<span class="ams-env">${r}</span>`:Z}
             </div>
-            ${t.drying?oe({label:"Drying"+(t.dryingRemaining&&t.dryingRemaining>0?` · ${Er(6e4*t.dryingRemaining)}`:""),icon:"mdi:hair-dryer-outline",tone:"warning",className:"ams-drying"}):V}
+            ${e.drying?pt({label:"Drying"+(e.dryingRemaining&&e.dryingRemaining>0?` · ${oa(6e4*e.dryingRemaining)}`:""),icon:"mdi:hair-dryer-outline",tone:"warning",className:"ams-drying"}):Z}
+            ${this.panels.unitDetails(e,this.showControls)}
             <div class="trays">
-              ${t.trays.map(e=>this.trayButton(e,t.label))}
+              ${e.trays.map(t=>this.trayButton(t,e.label))}
             </div>
           </section>`})}
-        ${e.length?B`<section
+        ${i.length?G`<section
               class="ams-card family-surface external-card"
               aria-label="External filament"
             >
               <div class="ams-head">
                 <span class="ams-name"
-                  >${e.length>1?"External spools":"External spool"}</span
+                  >${i.length>1?"External spools":"External spool"}</span
                 >
                 <span class="ams-env"
-                  >${e.filter(t=>t.active).length?"Active":"Loaded"}</span
+                  >${i.filter(e=>e.active).length?"Active":i.some(e=>!e.empty)?"Loaded":"Empty"}</span
                 >
               </div>
               <div class="external-grid">
-                ${e.map(t=>this.externalButton(t))}
+                ${i.map(e=>this.externalButton(e))}
               </div>
-            </section>`:V}
+            </section>`:Z}
       </div>
-    </section>`}externalButton(t){return this.spoolButton({id:t.id,label:t.label,name:t.name,type:t.type,colors:t.colors,remain:t.remain,remainEnabled:t.remainEnabled,empty:t.empty,active:t.active})}dataRow(t,e,i){const r="—"===e;r&&(e=Ee);const a=B`<span>${t}</span><b class=${r?"family-unavailable":""}>${e}</b>`;return i&&this.hass?.states[i]?B`<button
+    </section>`}externalButton(e){return this.spoolButton({id:e.id,label:e.label,name:e.name,type:e.type,colors:e.colors,remain:e.remain,remainEnabled:e.remainEnabled,empty:e.empty,active:e.active})}dataRow(e,t,i){const r="—"===t;r&&(t=Nt);const a=G`<span>${e}</span><b class=${r?"family-unavailable":""}>${t}</b>`;return i&&this.hass?.states[i]?G`<button
           class="data-row"
           type="button"
           aria-haspopup="dialog"
-          aria-label=${`${t}: ${e}. Open entity details`}
+          aria-label=${`${e}: ${t}. Open entity details`}
           @click=${()=>this.moreInfo(i)}
         >
-          ${a}<ha-icon .icon=${Pt.next} aria-hidden="true"></ha-icon>
-        </button>`:B`<div class="data-row">${a}</div>`}group(t,e,i={}){const r=e.filter(t=>t!==V);return r.length?i.collapsed?B`<details class="group family-surface collapsible">
+          ${a}<ha-icon .icon=${Re.next} aria-hidden="true"></ha-icon>
+        </button>`:G`<div class="data-row">${a}</div>`}optionalRow(e,t,i=Er(t?.state)){return t&&mr(t)?this.dataRow(e,i,t.entity_id):Z}extruderText(e,t){return mr(e)?String(e?.state):"on"===t?.state?"Filament present":"None"}storageText(e){const t=e=>`${ea(pr(e),1,this.formatContext)} ${ur(e)}`.trim();return mr(e.storageTotal)?`${t(e.storageFree)} free of ${t(e.storageTotal)}`:`${t(e.storageFree)} free`}group(e,t,i={}){const r=t.filter(e=>e!==Z);return r.length?i.collapsed?G`<details class="group family-surface collapsible">
         <summary>
-          <h3>${t}</h3>
-          <ha-icon .icon=${Pt.expand} aria-hidden="true"></ha-icon>
+          <h3>${e}</h3>
+          <ha-icon .icon=${Re.expand} aria-hidden="true"></ha-icon>
         </summary>
         <div class="rows">${r}</div>
-      </details>`:B`<section class="group family-surface">
-      <h3>${t}</h3>
+      </details>`:G`<section class="group family-surface">
+      <h3>${e}</h3>
       <div class="rows">${r}</div>
-    </section>`:V}renderPreview(){const t=this.coverUrl(),e=this.printer?.task?.state;return B`<div class="preview-dialog">
-      ${t&&!this.imageFailed?B`<img
+    </section>`:Z}renderPreview(){const e=this.coverUrl(),t=this.printer?.task?.state;return G`<div class="preview-dialog">
+      ${e&&!this.imageFailed?G`<img
             class="preview-large"
-            src=${t}
+            src=${e}
             alt="Print preview"
             @error=${()=>{this.imageFailed=!0}}
-          />`:B`<div class="empty-state">
+          />`:G`<div class="empty-state">
             <strong>Print preview unavailable</strong>
             <span>The Bambu cover image is not available for this print.</span>
           </div>`}
       <p class="preview-caption">
-        ${e||"Print preview"}
+        ${t||"Print preview"}
       </p>
-    </div>`}renderDetails(){const t=this.printer,e=this.currentQuote(),i=t.task?.state||"—",r=Oi(t.progress),a=Hr(t.start?.state),n=Hr(t.end?.state),s=Date.now(),o=Xi(this.status),l=a?Er((o?s:n??s)-a):"—",c=a&&n?Er(n-a):null,h=sr(t.hms),d=t.printableObjects?.attributes?.objects,p=d&&"object"==typeof d?Object.values(d).filter(t=>"string"==typeof t&&!!t):[],m=p.length?p.join(", "):t.printableObjects?.state??"—";return B`<div class="modal-content">
+    </div>`}renderDetails(){const e=this.printer,t=this.currentQuote(),i=e.task?.state||"—",r=pr(e.progress),a=$n(e.start?.state),n=$n(e.end?.state),s=Date.now(),o=Sr(this.status),l=a?oa((o?s:n??s)-a):"—",c=a&&n?oa(n-a):null,d=Ur(e.hms),h=e.printableObjects?.attributes?.objects,p=h&&"object"==typeof h?Object.values(h).filter(e=>"string"==typeof e&&!!e):[],m=p.length?p.join(", "):e.printableObjects?.state??"—";return G`<div class="modal-content">
       <div class="dialog-intro">
 
-        ${se({label:"View print history",icon:Pt.history,onClick:()=>this.openDialog("history")})}
+        ${dt({label:"View print history",icon:Re.history,onClick:()=>this.openDialog("history")})}
       </div>
-      ${this.group("Print job",[this.dataRow("State",tr(this.status),t.printer.entity_id),this.dataRow("Task",String(i),t.task?.entity_id),this.dataRow("Stage",Ir(t.stage?.state),t.stage?.entity_id),this.dataRow("Progress",null===r?"—":Sr(r,this.formatContext),t.progress?.entity_id),this.dataRow("Layer",t.currentLayer&&t.totalLayers?`${t.currentLayer.state} / ${t.totalLayers.state}`:"—",t.currentLayer?.entity_id),this.dataRow("Started",Rr(a,this.formatContext),t.start?.entity_id),this.dataRow("Ends",Rr(n,this.formatContext),t.end?.entity_id),this.dataRow("Elapsed",l),this.dataRow("Weight",t.printWeight?`${br(Oi(t.printWeight),1,this.formatContext)} ${Ii(t.printWeight)||"g"}`:"—",t.printWeight?.entity_id),this.dataRow("Filament length",t.printLength?`${br(Oi(t.printLength),1,this.formatContext)} ${Ii(t.printLength)||"m"}`:"—",t.printLength?.entity_id),this.dataRow("Bed type",Ir(t.bedType?.state),t.bedType?.entity_id),this.dataRow("Speed profile",Ir(t.speedProfile?.state),t.speedProfile?.entity_id),this.dataRow("Print source",Ir(t.printType?.state),t.printType?.entity_id),this.dataRow("File",t.gcodeFile?.state??"—",t.gcodeFile?.entity_id),this.dataRow("Objects",m,t.printableObjects?.entity_id),c?this.dataRow(o?"Estimated total":"Total time",c):V])}
-      ${this.group("Temperatures",[this.dataRow("Bed",`${Cr(Oi(t.bed),this.formatContext)}${null!==Oi(t.bedTarget)&&(Oi(t.bedTarget)??0)>0?` → ${Cr(Oi(t.bedTarget),this.formatContext)}`:""}`,t.bed?.entity_id),this.dataRow("Chamber",`${Cr(Oi(t.chamber),this.formatContext)}${null!==Oi(t.chamberTarget)&&(Oi(t.chamberTarget)??0)>0?` → ${Cr(Oi(t.chamberTarget),this.formatContext)}`:""}`,t.chamber?.entity_id),t.leftNozzle?this.dataRow("Left nozzle",`${Cr(Oi(t.leftNozzle),this.formatContext)} → ${Cr(Oi(t.leftNozzleTarget),this.formatContext)}`,t.leftNozzle.entity_id):V,t.rightNozzle?this.dataRow("Right nozzle",`${Cr(Oi(t.rightNozzle),this.formatContext)} → ${Cr(Oi(t.rightNozzleTarget),this.formatContext)}`,t.rightNozzle.entity_id):V,t.nozzle?this.dataRow("Nozzle (reported)",`${Cr(Oi(t.nozzle),this.formatContext)} → ${Cr(Oi(t.nozzleTarget),this.formatContext)}`,t.nozzle.entity_id):V,t.nozzleSize?this.dataRow("Nozzle size",`${t.nozzleSize.state} ${Ii(t.nozzleSize)||"mm"}`,t.nozzleSize.entity_id):V])}
-      ${this.group("Fans",[this.dataRow("Part cooling",Sr(Oi(t.coolingFan),this.formatContext),t.coolingFan?.entity_id),this.dataRow("Auxiliary",Sr(Oi(t.auxFan),this.formatContext),t.auxFan?.entity_id),this.dataRow("Chamber",Sr(Oi(t.chamberFan),this.formatContext),t.chamberFan?.entity_id),this.dataRow("Heatbreak",Sr(Oi(t.heatbreakFan),this.formatContext),t.heatbreakFan?.entity_id)])}
-      ${this.group("Power & cost",[this.dataRow("Current print cost",e?this.cost(e.cost):"—"),this.dataRow("Energy",e?wr(e.energy,this.formatContext):"—"),this.dataRow("Average tariff",null!==e?.averagePrice&&e?`${xr(e.averagePrice,this.formatContext)} ${this.priceUnit}`:"—"),this.dataRow("Tariff now",t.price?`${xr(Zi(t.price),this.formatContext)} ${this.priceUnit}`:"—",t.price?.entity_id),this.dataRow("Power",$r(Wi(t.power),this.formatContext),t.power?.entity_id),this.dataRow("Current",_r(Vi(t.current),this.formatContext),t.current?.entity_id),this.dataRow("Voltage",kr(Ui(t.voltage?.state),this.formatContext),t.voltage?.entity_id),this.dataRow("Plug energy total",t.energy?wr((u=t.energy,u?ji(u.state,Ii(u)):null),this.formatContext):"—",t.energy?.entity_id)])}
-      ${this.group("Machine",[this.dataRow("Online",t.online?.state??"—",t.online?.entity_id),this.dataRow("Door","on"===t.door?.state?"Open":"off"===t.door?.state?"Closed":"—",t.door?.entity_id),this.dataRow("Filament sensor","on"===t.filament?.state?"Filament present":"off"===t.filament?.state?"No filament":"—",t.filament?.entity_id),this.dataRow("Firmware update","on"===t.firmware?.state?"Available":"off"===t.firmware?.state?"Up to date":"—",t.firmware?.entity_id),this.dataRow("Wi-Fi signal",t.wifi?`${t.wifi.state} ${Ii(t.wifi)}`:"—",t.wifi?.entity_id),this.dataRow("IP address",t.ip?.state??"—",t.ip?.entity_id),this.dataRow("Serial",t.serial??"—",t.printer.entity_id),this.dataRow("MQTT mode",Ir(t.mqttMode?.state),t.mqttMode?.entity_id),this.dataRow("SD card",Ir(t.sdCard?.state),t.sdCard?.entity_id),this.dataRow("Tool module",Ir(t.toolModule?.state),t.toolModule?.entity_id),this.dataRow("Developer LAN","on"===t.lanMode?.state?"On":"off"===t.lanMode?.state?"Off":"—",t.lanMode?.entity_id),this.dataRow("Total usage (reported)",t.totalUsage?`${t.totalUsage.state} ${Ii(t.totalUsage)}`:"—",t.totalUsage?.entity_id),this.dataRow("Chamber light",t.chamberLight?.state??"—",t.chamberLight?.entity_id),this.dataRow("Heatbed light",t.heatbedLight?.state??"—",t.heatbedLight?.entity_id)],{collapsed:!0})}
-      ${this.group("AMS",[...t.ams.map(t=>this.dataRow(t.label,`${t.trays.filter(t=>!t.empty).length} loaded · ${Cr(Oi(t.temperature),this.formatContext)} · ${Sr(Oi(t.humidity),this.formatContext)}${t.active?" · active":""}${t.drying?" · drying":""}`)),...t.external.map(t=>this.dataRow(t.label,t.empty?"Empty":`${t.name}${t.active?" · active":""}`,t.id))],{collapsed:!0})}
-      ${this.group("HMS messages",h.length?h.map(t=>this.dataRow(t.severity?t.severity:"Message",`${t.message}${t.code?` · ${t.code}`:""}`)):[this.dataRow("Status",t.hms?"No active HMS messages":"HMS entity not available",t.hms?.entity_id)],{collapsed:0===h.length})}
+      ${this.group("Print job",[this.dataRow("State",Ar(this.status),e.printer.entity_id),this.dataRow("Task",String(i),e.task?.entity_id),this.dataRow("Stage",Er(e.stage?.state),e.stage?.entity_id),this.dataRow("Progress",null===r?"—":sa(r,this.formatContext),e.progress?.entity_id),this.dataRow("Layer",e.currentLayer&&e.totalLayers?`${e.currentLayer.state} / ${e.totalLayers.state}`:"—",e.currentLayer?.entity_id),this.dataRow("Started",pa(a,this.formatContext),e.start?.entity_id),this.dataRow("Ends",pa(n,this.formatContext),e.end?.entity_id),this.dataRow("Elapsed",l),this.dataRow("Weight",e.printWeight?`${ea(pr(e.printWeight),1,this.formatContext)} ${ur(e.printWeight)||"g"}`:"—",e.printWeight?.entity_id),this.dataRow("Filament length",e.printLength?`${ea(pr(e.printLength),1,this.formatContext)} ${ur(e.printLength)||"m"}`:"—",e.printLength?.entity_id),this.dataRow("Bed type",Er(e.bedType?.state),e.bedType?.entity_id),this.dataRow("Speed profile",Er(e.speedProfile?.state),e.speedProfile?.entity_id),this.dataRow("Print source",Er(e.printType?.state),e.printType?.entity_id),this.dataRow("File",e.gcodeFile?.state??"—",e.gcodeFile?.entity_id),this.dataRow("Objects",m,e.printableObjects?.entity_id),(pr(e.skippedObjects)??0)>0?this.dataRow("Skipped objects",String(e.skippedObjects?.state),e.skippedObjects?.entity_id):Z,c?this.dataRow(o?"Estimated total":"Total time",c):Z])}
+      ${this.group("Temperatures",[this.dataRow("Bed",`${na(pr(e.bed),this.formatContext)}${null!==pr(e.bedTarget)&&(pr(e.bedTarget)??0)>0?` → ${na(pr(e.bedTarget),this.formatContext)}`:""}`,e.bed?.entity_id),this.dataRow("Chamber",`${na(pr(e.chamber),this.formatContext)}${null!==pr(e.chamberTarget)&&(pr(e.chamberTarget)??0)>0?` → ${na(pr(e.chamberTarget),this.formatContext)}`:""}`,e.chamber?.entity_id),e.leftNozzle?this.dataRow("Left nozzle",`${na(pr(e.leftNozzle),this.formatContext)} → ${na(pr(e.leftNozzleTarget),this.formatContext)}`,e.leftNozzle.entity_id):Z,e.rightNozzle?this.dataRow("Right nozzle",`${na(pr(e.rightNozzle),this.formatContext)} → ${na(pr(e.rightNozzleTarget),this.formatContext)}`,e.rightNozzle.entity_id):Z,e.nozzle?this.dataRow("Nozzle (reported)",`${na(pr(e.nozzle),this.formatContext)} → ${na(pr(e.nozzleTarget),this.formatContext)}`,e.nozzle.entity_id):Z,e.nozzleSize?this.dataRow("Nozzle size",`${e.nozzleSize.state} ${ur(e.nozzleSize)||"mm"}`,e.nozzleSize.entity_id):Z])}
+      ${this.group("Fans",[this.dataRow("Part cooling",sa(pr(e.coolingFan),this.formatContext),e.coolingFan?.entity_id),this.dataRow("Auxiliary",sa(pr(e.auxFan),this.formatContext),e.auxFan?.entity_id),this.dataRow("Chamber",sa(pr(e.chamberFan),this.formatContext),e.chamberFan?.entity_id),this.dataRow("Heatbreak",sa(pr(e.heatbreakFan),this.formatContext),e.heatbreakFan?.entity_id)])}
+      ${this.group("Power & cost",[this.dataRow("Current print cost",t?this.cost(t.cost):"—"),this.dataRow("Energy",t?ta(t.energy,this.formatContext):"—"),this.dataRow("Average tariff",null!==t?.averagePrice&&t?`${Jr(t.averagePrice,this.formatContext)} ${this.priceUnit}`:"—"),this.dataRow("Tariff now",e.price?`${Jr(xr(e.price),this.formatContext)} ${this.priceUnit}`:"—",e.price?.entity_id),this.dataRow("Power",ia(br(e.power),this.formatContext),e.power?.entity_id),this.dataRow("Current",ra(wr(e.current),this.formatContext),e.current?.entity_id),this.dataRow("Voltage",aa(hr(e.voltage?.state),this.formatContext),e.voltage?.entity_id),this.dataRow("Plug energy total",e.energy?ta((u=e.energy,u?gr(u.state,ur(u)):null),this.formatContext):"—",e.energy?.entity_id)])}
+      ${this.group("Machine",[this.dataRow("Online",e.online?.state??"—",e.online?.entity_id),this.optionalRow("Active nozzle",e.activeNozzle),this.optionalRow("Left nozzle filament",e.leftTray,this.extruderText(e.leftTray,e.leftFilament)),this.optionalRow("Right nozzle filament",e.rightTray,this.extruderText(e.rightTray,e.rightFilament)),this.optionalRow("Filament change",e.filamentChange),this.dataRow("Door","on"===e.door?.state?"Open":"off"===e.door?.state?"Closed":"—",e.door?.entity_id),this.optionalRow("Top cover",e.topCover,"on"===e.topCover?.state?"Open":"Closed"),this.dataRow("Filament sensor","on"===e.filament?.state?"Filament present":"off"===e.filament?.state?"No filament":"—",e.filament?.entity_id),this.dataRow("Firmware update","on"===e.firmware?.state?"Available":"off"===e.firmware?.state?"Up to date":"—",e.firmware?.entity_id),this.dataRow("Wi-Fi signal",e.wifi?`${e.wifi.state} ${ur(e.wifi)}`:"—",e.wifi?.entity_id),this.dataRow("IP address",e.ip?.state??"—",e.ip?.entity_id),this.dataRow("Serial",e.serial??"—",e.printer.entity_id),this.dataRow("MQTT mode",Er(e.mqttMode?.state),e.mqttMode?.entity_id),this.dataRow("SD card",Er(e.sdCard?.state),e.sdCard?.entity_id),this.optionalRow("Storage",e.storageFree,this.storageText(e)),this.optionalRow("Last timelapse",e.lastTimelapse,e.lastTimelapse?.state),this.optionalRow("Print snapshot",e.printSnapshot,pa($n(e.printSnapshot?.state),this.formatContext)),this.optionalRow("Laser or cutter material",e.laserMaterial,e.laserMaterial?.state),this.optionalRow("Laser check-in remaining",e.laserCheckIn,`${e.laserCheckIn?.state??""} ${ur(e.laserCheckIn)}`.trim()),this.dataRow("Tool module",Er(e.toolModule?.state),e.toolModule?.entity_id),this.dataRow("Developer LAN","on"===e.lanMode?.state?"On":"off"===e.lanMode?.state?"Off":"—",e.lanMode?.entity_id),this.dataRow("Total usage (reported)",e.totalUsage?`${e.totalUsage.state} ${ur(e.totalUsage)}`:"—",e.totalUsage?.entity_id),this.dataRow("Chamber light",e.chamberLight?.state??"—",e.chamberLight?.entity_id),this.dataRow("Heatbed light",e.heatbedLight?.state??"—",e.heatbedLight?.entity_id)],{collapsed:!0})}
+      ${this.group("AMS",[...e.ams.map(e=>this.dataRow(e.label,`${e.trays.filter(e=>!e.empty).length} loaded · ${na(pr(e.temperature),this.formatContext)} · ${sa(pr(e.humidity),this.formatContext)}${e.active?" · active":""}${e.drying?" · drying":""}`)),...e.ams.flatMap(e=>e.drying?[this.optionalRow(`${e.label} drying`,e.dryingTemperature,[mr(e.dryingFilament)?e.dryingFilament?.state:null,`${e.dryingTemperature?.state} ${ur(e.dryingTemperature)||"°C"}`,mr(e.dryingDuration)?`${e.dryingDuration?.state} ${ur(e.dryingDuration)||"h"}`:null].filter(Boolean).join(" · "))]:[]),...e.external.map(e=>this.dataRow(e.label,e.empty?"Empty":`${e.name}${e.active?" · active":""}`,e.id))],{collapsed:!0})}
+      ${this.group("HMS messages",d.length?d.map(e=>this.dataRow(e.severity?e.severity:"Message",`${e.message}${e.code?` · ${e.code}`:""}`)):[this.dataRow("Status",e.hms?"No active HMS messages":"HMS entity not available",e.hms?.entity_id)],{collapsed:0===d.length})}
       <p class="hint">
         Readings are reported by the Bambu Lab integration. HMS, fan and
         temperature values can lag the printer display. Cost is an estimate from
         recorded power and tariff history, not a billing meter.
       </p>
-    </div>`;var u}renderHistory(){const t=this.history,e=this.overview,i=[...t?.sessions??e?.sessions??[]].sort((t,e)=>e.start-t.start),r=t?.quotes??e?.quotes,a=t=>t?t.open&&this.live&&null!==this.liveStart&&Math.abs(this.liveStart-t.start)<=9e4?gr(this.live):r?.get(t.start)??null:null,n=i.map(t=>({session:t,quote:a(t)})),s=n.reduce((t,e)=>t+(e.quote?.cost??0),0),o=n.reduce((t,e)=>t+(e.quote?.energy??0),0),l=n.filter(t=>(t.quote?.pricedEnergy??0)>0),c=l.length?l.reduce((t,e)=>t+(e.quote?.cost??0),0)/l.length:null,h=t?.days??this.config?.history_days??7,d=t??e,p=this.historyLoading&&!t;return B`<div class="modal-content">
+    </div>`;var u}renderHistory(){const e=this.history,t=this.overview,i=[...e?.sessions??t?.sessions??[]].sort((e,t)=>t.start-e.start),r=e?.quotes??t?.quotes,a=e=>e?e.open&&this.live&&null!==this.liveStart&&Math.abs(this.liveStart-e.start)<=9e4?Yr(this.live):r?.get(e.start)??null:null,n=i.map(e=>({session:e,quote:a(e)})),s=n.reduce((e,t)=>e+(t.quote?.cost??0),0),o=n.reduce((e,t)=>e+(t.quote?.energy??0),0),l=n.filter(e=>(e.quote?.pricedEnergy??0)>0),c=l.length?l.reduce((e,t)=>e+(t.quote?.cost??0),0)/l.length:null,d=e?.days??this.config?.history_days??7,h=e??t,p=this.historyLoading&&!e;return G`<div class="modal-content">
       <div class="dialog-intro">
         <p>
           Estimated from printer power recorded by Home Assistant and the
@@ -3245,19 +3942,19 @@ const pt=t=>(e,i)=>{void 0!==i?i.addInitializer(()=>{customElements.define(t,e)}
         </p>
       </div>
       <div class="stat-grid">
-        ${this.stat("Total cost",this.costConfigured?vr(s,this.formatContext):"Not configured",`${i.length} print${1===i.length?"":"s"} in ${h} day${1===h?"":"s"}`,!this.costConfigured)}
-        ${this.stat("Electricity used",wr(o,this.formatContext),`${h} day recorder window`)}
-        ${this.stat("Average per print",null!==c?vr(c,this.formatContext):Ee,`${l.length} priced print${1===l.length?"":"s"}`,null===c)}
-        ${this.stat("Priced energy",wr(n.reduce((t,e)=>t+(e.quote?.pricedEnergy??0),0),this.formatContext),n.some(t=>t.quote?.gaps??!1)?"Some periods were not observed":"Recorder samples")}
+        ${this.stat("Total cost",this.costConfigured?Xr(s,this.formatContext):"Not configured",`${i.length} print${1===i.length?"":"s"} in ${d} day${1===d?"":"s"}`,!this.costConfigured)}
+        ${this.stat("Electricity used",ta(o,this.formatContext),`${d} day recorder window`)}
+        ${this.stat("Average per print",null!==c?Xr(c,this.formatContext):Nt,`${l.length} priced print${1===l.length?"":"s"}`,null===c)}
+        ${this.stat("Priced energy",ta(n.reduce((e,t)=>e+(t.quote?.pricedEnergy??0),0),this.formatContext),n.some(e=>e.quote?.gaps??!1)?"Some periods were not observed":"Recorder samples")}
       </div>
-      ${d?this.renderPowerChart(d,"history","Power and current · 24 h"):this.renderHistoryChartState("Power and current · 24 h")}
+      ${h?this.renderPowerChart(h,"history","Power and current · 24 h"):this.renderHistoryChartState("Power and current · 24 h")}
       <div class="section-title">
         <h3>Print sessions</h3>
-        ${oe({label:p?"Loading…":`${i.length} record${1===i.length?"":"s"}`,className:"section-chip"})}
+        ${pt({label:p?"Loading…":`${i.length} record${1===i.length?"":"s"}`,className:"section-chip"})}
       </div>
-      ${this.historyError?ce({state:"error",message:`Could not load print history. ${this.historyError}`,onRetry:()=>{this.loadHistory(!0)},retrying:this.historyLoading}):p?ce({state:"loading",message:"Reading recorder history…"}):i.length?B`<div class="history-list">
-                ${zt(n,({session:t})=>t.start,({session:t,quote:e})=>this.renderRecord(t,e))}
-              </div>`:B`${ce({state:"empty",message:"No print sessions in this window"})}
+      ${this.historyError?ut({state:"error",message:`Could not load print history. ${this.historyError}`,onRetry:()=>{this.loadHistory(!0)},retrying:this.historyLoading}):p?ut({state:"loading",message:"Reading recorder history…"}):i.length?G`<div class="history-list">
+                ${Pe(n,({session:e})=>e.start,({session:e,quote:t})=>this.renderRecord(e,t))}
+              </div>`:G`${ut({state:"empty",message:"No print sessions in this window"})}
                 <p class="hint">
                   A session is recorded when the Bambu status moves to prepare
                   or running and ends at finish, failed or idle. The card uses
@@ -3271,79 +3968,79 @@ const pt=t=>(e,i)=>{void 0!==i?i.addInitializer(()=>{customElements.define(t,e)}
         how far back this list can go; the card can request up to
         ${30} days.
       </p>
-    </div>`}stat(t,e,i,r=!1){return B`<div class="stat family-metric family-surface">
-      <span class="family-metric-label">${t}</span>
-      <strong class="family-metric-value ${r?"missing family-unavailable":""}">${e}</strong>
+    </div>`}stat(e,t,i,r=!1){return G`<div class="stat family-metric family-surface">
+      <span class="family-metric-label">${e}</span>
+      <strong class="family-metric-value ${r?"missing family-unavailable":""}">${t}</strong>
       <span class="stat-sub">${i}</span>
-    </div>`}renderRecord(t,e){const i=er(t.open?"paused"===this.status?"paused":"printing":t.status),r=t.open?"paused"===this.status?"Paused":"In progress":tr(t.status),a=t.task||"Print",n=e&&e.pricedEnergy>0&&this.costConfigured?this.cost(e.cost):this.costConfigured&&e&&e.energy>0?"Unpriced":"—";return B`<details class="print-record" data-tone=${i}>
+    </div>`}renderRecord(e,t){const i=Lr(e.open?"paused"===this.status?"paused":"printing":e.status),r=e.open?"paused"===this.status?"Paused":"In progress":Ar(e.status),a=e.task||"Print",n=t&&t.pricedEnergy>0&&this.costConfigured?this.cost(t.cost):this.costConfigured&&t&&t.energy>0?"Unpriced":"—";return G`<details class="print-record" data-tone=${i}>
       <summary>
         <span class="record-copy">
           <strong><span class="status-dot" aria-hidden="true"></span>${a}</strong>
           <small
-            >${function(t,e={}){return Mr(t,e,{weekday:"short",month:"short",day:"numeric"})}(t.start,this.formatContext)} ·
-            ${s=t.start,o=t.end,l=this.formatContext,`${Pr(s,l)}–${Pr(o,l)}`} ·
-            ${Er(t.end-t.start)}</small
+            >${function(e,t={}){return da(e,t,{weekday:"short",month:"short",day:"numeric"})}(e.start,this.formatContext)} ·
+            ${s=e.start,o=e.end,l=this.formatContext,`${ha(s,l)}–${ha(o,l)}`} ·
+            ${oa(e.end-e.start)}</small
           >
         </span>
         <span class="record-value">
           <strong>${n}</strong>
           <small
-            >${e?wr(e.energy,this.formatContext):"No energy sensor"} ·
-            ${r}${t.partialStart||t.partialEnd?" · partial":""}</small
+            >${t?ta(t.energy,this.formatContext):"No energy sensor"} ·
+            ${r}${e.partialStart||e.partialEnd?" · partial":""}</small
           >
         </span>
-        <ha-icon class="record-chevron" .icon=${Pt.expand} aria-hidden="true"></ha-icon>
+        <ha-icon class="record-chevron" .icon=${Re.expand} aria-hidden="true"></ha-icon>
       </summary>
       <div class="record-details">
         <p>
-          Started ${Rr(t.start,this.formatContext)}${t.open?" · still in progress":` · ended ${Rr(t.end,this.formatContext)}`}
+          Started ${pa(e.start,this.formatContext)}${e.open?" · still in progress":` · ended ${pa(e.end,this.formatContext)}`}
         </p>
-        ${null!==e?.averagePrice&&e?B`<p>
+        ${null!==t?.averagePrice&&t?G`<p>
               Average tariff
-              ${xr(e.averagePrice,this.formatContext)}
+              ${Jr(t.averagePrice,this.formatContext)}
               ${this.priceUnit}
-            </p>`:V}
-        ${e&&e.unpricedEnergy>0?B`<p>
-              ${wr(e.unpricedEnergy,this.formatContext)} had no recorded tariff.
-            </p>`:V}
-        ${e?.gaps?B`<p class="warn">
+            </p>`:Z}
+        ${t&&t.unpricedEnergy>0?G`<p>
+              ${ta(t.unpricedEnergy,this.formatContext)} had no recorded tariff.
+            </p>`:Z}
+        ${t?.gaps?G`<p class="warn">
               Some time was not observed. This estimate is partial.
-            </p>`:V}
-        ${t.partialStart?B`<p class="warn">
+            </p>`:Z}
+        ${e.partialStart?G`<p class="warn">
               The print started before the recorder window.
-            </p>`:V}
-        ${t.partialEnd?B`<p class="warn">
+            </p>`:Z}
+        ${e.partialEnd?G`<p class="warn">
               The printer stopped reporting before this session ended.
-            </p>`:V}
-        ${this.costConfigured?V:B`<p>
+            </p>`:Z}
+        ${this.costConfigured?Z:G`<p>
               Select a power (or energy) sensor and a price sensor in the card
               editor to estimate cost.
             </p>`}
       </div>
-    </details>`;var s,o,l}};function Gr(t,e){return!t||!t.remainEnabled||null===t.remain||t.remain<0?null:`${br(Math.min(100,t.remain),0,e)}%`}jr.styles=[Mt,Li],t([ft({attribute:!1})],jr.prototype,"hass",void 0),t([gt()],jr.prototype,"config",void 0),t([gt()],jr.prototype,"page",void 0),t([gt()],jr.prototype,"printer",void 0),t([gt()],jr.prototype,"overview",void 0),t([gt()],jr.prototype,"overviewLoading",void 0),t([gt()],jr.prototype,"overviewError",void 0),t([gt()],jr.prototype,"history",void 0),t([gt()],jr.prototype,"historyLoading",void 0),t([gt()],jr.prototype,"historyError",void 0),t([gt()],jr.prototype,"live",void 0),t([gt()],jr.prototype,"liveStart",void 0),t([gt()],jr.prototype,"liveReady",void 0),t([gt()],jr.prototype,"cameraReady",void 0),t([gt()],jr.prototype,"cameraLive",void 0),t([gt()],jr.prototype,"cameraFullscreen",void 0),t([gt()],jr.prototype,"cameraLoadError",void 0),t([gt()],jr.prototype,"cameraExpanding",void 0),t([gt()],jr.prototype,"imageFailed",void 0),jr=t([pt(Dr)],jr);let Br=class extends ht{setConfig(t){this.config={...t}}patchConfig(t){if(!this.config)return;let e;try{e=Fr({...this.config,...t})}catch{return}this.config=e,this.dispatchEvent(new CustomEvent("config-changed",{detail:{config:e},bubbles:!0,composed:!0}))}picker(t,e,i,r){return this.config?B`<div class="field">
-      <label for=${`picker-${e}`}>${t}</label>
+    </details>`;var s,o,l}};function kn(e,t){return!e||!e.remainEnabled||null===e.remain||e.remain<0?null:`${ea(Math.min(100,e.remain),0,t)}%`}_n.styles=[Fe,yn],e([fe({attribute:!1})],_n.prototype,"hass",void 0),e([ge()],_n.prototype,"config",void 0),e([ge()],_n.prototype,"page",void 0),e([ge()],_n.prototype,"printer",void 0),e([ge()],_n.prototype,"overview",void 0),e([ge()],_n.prototype,"overviewLoading",void 0),e([ge()],_n.prototype,"overviewError",void 0),e([ge()],_n.prototype,"history",void 0),e([ge()],_n.prototype,"historyLoading",void 0),e([ge()],_n.prototype,"historyError",void 0),e([ge()],_n.prototype,"live",void 0),e([ge()],_n.prototype,"liveStart",void 0),e([ge()],_n.prototype,"liveReady",void 0),e([ge()],_n.prototype,"cameraReady",void 0),e([ge()],_n.prototype,"cameraLive",void 0),e([ge()],_n.prototype,"cameraFullscreen",void 0),e([ge()],_n.prototype,"cameraLoadError",void 0),e([ge()],_n.prototype,"cameraExpanding",void 0),e([ge()],_n.prototype,"imageFailed",void 0),_n=e([pe(vn)],_n);let Sn=class extends de{setConfig(e){this.config={...e}}patchConfig(e){if(!this.config)return;let t;try{t=fa({...this.config,...e})}catch{return}this.config=t,this.dispatchEvent(new CustomEvent("config-changed",{detail:{config:t},bubbles:!0,composed:!0}))}picker(e,t,i,r){return this.config?G`<div class="field">
+      <label for=${`picker-${t}`}>${e}</label>
       <ha-entity-picker
-        id=${`picker-${e}`}
+        id=${`picker-${t}`}
         .hass=${this.hass}
-        .value=${String(this.config[e]??"")}
-        .label=${t}
+        .value=${String(this.config[t]??"")}
+        .label=${e}
         .includeDomains=${i}
         .allowCustomEntity=${!0}
-        @value-changed=${t=>this.patchConfig({[e]:t.detail.value})}
+        @value-changed=${e=>this.patchConfig({[t]:e.detail.value})}
       ></ha-entity-picker>
-      ${r?B`<small>${r}</small>`:V}
-    </div>`:V}toggle(t,e,i){return this.config?B`<div class="row">
+      ${r?G`<small>${r}</small>`:Z}
+    </div>`:Z}toggle(e,t,i){return this.config?G`<div class="row">
       <div class="row-copy">
-        <strong>${t}</strong>
-        <small id=${`toggle-help-${i}`}>${e}</small>
+        <strong>${e}</strong>
+        <small id=${`toggle-help-${i}`}>${t}</small>
       </div>
       <ha-switch
-        aria-label=${t}
+        aria-label=${e}
         aria-describedby=${`toggle-help-${i}`}
         .checked=${!1!==this.config[i]}
-        @change=${t=>this.patchConfig({[i]:t.target.checked})}
+        @change=${e=>this.patchConfig({[i]:e.target.checked})}
       ></ha-switch>
-    </div>`:V}render(){if(!this.config)return V;const t=this.config.history_days??7;return B`<div class="editor">
+    </div>`:Z}render(){if(!this.config)return Z;const e=this.config.history_days??7;return G`<div class="editor">
       <p class="intro">
         The printer sensor is the Bambu Lab print status entity. Temperatures,
         AMS units, camera and print images are discovered from the same entity
@@ -3366,7 +4063,7 @@ const pt=t=>(e,i)=>{void 0!==i?i.addInitializer(()=>{customElements.define(t,e)}
           type="text"
           .value=${this.config.name??""}
           placeholder="Use the printer name from Home Assistant"
-          @change=${t=>this.patchConfig({name:t.target.value.trim()})}
+          @change=${e=>this.patchConfig({name:e.target.value.trim()})}
         />
         <small>Optional. Falls back to the Bambu printer name sensor.</small>
       </div>
@@ -3377,7 +4074,7 @@ const pt=t=>(e,i)=>{void 0!==i?i.addInitializer(()=>{customElements.define(t,e)}
           type="text"
           .value=${this.config.entity_prefix??""}
           placeholder="e.g. h2d_0123456789abcdef"
-          @change=${t=>this.patchConfig({entity_prefix:t.target.value.trim()})}
+          @change=${e=>this.patchConfig({entity_prefix:e.target.value.trim()})}
         />
         <small>
           Optional. Only needed when the printer status entity does not end in
@@ -3393,8 +4090,8 @@ const pt=t=>(e,i)=>{void 0!==i?i.addInitializer(()=>{customElements.define(t,e)}
             min="1"
             max=${30}
             step="1"
-            .value=${String(t)}
-            @change=${t=>this.patchConfig({history_days:Nr(t.target.value)})}
+            .value=${String(e)}
+            @change=${e=>this.patchConfig({history_days:ga(e.target.value)})}
           />
           <small>
             Days of print cost history to request from Recorder (1–${30}).
@@ -3410,18 +4107,19 @@ const pt=t=>(e,i)=>{void 0!==i?i.addInitializer(()=>{customElements.define(t,e)}
           maxlength="3"
           .value=${this.config.currency??""}
           placeholder="Derived from the price sensor"
-          @change=${t=>this.patchConfig({currency:t.target.value.trim().toUpperCase()})}
+          @change=${e=>this.patchConfig({currency:e.target.value.trim().toUpperCase()})}
         />
         <small>Optional ISO 4217 code, for example EUR or SEK.</small>
       </div>
       <div class="divider"></div>
       ${this.toggle("Show live camera","Keep the camera stream on the card. Turn off to save bandwidth.","show_camera")}
       ${this.toggle("Show AMS","Show AMS units, tray colours and remaining filament.","show_ams")}
+      ${this.toggle("Show printer controls","Pause, stop, temperatures, fans, movement and filament. They work when the printer is in Developer LAN mode.","show_controls")}
       <p class="note">
-        The card is read-only. It never pauses, stops or starts a print. Costs
-        are estimates from Recorder history, not a billing meter.
+        The card never starts a print. Costs are estimates from Recorder history,
+        not a billing meter.
       </p>
-    </div>`}};Br.styles=o`
+    </div>`}};Sn.styles=o`
     :host {
       display: block;
       font-family: var(--ha-font-family-body, sans-serif);
@@ -3507,4 +4205,4 @@ const pt=t=>(e,i)=>{void 0!==i?i.addInitializer(()=>{customElements.define(t,e)}
       height: 1px;
       background: var(--divider-color, #8883);
     }
-  `,t([ft({attribute:!1})],Br.prototype,"hass",void 0),t([ft({attribute:!1})],Br.prototype,"config",void 0),Br=t([pt("bambu-printer-card-editor")],Br);var Wr=Object.freeze({__proto__:null,get BambuPrinterCardEditor(){return Br}});export{jr as BambuPrinterCard};
+  `,e([fe({attribute:!1})],Sn.prototype,"hass",void 0),e([fe({attribute:!1})],Sn.prototype,"config",void 0),Sn=e([pe("bambu-printer-card-editor")],Sn);var Cn=Object.freeze({__proto__:null,get BambuPrinterCardEditor(){return Sn}});export{_n as BambuPrinterCard};

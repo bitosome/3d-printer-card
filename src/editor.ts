@@ -148,7 +148,7 @@ export class BambuPrinterCardEditor extends LitElement {
   private toggle(
     label: string,
     helper: string,
-    key: "show_camera" | "show_ams",
+    key: "show_camera" | "show_ams" | "show_controls",
   ) {
     if (!this.config) return nothing;
     return html`<div class="row">
@@ -304,9 +304,14 @@ export class BambuPrinterCardEditor extends LitElement {
         "Show AMS units, tray colours and remaining filament.",
         "show_ams",
       )}
+      ${this.toggle(
+        "Show printer controls",
+        "Pause, stop, temperatures, fans, movement and filament. They work when the printer is in Developer LAN mode.",
+        "show_controls",
+      )}
       <p class="note">
-        The card is read-only. It never pauses, stops or starts a print. Costs
-        are estimates from Recorder history, not a billing meter.
+        The card never starts a print. Costs are estimates from Recorder history,
+        not a billing meter.
       </p>
     </div>`;
   }

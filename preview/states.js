@@ -1,6 +1,8 @@
 // Synthetic preview state and Recorder history for the Bambu printer card.
 // All values are fictional. No Home Assistant instance or printer is contacted.
 
+import { controlEntities, devices, legacyRegistry, simulate } from "./printer-sim.js";
+
 const now = Date.now();
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -149,6 +151,10 @@ function tray(unit, slot, name, type, color, remain, active = false) {
     empty: false,
     nozzle_temp_min: type === "PLA" ? "190" : "240",
     nozzle_temp_max: type === "PLA" ? "230" : "280",
+    tag_uid: slot === 2 ? "0000000000000000" : `A1B2C3D4000${unit}0${slot}00`,
+    in_extruder: active,
+    dry_temp: type === "PLA" ? "55" : type === "PETG" ? "65" : "80",
+    dry_time: "8",
     tray_weight: "1000",
     icon: "mdi:printer-3d-nozzle",
     friendly_name: `${name} ${type}`,
@@ -261,8 +267,13 @@ const states = {
   ),
   [`sensor.${PREFIX}_printable_objects`]: entity(
     `sensor.${PREFIX}_printable_objects`,
-    "1",
-    { objects: { 1: "DeskOrganizer.stl" }, friendly_name: "Printable objects" },
+    "3",
+    { objects: { 101: "DeskOrganizer.stl", 102: "Drawer.stl", 103: "Divider.stl" }, friendly_name: "Printable objects" },
+  ),
+  [`sensor.${PREFIX}_skipped_objects`]: entity(
+    `sensor.${PREFIX}_skipped_objects`,
+    "0",
+    { objects: [], friendly_name: "Skipped objects" },
   ),
   [`sensor.${PREFIX}_bed_temperature`]: entity(
     `sensor.${PREFIX}_bed_temperature`,
@@ -371,7 +382,7 @@ const states = {
   ),
   [`binary_sensor.${PREFIX}_developer_lan_mode`]: entity(
     `binary_sensor.${PREFIX}_developer_lan_mode`,
-    "off",
+    "on",
     { device_class: "running", friendly_name: "Developer LAN mode" },
   ),
   [`sensor.${PREFIX}_wi_fi_signal`]: entity(
@@ -527,18 +538,32 @@ const states = {
   ),
 };
 
+const control = controlEntities(PREFIX, entity);
+const entities = { ...legacyRegistry(states, PREFIX), ...control.entities };
+Object.assign(states, control.states);
+
+export const controlId = control.id;
+export const previewPrefix = PREFIX;
+
+/** Simulated round trip of a command, so pending states are visible. */
+const SERVICE_DELAY_MS = 500;
+const ACCESSORIES = ["switch.demo_printer_power", "switch.demo_air_purifier"];
+
 export const hass = {
   states,
+  entities,
+  devices,
   locale: { language: "en", time_zone: "Europe/Tallinn" },
   config: { time_zone: "Europe/Tallinn" },
   async callService(domain, service, data) {
     const id = data?.entity_id;
-    if (domain !== "switch" || !["turn_on", "turn_off"].includes(service) ||
-        !["switch.demo_printer_power", "switch.demo_air_purifier"].includes(id)) {
-      throw new Error("Only synthetic accessory switches can be changed in this preview.");
+    if (id && !ACCESSORIES.includes(id) && !entities[id]) {
+      throw new Error("Only synthetic entities can be changed in this preview.");
     }
-    hass.states = { ...hass.states, [id]: { ...hass.states[id], state: service === "turn_on" ? "on" : "off" } };
+    await new Promise((resolve) => setTimeout(resolve, SERVICE_DELAY_MS));
+    const result = simulate(hass, PREFIX, control.id, domain, service, data);
     if (typeof window !== "undefined") window.dispatchEvent(new Event("printer-preview-state-changed"));
+    return result;
   },
   async callApi(method, path) {
     if (method !== "GET") throw new Error("Unsupported preview API method");
@@ -578,3 +603,21 @@ export const cardConfig = {
   show_camera: true,
   show_ams: true,
 };
+
+/** Preview and tests: "idle", "paused", "question", "lan-off". Anything else keeps the running print. */
+export function applyScenario(name) {
+  const set = (id, state) => {
+    if (hass.states[id]) hass.states = { ...hass.states, [id]: { ...hass.states[id], state } };
+  };
+  if (name === "idle") simulate(hass, PREFIX, control.id, "scenario", "finish");
+  if (name === "paused") simulate(hass, PREFIX, control.id, "scenario", "pause");
+  if (name === "question") {
+    simulate(hass, PREFIX, control.id, "scenario", "finish");
+    set(control.id("button", "retry_loading_filament"), "unknown");
+    set(control.id("button", "filament_loaded"), "unknown");
+  }
+  if (name === "lan-off") {
+    hass.states = Object.fromEntries(Object.entries(hass.states).filter(([id]) => !control.states[id]));
+    set(`binary_sensor.${PREFIX}_developer_lan_mode`, "off");
+  }
+}

@@ -2,8 +2,9 @@
  * Shared types for the Bambu Lab printer card.
  *
  * The card deliberately depends on Home Assistant entities only. It never
- * imports from the Bambu Lab integration or a sibling card. Optional external
- * switches are controlled through Home Assistant; printer jobs remain read-only.
+ * imports from the Bambu Lab integration or a sibling card. Printer commands go
+ * through the integration's Home Assistant entities and actions, and exist only
+ * while the printer accepts them (Developer LAN mode).
  */
 
 export interface HassEntity {
@@ -25,13 +26,35 @@ export interface HassLocale {
   date_format?: string;
 }
 
-export interface HomeAssistant {
+/** The parts of Home Assistant's entity registry the card needs to identify a printer. */
+export interface RegistryEntity {
+  entity_id?: string;
+  device_id?: string | null;
+  platform?: string;
+  translation_key?: string | null;
+}
+
+export interface RegistryDevice {
+  id?: string;
+  model?: string | null;
+  via_device_id?: string | null;
+}
+
+export interface Registry {
+  entities?: Record<string, RegistryEntity>;
+  devices?: Record<string, RegistryDevice>;
+}
+
+export interface HomeAssistant extends Registry {
   states: Record<string, HassEntity>;
   callApi<T>(method: string, path: string, data?: unknown): Promise<T>;
   callService(
     domain: string,
     service: string,
     data?: Record<string, unknown>,
+    target?: Record<string, unknown>,
+    notifyOnError?: boolean,
+    returnResponse?: boolean,
   ): Promise<unknown>;
   locale?: HassLocale;
   language?: string;
@@ -66,6 +89,8 @@ export interface CardConfig {
   currency?: string;
   show_camera?: boolean;
   show_ams?: boolean;
+  /** Printer commands. Default true; false keeps the card read-only for the printer. */
+  show_controls?: boolean;
 }
 
 export interface HistoryState {
@@ -129,16 +154,37 @@ export interface AmsTray {
   remainEnabled: boolean;
   empty: boolean;
   active: boolean;
+  /** Filament is in an extruder; on a dual-nozzle printer that need not be the active one. */
+  loaded: boolean;
+  /** The printer reports this tray now; false when its entity is unavailable. */
+  reported: boolean;
+  /** A spool is there, but the printer does not know which filament it is. */
+  unknown: boolean;
   nozzleMin: number | null;
   nozzleMax: number | null;
+  filamentId: string;
+  /** A Bambu RFID tag describes this spool, so its filament is not set by hand. */
+  tagged: boolean;
+  dryTemperature: number | null;
+  dryHours: number | null;
 }
 
 export interface AmsUnit {
   index: number;
   label: string;
+  /** Home Assistant device; required by the integration's AMS actions. */
+  deviceId: string | null;
+  model: string;
   active: boolean;
   drying: boolean;
   dryingRemaining: number | null;
+  dryingSensor: HassEntity | null;
+  dryingBlocked: HassEntity | null;
+  dryingTemperature: HassEntity | null;
+  dryingDuration: HassEntity | null;
+  dryingFilament: HassEntity | null;
+  status: HassEntity | null;
+  connectedNozzle: HassEntity | null;
   temperature: HassEntity | null;
   humidity: HassEntity | null;
   trays: AmsTray[];
@@ -156,10 +202,53 @@ export interface ExternalSpool {
   remainEnabled: boolean;
   empty: boolean;
   active: boolean;
+  deviceId: string | null;
+  /** Which nozzle it feeds, on printers with two external spools. */
+  nozzle: "left" | "right" | null;
+  loaded: boolean;
+  reported: boolean;
+  unknown: boolean;
+  nozzleMin: number | null;
+  nozzleMax: number | null;
+  filamentId: string;
+  tagged: boolean;
+}
+
+export interface NamedEntity {
+  key: string;
+  label: string;
+  entity: HassEntity;
+}
+
+/** Command entities. Each is null when the integration does not offer that command. */
+export interface PrinterControls {
+  pause: HassEntity | null;
+  resume: HassEntity | null;
+  stop: HassEntity | null;
+  retryFilament: HassEntity | null;
+  doneFilament: HassEntity | null;
+  refresh: HassEntity | null;
+  beep: HassEntity | null;
+  silence: HassEntity | null;
+  alarm: HassEntity | null;
+  nozzleTarget: HassEntity | null;
+  bedTarget: HassEntity | null;
+  chamberTarget: HassEntity | null;
+  snapshotInterval: HassEntity | null;
+  speed: HassEntity | null;
+  airduct: HassEntity | null;
+  liveView: HassEntity | null;
+  fans: NamedEntity[];
+  lights: NamedEntity[];
+  switches: NamedEntity[];
 }
 
 export interface PrinterEntities {
   prefix: string;
+  /** Home Assistant device; required by the integration's printer actions. */
+  deviceId: string | null;
+  model: string;
+  controls: PrinterControls;
   printer: HassEntity;
   name: string;
   serial: string | null;
@@ -215,6 +304,23 @@ export interface PrinterEntities {
   lanMode: HassEntity | null;
   activeTray: HassEntity | null;
   totalUsage: HassEntity | null;
+  hybridBlocked: HassEntity | null;
+  activeNozzle: HassEntity | null;
+  filamentChange: HassEntity | null;
+  skippedObjects: HassEntity | null;
+  elapsed: HassEntity | null;
+  topCover: HassEntity | null;
+  leftFilament: HassEntity | null;
+  rightFilament: HassEntity | null;
+  leftTray: HassEntity | null;
+  rightTray: HassEntity | null;
+  storageFree: HassEntity | null;
+  storageTotal: HassEntity | null;
+  storageUsed: HassEntity | null;
+  lastTimelapse: HassEntity | null;
+  printSnapshot: HassEntity | null;
+  laserMaterial: HassEntity | null;
+  laserCheckIn: HassEntity | null;
   ams: AmsUnit[];
   external: ExternalSpool[];
   power: HassEntity | null;

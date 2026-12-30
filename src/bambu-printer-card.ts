@@ -40,6 +40,8 @@ import {
   toggleMediaFullscreen,
 } from "@bitosome/ha-card-ui";
 import "./accessory-controls";
+import { controlState } from "./commands";
+import { PrinterControlPanels, type ControlPage } from "./control-panels";
 import {
   powerChartBuckets,
   powerChartHeight,
@@ -80,6 +82,7 @@ import {
   formatVoltage,
   historyPath,
   hmsErrors,
+  humanize,
   isActiveStatus,
   isPrintingStatus,
   isUnavailable,
@@ -92,6 +95,7 @@ import {
   powerWatts,
   pricePerKwh,
   printEndTime,
+  printerStatus,
   priceValue,
   quoteSession,
   remainingMs,
@@ -101,6 +105,7 @@ import {
   statusGlow,
   statusLabel,
   statusTone,
+  swatchStyle,
   toSeries,
   toStatePoints,
   unitOf,
@@ -113,6 +118,7 @@ import type {
   AmsUnit,
   CardConfig,
   ExternalSpool,
+  HassEntity,
   HistoryData,
   HomeAssistant,
   OverviewData,
@@ -130,18 +136,15 @@ const LIVE_MAX_GAP_MS = 120_000;
 const REFRESH_INTERVAL_MS = 5 * 60 * 1000;
 
 type MainPage = "overview";
-type DialogPage = "history" | "details" | "preview" | "ams";
+type DialogPage = "history" | "details" | "preview" | "ams" | ControlPage;
+
+const CONTROL_PAGES: readonly string[] = ["control", "confirm", "tray", "drying", "skip", "filament"] satisfies ControlPage[];
+const isControlPage = (page: DialogPage): page is ControlPage => CONTROL_PAGES.includes(page);
 
 function parseTime(value: unknown): number | null {
   if (typeof value !== "string" || !value.trim()) return null;
   const parsed = Date.parse(value);
   return Number.isFinite(parsed) ? parsed : null;
-}
-
-function humanize(value: string | null | undefined): string {
-  if (!value || isUnavailable(value)) return "—";
-  const clean = value.replace(/_/g, " ").trim();
-  return clean ? clean.charAt(0).toUpperCase() + clean.slice(1) : "—";
 }
 
 function heroAccent(status: PrinterStatus): string {
@@ -155,12 +158,6 @@ function heroAccent(status: PrinterStatus): string {
     default:
       return "var(--family-active)";
   }
-}
-
-function swatchStyle(colors: string[]): string {
-  if (!colors.length) return "";
-  if (colors.length === 1) return `background-color:${colors[0]}`;
-  return `background-image:linear-gradient(135deg,${colors.join(",")})`;
 }
 
 function coverageNote(quote: Quote | null): string {
@@ -203,7 +200,17 @@ export class BambuPrinterCard extends LitElement {
       this.cameraZoom.reset();
     },
   });
-  private flow = new FamilyFlowController<DialogPage>(this);
+  private flow: FamilyFlowController<DialogPage> = new FamilyFlowController<DialogPage>(this, {
+    guard: () => this.panels.guard(),
+    onClose: () => this.panels.closed(),
+  });
+  private panels: PrinterControlPanels = new PrinterControlPanels(this, this.flow, {
+    hass: () => this.hass,
+    printer: () => this.printer,
+    format: () => this.formatContext,
+    open: (page, opener) => this.openDialog(page, opener ?? this.focusedElement),
+    moreInfo: (entityId) => this.moreInfo(entityId),
+  });
   private charts = new FamilyChartController(this);
   private cameraExpansion = 0;
   /** Native fullscreen this card entered, tracked so exit works inside nested shadow roots. */
@@ -227,6 +234,7 @@ export class BambuPrinterCard extends LitElement {
     this.config = next;
     if (previous === JSON.stringify(next)) return;
     this.flow.forceClose(false);
+    this.panels.reset();
     this.closeCamera();
     this.overviewGeneration++;
     this.liveGeneration++;
@@ -362,17 +370,18 @@ export class BambuPrinterCard extends LitElement {
     return `≈ ${formatCurrency(value, this.formatContext)}`;
   }
 
-  private statusOf(printer: PrinterEntities | null): PrinterStatus {
-    const raw = normalizeStatus(printer?.printer.state);
-    // A stale "idle"/"running" state with an offline printer is not live data.
-    if (printer?.online?.state === "off" && raw !== "unavailable") {
-      return "offline";
-    }
-    return raw;
+  private get status(): PrinterStatus {
+    return printerStatus(this.printer);
   }
 
-  private get status(): PrinterStatus {
-    return this.statusOf(this.printer);
+  /** Printer commands are shown; the printer may still refuse them. */
+  private get showControls(): boolean {
+    return this.config?.show_controls !== false;
+  }
+
+  private get focusedElement(): HTMLElement | undefined {
+    const element = this.shadowRoot?.activeElement;
+    return element instanceof HTMLElement ? element : undefined;
   }
 
   private handleHass(): void {
@@ -381,7 +390,7 @@ export class BambuPrinterCard extends LitElement {
       this.printer = null;
       return;
     }
-    const next = resolvePrinter(this.hass.states, this.config);
+    const next = resolvePrinter(this.hass.states, this.config, this.hass);
     if (next?.camera?.entity_id !== this.printer?.camera?.entity_id) {
       this.closeCamera();
       this.cameraGeneration++;
@@ -406,6 +415,7 @@ export class BambuPrinterCard extends LitElement {
       return;
     }
     this.printer = next;
+    this.panels.settle();
     this.resetImageFailure(next);
     this.ensureCameraElements();
     if (!this.overviewRequested) {
@@ -445,7 +455,7 @@ export class BambuPrinterCard extends LitElement {
   }
 
   private handleLive(printer: PrinterEntities): void {
-    const status = this.statusOf(printer);
+    const status = printerStatus(printer);
     const wasActive = this.lastStatus !== null && isActiveStatus(this.lastStatus);
     this.lastStatus = status;
 
@@ -889,7 +899,7 @@ export class BambuPrinterCard extends LitElement {
       });
       const statusPoints = series.statusPoints.length
         ? series.statusPoints
-        : [{ t: end, state: this.statusOf(this.printer) }];
+        : [{ t: end, state: printerStatus(this.printer) }];
       const taskPoints = series.taskPoints.length
         ? series.taskPoints
         : this.printer.task
@@ -990,7 +1000,7 @@ export class BambuPrinterCard extends LitElement {
       });
       const statusPoints = series.statusPoints.length
         ? series.statusPoints
-        : [{ t: end, state: this.statusOf(this.printer) }];
+        : [{ t: end, state: printerStatus(this.printer) }];
       const taskPoints = series.taskPoints.length
         ? series.taskPoints
         : this.printer.task
@@ -1244,7 +1254,18 @@ export class BambuPrinterCard extends LitElement {
   private renderDialog() {
     const page = this.flow.current;
     if (!page) return nothing;
-    const titles: Record<DialogPage, string> = {
+    if (isControlPage(page)) {
+      const view = this.panels.view(page);
+      return renderFamilyDialog(this.flow, {
+        title: view.title,
+        content: view.content,
+        footer: view.footer,
+        footerLayout: view.equalFooter ? "equal" : undefined,
+        ariaDescribedBy: view.describedBy,
+        wide: view.wide,
+      });
+    }
+    const titles: Record<Exclude<DialogPage, ControlPage>, string> = {
       ams: "AMS",
       history: "Print history",
       details: "Printer details",
@@ -1309,17 +1330,18 @@ export class BambuPrinterCard extends LitElement {
   private renderNav(): TemplateResult | typeof nothing {
     if (!this.printer) return nothing;
     const items: {
-      page: "ams" | "history" | "details";
+      page: "control" | "ams" | "history" | "details";
       label: string;
       icon: string;
     }[] = [
+      { page: "control", label: "Control", icon: "mdi:tune-variant" },
       { page: "ams", label: "AMS", icon: "mdi:palette-swatch-outline" },
       { page: "history", label: "History", icon: UI_ICONS.history },
       { page: "details", label: "Details", icon: UI_ICONS.details },
     ];
-    const visible = this.config?.show_ams === false
-      ? items.filter((item) => item.page !== "ams")
-      : items;
+    const visible = items.filter((item) =>
+      item.page === "ams" ? this.config?.show_ams !== false :
+      item.page === "control" ? this.showControls : true);
     return html`<nav
       class="family-navigation"
       aria-label="Printer sections"
@@ -1406,6 +1428,10 @@ export class BambuPrinterCard extends LitElement {
         }),
       );
     }
+    if (this.showControls) {
+      const question = this.panels.filamentQuestion();
+      if (question !== nothing) notices.push(question as TemplateResult);
+    }
     if (printer.printError?.state === "on") {
       notices.push(
         notice({
@@ -1479,13 +1505,17 @@ export class BambuPrinterCard extends LitElement {
       .hass=${this.hass}
       .printerPowerEntity=${this.config?.printer_power_entity}
       .airPurifierEntity=${this.config?.air_purifier_entity}
+      .lightEntity=${this.showControls
+        ? this.printer?.controls.lights.find((light) => light.key === "chamber_light")?.entity.entity_id
+        : undefined}
       .printerStatus=${this.status}
     ></printer-accessory-controls>`;
   }
 
   private renderOverviewPage(): TemplateResult {
     return html`
-      ${this.renderOverviewGrid()} ${this.renderAccessories()} ${this.renderMetrics()}
+      ${this.renderOverviewGrid()} ${this.showControls ? this.panels.jobRow() : nothing}
+      ${this.renderAccessories()} ${this.renderMetrics()}
       ${this.renderTelemetry()} ${this.renderChart()} ${this.renderAmsSummary()}
     `;
   }
@@ -1508,9 +1538,12 @@ export class BambuPrinterCard extends LitElement {
             >
           </div>`
         : ams}
+      ${this.showControls ? this.panels.dryingFeedback() : nothing}
       <p class="hint">
-        Tap a tray for its Home Assistant entity details. Remaining filament is
-        reported by the AMS; a 0% estimate is not the same as an empty tray.
+        ${this.showControls
+          ? this.panels.trayHint()
+          : "Tap a tray for its Home Assistant entity details."}
+        Remaining filament is reported by the AMS; a 0% estimate is not the same as an empty tray.
       </p>
     </div>`;
   }
@@ -2190,7 +2223,8 @@ export class BambuPrinterCard extends LitElement {
       type="button"
       title=${aria}
       aria-label=${`${aria}. Open filament details`}
-      @click=${() => this.moreInfo(options.id)}
+      aria-haspopup="dialog"
+      @click=${() => this.showControls ? this.panels.openSpool(options.id) : this.moreInfo(options.id)}
     >
       <span
         class="tray-swatch ${options.colors.length ? "" : "none"}"
@@ -2354,9 +2388,10 @@ export class BambuPrinterCard extends LitElement {
   private renderAms(): TemplateResult | typeof nothing {
     if (!this.config?.show_ams || !this.printer) return nothing;
     const units = this.printer.ams;
-    const external = this.printer.external;
-    const visibleExternal = external.filter(
-      (spool) => !spool.empty || spool.active,
+    // An empty external spool is where its filament gets set, so it shows once that is possible.
+    const editable = this.showControls && controlState(this.printer) === "ready";
+    const visibleExternal = this.printer.external.filter(
+      (spool) => !spool.empty || spool.active || (editable && !!spool.deviceId),
     );
     if (!units.length && !visibleExternal.length) return nothing;
     const slots = units.reduce((total, unit) => total + unit.trays.length, 0);
@@ -2404,6 +2439,7 @@ export class BambuPrinterCard extends LitElement {
                   className: "ams-drying",
                 })
               : nothing}
+            ${this.panels.unitDetails(unit, this.showControls)}
             <div class="trays">
               ${unit.trays.map((tray) => this.trayButton(tray, unit.label))}
             </div>
@@ -2423,7 +2459,7 @@ export class BambuPrinterCard extends LitElement {
                 <span class="ams-env"
                   >${visibleExternal.filter((spool) => spool.active).length
                     ? "Active"
-                    : "Loaded"}</span
+                    : visibleExternal.some((spool) => !spool.empty) ? "Loaded" : "Empty"}</span
                 >
               </div>
               <div class="external-grid">
@@ -2473,6 +2509,28 @@ export class BambuPrinterCard extends LitElement {
           ${content}<ha-icon .icon=${UI_ICONS.next} aria-hidden="true"></ha-icon>
         </button>`
       : html`<div class="data-row">${content}</div>`;
+  }
+
+  /** A row for a sensor that many printers lack; absent or silent sensors leave no row. */
+  private optionalRow(
+    label: string,
+    entity: HassEntity | null,
+    value = humanize(entity?.state),
+  ): TemplateResult | typeof nothing {
+    return entity && available(entity) ? this.dataRow(label, value, entity.entity_id) : nothing;
+  }
+
+  private extruderText(tray: HassEntity | null, sensor: HassEntity | null): string {
+    if (available(tray)) return String(tray?.state);
+    return sensor?.state === "on" ? "Filament present" : "None";
+  }
+
+  private storageText(printer: PrinterEntities): string {
+    const size = (entity: HassEntity | null) =>
+      `${formatNumber(entityNumber(entity), 1, this.formatContext)} ${unitOf(entity)}`.trim();
+    return available(printer.storageTotal)
+      ? `${size(printer.storageFree)} free of ${size(printer.storageTotal)}`
+      : `${size(printer.storageFree)} free`;
   }
 
   private group(
@@ -2590,6 +2648,9 @@ export class BambuPrinterCard extends LitElement {
         this.dataRow("Print source", humanize(printer.printType?.state), printer.printType?.entity_id),
         this.dataRow("File", printer.gcodeFile?.state ?? "—", printer.gcodeFile?.entity_id),
         this.dataRow("Objects", objects, printer.printableObjects?.entity_id),
+        (entityNumber(printer.skippedObjects) ?? 0) > 0
+          ? this.dataRow("Skipped objects", String(printer.skippedObjects?.state), printer.skippedObjects?.entity_id)
+          : nothing,
         planned
           ? this.dataRow(active ? "Estimated total" : "Total time", planned)
           : nothing,
@@ -2670,7 +2731,12 @@ export class BambuPrinterCard extends LitElement {
       ])}
       ${this.group("Machine", [
         this.dataRow("Online", printer.online?.state ?? "—", printer.online?.entity_id),
+        this.optionalRow("Active nozzle", printer.activeNozzle),
+        this.optionalRow("Left nozzle filament", printer.leftTray, this.extruderText(printer.leftTray, printer.leftFilament)),
+        this.optionalRow("Right nozzle filament", printer.rightTray, this.extruderText(printer.rightTray, printer.rightFilament)),
+        this.optionalRow("Filament change", printer.filamentChange),
         this.dataRow("Door", printer.door?.state === "on" ? "Open" : printer.door?.state === "off" ? "Closed" : "—", printer.door?.entity_id),
+        this.optionalRow("Top cover", printer.topCover, printer.topCover?.state === "on" ? "Open" : "Closed"),
         this.dataRow("Filament sensor", printer.filament?.state === "on" ? "Filament present" : printer.filament?.state === "off" ? "No filament" : "—", printer.filament?.entity_id),
         this.dataRow("Firmware update", printer.firmware?.state === "on" ? "Available" : printer.firmware?.state === "off" ? "Up to date" : "—", printer.firmware?.entity_id),
         this.dataRow("Wi-Fi signal", printer.wifi ? `${printer.wifi.state} ${unitOf(printer.wifi)}` : "—", printer.wifi?.entity_id),
@@ -2678,6 +2744,12 @@ export class BambuPrinterCard extends LitElement {
         this.dataRow("Serial", printer.serial ?? "—", printer.printer.entity_id),
         this.dataRow("MQTT mode", humanize(printer.mqttMode?.state), printer.mqttMode?.entity_id),
         this.dataRow("SD card", humanize(printer.sdCard?.state), printer.sdCard?.entity_id),
+        this.optionalRow("Storage", printer.storageFree, this.storageText(printer)),
+        this.optionalRow("Last timelapse", printer.lastTimelapse, printer.lastTimelapse?.state),
+        this.optionalRow("Print snapshot", printer.printSnapshot, formatDateTime(parseTime(printer.printSnapshot?.state), this.formatContext)),
+        this.optionalRow("Laser or cutter material", printer.laserMaterial, printer.laserMaterial?.state),
+        this.optionalRow("Laser check-in remaining", printer.laserCheckIn,
+          `${printer.laserCheckIn?.state ?? ""} ${unitOf(printer.laserCheckIn)}`.trim()),
         this.dataRow("Tool module", humanize(printer.toolModule?.state), printer.toolModule?.entity_id),
         this.dataRow("Developer LAN", printer.lanMode?.state === "on" ? "On" : printer.lanMode?.state === "off" ? "Off" : "—", printer.lanMode?.entity_id),
         this.dataRow(
@@ -2697,6 +2769,15 @@ export class BambuPrinterCard extends LitElement {
             `${unit.trays.filter((tray) => !tray.empty).length} loaded · ${formatTemperature(entityNumber(unit.temperature), this.formatContext)} · ${formatPercent(entityNumber(unit.humidity), this.formatContext)}${unit.active ? " · active" : ""}${unit.drying ? " · drying" : ""}`,
           ),
         ),
+        ...printer.ams.flatMap((unit): (TemplateResult | typeof nothing)[] => unit.drying
+          ? [
+              this.optionalRow(`${unit.label} drying`, unit.dryingTemperature, [
+                available(unit.dryingFilament) ? unit.dryingFilament?.state : null,
+                `${unit.dryingTemperature?.state} ${unitOf(unit.dryingTemperature) || "°C"}`,
+                available(unit.dryingDuration) ? `${unit.dryingDuration?.state} ${unitOf(unit.dryingDuration) || "h"}` : null,
+              ].filter(Boolean).join(" · ")),
+            ]
+          : []),
         ...printer.external.map((spool) =>
           this.dataRow(
             spool.label,

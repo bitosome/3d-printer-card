@@ -13,10 +13,13 @@ import type {
   HassEntity,
   HistoryState,
   HomeAssistant,
+  NamedEntity,
   PrintSession,
+  PrinterControls,
   PrinterEntities,
   PrinterStatus,
   Quote,
+  Registry,
   SeriesPoint,
   StatePoint,
 } from "./types";
@@ -200,6 +203,17 @@ export function isActiveStatus(status: PrinterStatus): boolean {
   return status === "printing" || status === "preparing" || status === "paused";
 }
 
+/** Nothing is running: the printer may move, load filament or change tools. */
+export function isIdleStatus(status: PrinterStatus): boolean {
+  return status === "idle" || status === "finished" || status === "failed";
+}
+
+/** Reported status, with a stale job state overruled by an offline printer. */
+export function printerStatus(printer: PrinterEntities | null): PrinterStatus {
+  const raw = normalizeStatus(printer?.printer.state);
+  return printer?.online?.state === "off" && raw !== "unavailable" ? "offline" : raw;
+}
+
 export function isPrintingStatus(status: PrinterStatus): boolean {
   return status === "printing" || status === "preparing";
 }
@@ -225,6 +239,18 @@ export function statusLabel(status: PrinterStatus): string {
     default:
       return "Unknown";
   }
+}
+
+export function humanize(value: string | null | undefined): string {
+  if (!value || isUnavailable(value)) return "—";
+  const clean = value.replace(/_/g, " ").trim();
+  return clean ? clean.charAt(0).toUpperCase() + clean.slice(1) : "—";
+}
+
+export function swatchStyle(colors: string[]): string {
+  if (!colors.length) return "";
+  if (colors.length === 1) return `background-color:${colors[0]}`;
+  return `background-image:linear-gradient(135deg,${colors.join(",")})`;
 }
 
 export type Tone = "neutral" | "accent" | "success" | "warning" | "error";
@@ -303,67 +329,176 @@ function colorList(attributes: Record<string, unknown>): string[] {
         .map(normalizedColor)
         .filter((color): color is string => !!color)
     : [];
-  if (colors.length) return colors;
   const single = normalizedColor(attributes.color);
-  return single ? [single] : [];
+  // `cols` is not part of every printer update, so it may still describe an earlier spool.
+  if (single && !colors.includes(single)) return [single];
+  return colors;
 }
 
-function trayFromEntity(entity: HassEntity): AmsTray {
+/** What AMS trays and external spools have in common. */
+function spoolFacts(entity: HassEntity, active: boolean) {
+  const attrs = entity.attributes || {};
+  const unnamed = entity.state.trim() === "?" || String(attrs.name ?? "").trim() === "?";
+  // "?" with `empty: false` is a spool nobody has described yet, not an empty slot.
+  const empty = attrs.empty === true || isUnavailable(entity.state) || (unnamed && attrs.empty !== false);
+  const unknown = unnamed && !empty;
+  const colors = colorList(attrs);
+  const type = String(attrs.type || attrs.filament_id || "").trim();
+  return {
+    name: empty ? "Empty" : unknown ? "Unknown filament" : String(attrs.name || entity.state || "Filament"),
+    type: type === "?" ? "" : type,
+    color: normalizedColor(attrs.color) || colors[0] || "",
+    colors,
+    empty,
+    unknown,
+    reported: !isUnavailable(entity.state),
+    // `active` only points at a source; `in_extruder` says that filament is really there.
+    loaded: typeof attrs.in_extruder === "boolean" ? attrs.in_extruder : active,
+    // Zero means "not set", and loading at zero degrees must never be requested.
+    nozzleMin: positive(attrs.nozzle_temp_min),
+    nozzleMax: positive(attrs.nozzle_temp_max),
+    filamentId: String(attrs.filament_id ?? ""),
+    tagged: hasTag(attrs.tag_uid),
+  };
+}
+
+/** Bambu tags carry a non-zero id; third-party and external spools report zeros or nothing. */
+function hasTag(value: unknown): boolean {
+  return typeof value === "string" && /^[0-9a-f]+$/i.test(value) && !/^0+$/.test(value);
+}
+
+const INTEGRATION = "bambu_lab";
+
+/**
+ * Registry view of one printer and the devices attached to it (AMS, external spools).
+ *
+ * Newer entities get an area prefix ("garage_h2d_…_pause"), and any entity can be
+ * renamed, so exact ids are not enough. Ids outside the exact prefix are accepted only
+ * when the registry says they belong to this printer: a command must never reach another one.
+ */
+interface PrinterFamily {
+  printer: string | null;
+  /** `domain.suffix` → entity id, for ids that carry anything before the printer prefix. */
+  aliases: Map<string, string>;
+  /** `device|domain|translation_key` → entity id; null when several entities share the key. */
+  keys: Map<string, string | null>;
+}
+
+const NO_FAMILY: PrinterFamily = { printer: null, aliases: new Map(), keys: new Map() };
+let familyCache:
+  | { entities: Registry["entities"]; devices: Registry["devices"]; key: string; family: PrinterFamily }
+  | undefined;
+
+function printerFamily(registry: Registry | undefined, printerEntity: string, prefix: string): PrinterFamily {
+  const entities = registry?.entities;
+  const printer = entities?.[printerEntity]?.device_id;
+  if (!entities || !printer) return NO_FAMILY;
+  const devices = registry?.devices;
+  const cacheKey = `${printerEntity}|${prefix}`;
+  // Home Assistant replaces these objects only when the registry changes, not on state updates.
+  if (familyCache?.entities === entities && familyCache.devices === devices && familyCache.key === cacheKey) {
+    return familyCache.family;
+  }
+  const family: PrinterFamily = { printer, aliases: new Map(), keys: new Map() };
+  const pattern = new RegExp(`^([a-z_]+)\\.(?:.+_)?${escapeRegExp(prefix)}_(.+)$`);
+  for (const [id, entry] of Object.entries(entities)) {
+    const device = entry.device_id;
+    if (!device || (entry.platform && entry.platform !== INTEGRATION)) continue;
+    if (device !== printer && devices?.[device]?.via_device_id !== printer) continue;
+    const domain = id.slice(0, id.indexOf("."));
+    const match = pattern.exec(id);
+    if (match && !family.aliases.has(`${domain}.${match[2]}`)) {
+      family.aliases.set(`${domain}.${match[2]}`, id);
+    }
+    if (entry.translation_key) {
+      const key = `${device}|${domain}|${entry.translation_key}`;
+      family.keys.set(key, family.keys.has(key) ? null : id);
+    }
+  }
+  familyCache = { entities, devices, key: cacheKey, family };
+  return family;
+}
+
+function trayFromEntity(entity: HassEntity, active: boolean): AmsTray {
   const attrs = entity.attributes || {};
   const remainValue = asNumber(attrs.remain);
-  const empty =
-    attrs.empty === true ||
-    isUnavailable(entity.state) ||
-    entity.state.trim() === "?" ||
-    String(attrs.name ?? "").trim() === "?";
-  const colors = colorList(attrs);
   return {
+    ...spoolFacts(entity, active),
     id: entity.entity_id,
     slot: asNumber(attrs.slot) ?? 0,
-    name: empty ? "Empty" : String(attrs.name || entity.state || "Filament"),
-    type: String(attrs.type || attrs.filament_id || ""),
-    color: colors[0] || "",
-    colors,
     remain: remainValue === null || remainValue < 0 ? null : Math.max(0, remainValue),
     remainEnabled: attrs.remain_enabled !== false,
-    empty,
-    active: attrs.active === true,
-    nozzleMin: asNumber(attrs.nozzle_temp_min),
-    nozzleMax: asNumber(attrs.nozzle_temp_max),
+    active,
+    dryTemperature: positive(attrs.dry_temp),
+    dryHours: positive(attrs.dry_time),
   };
+}
+
+function positive(value: unknown): number | null {
+  const number = asNumber(value);
+  return number !== null && number > 0 ? number : null;
 }
 
 export function resolvePrinter(
   states: Record<string, HassEntity>,
   config: CardConfig,
+  registry?: Registry,
 ): PrinterEntities | null {
   const printer = config.printer_entity ? states[config.printer_entity] : undefined;
   if (!printer) return null;
   const prefix = derivePrefix(config.printer_entity, config.entity_prefix);
   if (!prefix) return null;
+  const family = printerFamily(registry, config.printer_entity, prefix);
+  /** Exact id, then the same id with an area prefix, then the integration's own name for it. */
+  const lookup = (
+    domain: string,
+    suffix: string,
+    key?: string,
+    device: string | null = family.printer,
+  ): HassEntity | null => {
+    const alias = family.aliases.get(`${domain}.${suffix}`);
+    const named = key && device ? family.keys.get(`${device}|${domain}|${key}`) : undefined;
+    return (
+      states[`${domain}.${prefix}_${suffix}`] ??
+      (alias ? states[alias] : undefined) ??
+      (named ? states[named] : undefined) ??
+      null
+    );
+  };
   const find = (domain: string, suffix: string, explicit?: string) =>
-    (explicit ? states[explicit] : undefined) ??
-    states[`${domain}.${prefix}_${suffix}`] ??
-    null;
+    (explicit ? states[explicit] : undefined) ?? lookup(domain, suffix);
+  /** `suffix` of an id that belongs to this printer, with or without an area prefix. */
+  const suffixOf = (id: string): string | null => {
+    const exact = `sensor.${prefix}_`;
+    return id.startsWith(exact) ? id.slice(exact.length) : null;
+  };
+  const sensorIds = new Map<string, string>();
+  for (const [key, id] of family.aliases) {
+    if (key.startsWith("sensor.") && states[id]) sensorIds.set(key.slice(7), id);
+  }
+  for (const id of Object.keys(states)) {
+    const suffix = suffixOf(id);
+    if (suffix) sensorIds.set(suffix, id);
+  }
+  const deviceOf = (id: string): string | null => registry?.entities?.[id]?.device_id ?? null;
+  const modelOf = (device: string | null): string =>
+    String((device && registry?.devices?.[device]?.model) || "");
 
   const activeTray = find("sensor", "active_tray");
   const activeAmsIndex = asNumber(activeTray?.attributes?.ams_index);
   const activeSlotIndex = asNumber(activeTray?.attributes?.tray_index);
 
-  const trayPattern = new RegExp(
-    `^sensor\\.${escapeRegExp(prefix)}_ams_(\\d+)_tray_(\\d+)$`,
-  );
+  const trayPattern = /^ams_(\d+)_tray_(\d+)$/;
   const units = new Map<number, AmsTray[]>();
-  for (const id of Object.keys(states)) {
-    const match = trayPattern.exec(id);
+  for (const [suffix, id] of sensorIds) {
+    const match = trayPattern.exec(suffix);
     if (!match) continue;
     const index = Number(match[1]);
-    const tray = trayFromEntity(states[id]);
-    tray.slot = Number(match[2]);
-    if (activeAmsIndex !== null && activeSlotIndex !== null) {
-      tray.active =
-        tray.active || (index - 1 === activeAmsIndex && tray.slot - 1 === activeSlotIndex);
-    }
+    const slot = Number(match[2]);
+    const active = states[id].attributes?.active === true ||
+      (activeAmsIndex !== null && index - 1 === activeAmsIndex && slot - 1 === activeSlotIndex);
+    const tray = trayFromEntity(states[id], active);
+    tray.slot = slot;
     const list = units.get(index) ?? [];
     list.push(tray);
     units.set(index, list);
@@ -373,60 +508,136 @@ export function resolvePrinter(
     .sort(([a], [b]) => a - b)
     .map(([index, trays]) => {
       const base = `ams_${index}`;
+      const deviceId = trays.map((tray) => deviceOf(tray.id)).find((id) => !!id) ?? null;
+      const unit = (domain: string, suffix: string, key: string) =>
+        lookup(domain, `${base}_${suffix}`, key, deviceId);
+      const dryingSensor = unit("binary_sensor", "drying", "drying");
       return {
         index,
         label: `AMS ${index}`,
+        deviceId,
+        model: modelOf(deviceId),
         active:
-          states[`binary_sensor.${prefix}_${base}_active`]?.state === "on" ||
+          unit("binary_sensor", "active", "active_ams")?.state === "on" ||
           trays.some((tray) => tray.active),
-        drying: states[`binary_sensor.${prefix}_${base}_drying`]?.state === "on",
+        drying: dryingSensor?.state === "on",
         dryingRemaining: asNumber(
-          states[`sensor.${prefix}_${base}_remaining_drying_time`]?.state,
+          unit("sensor", "remaining_drying_time", "remaining_drying_time")?.state,
         ),
-        temperature: states[`sensor.${prefix}_${base}_temperature`] ?? null,
-        humidity: states[`sensor.${prefix}_${base}_humidity`] ?? null,
+        dryingSensor,
+        dryingBlocked: unit("sensor", "drying_blocked_by", "drying_blocked"),
+        dryingTemperature: unit("sensor", "drying_temperature", "drying_temperature"),
+        dryingDuration: unit("sensor", "drying_duration", "drying_duration"),
+        dryingFilament: unit("sensor", "drying_filament", "drying_filament"),
+        status: unit("sensor", "status", "ams_status"),
+        connectedNozzle: unit("sensor", "connected_nozzle", "connected_nozzle"),
+        temperature: unit("sensor", "temperature", "ams_temp"),
+        humidity: unit("sensor", "humidity", "humidity"),
         trays: trays.sort((a, b) => a.slot - b.slot),
       };
     });
 
-  const externalPattern = new RegExp(
-    `^sensor\\.${escapeRegExp(prefix)}_externalspool(\\d*)_external_spool$`,
-  );
+  const externalPattern = /^externalspool(\d*)_external_spool$/;
   const external: ExternalSpool[] = [];
-  for (const id of Object.keys(states).sort()) {
-    const match = externalPattern.exec(id);
+  for (const [suffix, id] of [...sensorIds].sort(([a], [b]) => a.localeCompare(b))) {
+    const match = externalPattern.exec(suffix);
     if (!match) continue;
     const entity = states[id];
     const attrs = entity.attributes || {};
     const index = match[1] ? Number(match[1]) : 1;
-    const colors = colorList(attrs);
-    const empty =
-      attrs.empty === true ||
-      isUnavailable(entity.state) ||
-      entity.state.trim() === "?" ||
-      String(attrs.name ?? "").trim() === "?";
+    const active =
+      attrs.active === true ||
+      lookup("binary_sensor", `externalspool${index > 1 ? index : ""}_active`)?.state === "on";
     external.push({
+      ...spoolFacts(entity, active),
       id,
       index,
       label: index > 1 ? `External spool ${index}` : "External spool",
-      name: empty ? "Empty" : String(attrs.name || entity.state || "Filament"),
-      type: String(attrs.type || attrs.filament_id || ""),
-      color: colors[0] || "",
-      colors,
+      nozzle: null,
       remain: asNumber(attrs.remain),
       remainEnabled: attrs.remain_enabled !== false,
-      empty,
-      active:
-        attrs.active === true ||
-        states[`binary_sensor.${prefix}_externalspool${index > 1 ? index : ""}_active`]
-          ?.state === "on",
+      active,
+      deviceId: deviceOf(id),
     });
   }
+  // With two nozzles the integration's plain external spool is the left one and "2" the right.
+  // Any single sign is enough: entities can be disabled or renamed, and taking the left spool
+  // for an only spool would send its Unload to the right nozzle.
+  const dualNozzle = external.length > 1 || external.some((spool) => spool.index > 1) ||
+    /^(H2C|H2D|X2D)/i.test(modelOf(family.printer)) ||
+    !!lookup("sensor", "active_nozzle", "active_nozzle") ||
+    ["left", "right"].some((side) => !!find("sensor", `${side}_nozzle_temperature`) ||
+      !!lookup("binary_sensor", `${side}_extruder_filament`, `${side}_extruder_filament_state`)) ||
+    ams.some((unit) => !!unit.connectedNozzle);
+  if (dualNozzle) {
+    for (const spool of external) {
+      spool.nozzle = spool.index === 1 ? "left" : "right";
+      spool.label = spool.index === 1 ? "Left external spool" : "Right external spool";
+    }
+  }
+
+  // A command entity must belong to this printer whenever the registry can tell.
+  const control = (domain: string, suffix: string, key: string): HassEntity | null => {
+    const entity = lookup(domain, suffix, key);
+    if (!entity || !family.printer) return entity;
+    const device = deviceOf(entity.entity_id);
+    return !device || device === family.printer ? entity : null;
+  };
+  const named = (domain: string, items: [suffix: string, key: string, label: string][]): NamedEntity[] =>
+    items.flatMap(([suffix, key, label]) => {
+      let entity = control(domain, suffix, key);
+      // An id can be older than the integration's current name for it ("chamber_fan" is the
+      // exhaust). Then the name decides, and this item may still exist under another id.
+      const actual = entity && registry?.entities?.[entity.entity_id]?.translation_key;
+      if (actual && actual !== key && items.some(([, other]) => other === actual)) {
+        const id = family.keys.get(`${family.printer}|${domain}|${key}`);
+        entity = (id && states[id]) || null;
+      }
+      return entity ? [{ key, label, entity }] : [];
+    });
+  const controls: PrinterControls = {
+    pause: control("button", "pause", "pause"),
+    resume: control("button", "resume", "resume"),
+    stop: control("button", "stop", "stop"),
+    retryFilament: control("button", "retry_loading_filament", "retry_load_filament"),
+    doneFilament: control("button", "filament_loaded", "done_load_filament"),
+    refresh: control("button", "force_refresh", "refresh"),
+    beep: control("button", "buzzer_beeping", "buzzer_beeping"),
+    silence: control("button", "buzzer_silence", "buzzer_silence"),
+    alarm: control("button", "buzzer_fire_alarm", "buzzer_fire_alarm"),
+    nozzleTarget: control("number", "nozzle_target_temperature", "target_nozzle_temperature"),
+    bedTarget: control("number", "bed_target_temperature", "target_bed_temperature"),
+    chamberTarget: control("number", "chamber_target_temperature", "target_chamber_temperature"),
+    snapshotInterval: control("number", "print_snapshot_interval", "print_snapshot_interval"),
+    speed: control("select", "printing_speed", "printing_speed"),
+    airduct: control("select", "airduct_mode", "airduct_mode"),
+    liveView: control("select", "live_view_camera", "liveview_camera"),
+    fans: named("fan", [
+      ["part_fan", "part_fan", "Part cooling"],
+      ["left_aux_fan", "left_aux_fan", "Left auxiliary"],
+      ["right_aux_fan", "right_aux_fan", "Right auxiliary"],
+      ["exhaust_fan", "exhaust_fan", "Exhaust"],
+      ["chamber_fan", "chamber_fan", "Chamber"],
+    ]),
+    lights: named("light", [
+      ["chamber_light", "chamber_light", "Chamber light"],
+      ["camera_light", "camera_light", "Camera light"],
+      ["heatbed_light", "heatbed_light", "Heatbed light"],
+    ]),
+    switches: named("switch", [
+      ["enable_camera", "camera", "Camera"],
+      ["image_sensor_camera", "imagecamera", "Image sensor camera"],
+      ["prompt_sound", "prompt_sound", "Prompt sound"],
+    ]),
+  };
 
   const nameEntity = find("sensor", "printer_name");
   const serialEntity = find("sensor", "serial_number");
   return {
     prefix,
+    deviceId: family.printer,
+    model: modelOf(family.printer),
+    controls,
     printer,
     name:
       config.name?.trim() ||
@@ -485,6 +696,23 @@ export function resolvePrinter(
     lanMode: find("binary_sensor", "developer_lan_mode"),
     activeTray,
     totalUsage: find("sensor", "total_usage"),
+    hybridBlocked: lookup("binary_sensor", "hybrid_mqtt_blocks_control", "hybrid_mode_blocks_control"),
+    activeNozzle: lookup("sensor", "active_nozzle", "active_nozzle"),
+    filamentChange: lookup("sensor", "filament_change_status", "filament_change_status"),
+    skippedObjects: lookup("sensor", "skipped_objects", "skipped_objects"),
+    elapsed: lookup("sensor", "print_elapsed_time", "print_elapsed_time"),
+    topCover: lookup("binary_sensor", "top_cover", "top_cover_open"),
+    leftFilament: lookup("binary_sensor", "left_extruder_filament", "left_extruder_filament_state"),
+    rightFilament: lookup("binary_sensor", "right_extruder_filament", "right_extruder_filament_state"),
+    leftTray: lookup("sensor", "left_extruder_tray", "left_extruder_tray"),
+    rightTray: lookup("sensor", "right_extruder_tray", "right_extruder_tray"),
+    storageFree: lookup("sensor", "external_storage_free", "external_storage_free"),
+    storageTotal: lookup("sensor", "external_storage_total", "external_storage_total"),
+    storageUsed: lookup("sensor", "external_storage_used", "external_storage_used"),
+    lastTimelapse: lookup("sensor", "last_timelapse", "last_timelapse"),
+    printSnapshot: lookup("image", "print_snapshot", "print_snapshot"),
+    laserMaterial: lookup("sensor", "laser_cutter_material", "processing_material"),
+    laserCheckIn: lookup("sensor", "laser_check_in_remaining", "check_in_remaining"),
     ams,
     external,
     power: config.power_entity ? states[config.power_entity] ?? null : null,
@@ -1274,6 +1502,7 @@ export function validateConfig(input: CardConfig): CardConfig {
     history_days: clampHistoryDays(input.history_days),
     show_camera: input.show_camera !== false,
     show_ams: input.show_ams !== false,
+    show_controls: input.show_controls !== false,
     printer_power_entity: input.printer_power_entity?.trim() || undefined,
     air_purifier_entity: input.air_purifier_entity?.trim() || undefined,
   };

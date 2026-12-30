@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.9.0 — 2026-12-30
+
+- **Printer controls.** With Developer LAN mode on, the card can now pause, resume and stop a print, change its speed and skip objects; set the active nozzle, bed and chamber targets; run fans, air path, lights, camera, prompt sound, snapshot interval and buzzer; move and home the axes; and extrude or retract filament. They are on the new Control page. Pause, Stop and the chamber light are also on the overview.
+- **AMS.** Tap a tray to load, unload, read its tag or set the filament and colour of an untagged spool. Start and stop drying with the AMS unit's own temperature limit; the card says why when the AMS refuses. Each unit shows the nozzle it feeds.
+- The printer's question during a filament change ("Is filament coming out of the nozzle?") appears on the card with its answers.
+- Pause, Stop, skipping, lowering heat during a print, homing and the alarm sound ask first. Every command is sent once, never retried, and counts as done only when the printer reports it.
+- Entities are also found through the printer's Home Assistant device, so new area-prefixed entity IDs work. Commands go only to entities of that device.
+- Details adds active nozzle, both extruders' filament, storage, top cover, filament change and skipped objects where the printer reports them.
+- A spool the printer cannot identify shows as "Unknown filament" instead of "Empty", so its filament can be set. A tray's colour follows the printer's latest report. With two external spools, the card names them left and right.
+- New option `show_controls` (default `true`). Set it to `false` to keep the card read-only for the printer.
+- An empty external spool is shown when its filament can be set.
+- Needs ha-card-ui 1.12.0 and, for controls, a Bambu Lab integration with command entities (built against 3.0.2).
+
 ## 0.8.0 — 2026-11-03
 
 - The 24 h power chart on the card and in History is now the shared chart from ha-card-ui 1.7.0, the same one the weather forecast and electricity price cards use. The card's own chart element is gone.

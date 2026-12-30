@@ -12,7 +12,8 @@ import {
 } from "@bitosome/ha-card-ui";
 import type { HomeAssistant, PrinterStatus } from "./types";
 
-type Accessory = "printer" | "purifier";
+type Accessory = "printer" | "purifier" | "light";
+const ACCESSORIES = ["printer", "purifier", "light"] as const;
 type SwitchState = "on" | "off" | "unavailable";
 interface Request {
   entityId: string;
@@ -21,7 +22,7 @@ interface Request {
   timer?: ReturnType<typeof setTimeout>;
 }
 
-/** Optional external plugs, independent of whether the printer itself is online. */
+/** Optional external plugs and the chamber light, independent of whether the printer itself is online. */
 @customElement("printer-accessory-controls")
 export class PrinterAccessoryControls extends LitElement {
   static styles = [familyStyles, componentStyles, dialogStyles, css`
@@ -55,6 +56,7 @@ export class PrinterAccessoryControls extends LitElement {
   @property({ attribute: false }) hass?: HomeAssistant;
   @property({ attribute: false }) printerPowerEntity?: string;
   @property({ attribute: false }) airPurifierEntity?: string;
+  @property({ attribute: false }) lightEntity?: string;
   @property({ attribute: false }) printerStatus?: PrinterStatus;
   @property({ type: Boolean, reflect: true }) configured = false;
   @state() private pending: Partial<Record<Accessory, Request>> = {};
@@ -65,9 +67,9 @@ export class PrinterAccessoryControls extends LitElement {
   });
 
   protected willUpdate(changed: PropertyValues): void {
-    this.configured = !!(this.entityId("printer") || this.entityId("purifier"));
-    for (const kind of ["printer", "purifier"] as const) {
-      const prop = kind === "printer" ? "printerPowerEntity" : "airPurifierEntity";
+    this.configured = ACCESSORIES.some((kind) => !!this.entityId(kind));
+    for (const kind of ACCESSORIES) {
+      const prop = kind === "printer" ? "printerPowerEntity" : kind === "light" ? "lightEntity" : "airPurifierEntity";
       if (changed.has(prop)) {
         this.clearRequest(kind);
         this.errors = { ...this.errors, [kind]: undefined };
@@ -83,14 +85,14 @@ export class PrinterAccessoryControls extends LitElement {
 
   disconnectedCallback(): void {
     super.disconnectedCallback();
-    this.clearRequest("printer");
-    this.clearRequest("purifier");
+    for (const kind of ACCESSORIES) this.clearRequest(kind);
     this.confirmationEntity = undefined;
   }
 
   private entityId(kind: Accessory): string | undefined {
-    const entity = kind === "printer" ? this.printerPowerEntity : this.airPurifierEntity;
-    return entity && /^switch\.[a-z0-9_]+$/.test(entity) ? entity : undefined;
+    const entity = kind === "printer" ? this.printerPowerEntity : kind === "light" ? this.lightEntity : this.airPurifierEntity;
+    const pattern = kind === "light" ? /^light\.[a-z0-9_]+$/ : /^switch\.[a-z0-9_]+$/;
+    return entity && pattern.test(entity) ? entity : undefined;
   }
 
   private switchState(kind: Accessory): SwitchState {
@@ -100,7 +102,7 @@ export class PrinterAccessoryControls extends LitElement {
   }
 
   private label(kind: Accessory): string {
-    return kind === "printer" ? "Printer power" : "Air purifier";
+    return kind === "printer" ? "Printer power" : kind === "light" ? "Chamber light" : "Air purifier";
   }
 
   private clearRequest(kind: Accessory): void {
@@ -159,7 +161,7 @@ export class PrinterAccessoryControls extends LitElement {
       }
     }, 15_000);
     try {
-      await this.hass.callService("switch", target === "on" ? "turn_on" : "turn_off", {
+      await this.hass.callService(kind === "light" ? "light" : "switch", target === "on" ? "turn_on" : "turn_off", {
         entity_id: entityId,
       });
       if (!this.isConnected || this.pending[kind] !== request) return;
@@ -199,7 +201,7 @@ export class PrinterAccessoryControls extends LitElement {
       @click=${(event: Event) => this.toggle(kind, event.currentTarget as HTMLElement)}
     >
       ${pending ? pendingIndicator()
-        : html`<ha-icon .icon=${kind === "printer" ? "mdi:power" : "mdi:air-purifier"} aria-hidden="true"></ha-icon>`}
+        : html`<ha-icon .icon=${kind === "printer" ? "mdi:power" : kind === "light" ? "mdi:lightbulb-outline" : "mdi:air-purifier"} aria-hidden="true"></ha-icon>`}
       <span class="copy"><span class="label">${label}</span>
         <span class="state" aria-live="polite">${state}${pending ? " · Updating…" : ""}</span>
       </span>
@@ -207,11 +209,11 @@ export class PrinterAccessoryControls extends LitElement {
   }
 
   render() {
-    if (!this.entityId("printer") && !this.entityId("purifier")) return nothing;
+    if (!ACCESSORIES.some((kind) => this.entityId(kind))) return nothing;
     const activeJob = ["printing", "preparing", "paused"].includes(this.printerStatus || "");
     return html`
-      <div class="controls">${this.renderControl("printer")}${this.renderControl("purifier")}</div>
-      <div class="errors">${(["printer", "purifier"] as const).map((kind) => this.errors[kind]
+      <div class="controls">${ACCESSORIES.map((kind) => this.renderControl(kind))}</div>
+      <div class="errors">${ACCESSORIES.map((kind) => this.errors[kind]
         ? notice({ message: this.errors[kind]!, tone: "error", action: {
           label: "Dismiss", onClick: () => { this.errors = { ...this.errors, [kind]: undefined }; },
         } }) : nothing)}</div>

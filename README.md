@@ -1,7 +1,7 @@
 # Bambu Lab Printer Card
 
-A Home Assistant Lovelace card for Bambu Lab printers: live camera, AMS state,
-temperatures, power and **electricity cost per print**, in the
+A Home Assistant Lovelace card for Bambu Lab printers: live camera, **printer
+controls**, AMS, temperatures, power and **electricity cost per print**, in the
 [Space Hub](https://github.com/bitosome/space-hub-card) design language.
 
 Built with the pinned `@bitosome/ha-card-ui` design library. One JavaScript
@@ -17,6 +17,9 @@ printer was contacted.</sub>
 - **Printing now / last print** — task name, progress, time left and ready time, layers, filament
   weight and length, speed profile and the current print's cover image. Tap the
   cover image for a full print preview.
+- **Printer control** — pause, resume and stop, print speed, skip objects, nozzle,
+  bed and chamber targets, fans and air path, lights, sounds, snapshot interval,
+  axis moves, homing, extrude and retract. See [Printer controls](#printer-controls).
 - **Live camera** — the same Home Assistant camera/WebRTC elements used by the
   custom camera card, with native fullscreen and an immersive in-place fallback, a loading state, a still-image
   fallback and a live/snapshot toggle.
@@ -29,16 +32,17 @@ printer was contacted.</sub>
 - **AMS** — a compact AMS summary on the overview (active tray, remaining
   filament, colours, loaded count) and a dedicated AMS modal with every unit and
   tray: colour, material, remaining percentage, active tray, unit
-  temperature/humidity and drying state. Loaded external spools appear
-  automatically.
+  temperature/humidity and drying state. Tap a tray to load, unload, read its tag
+  or set its filament; dry filament in an AMS that supports it. External spools
+  appear when loaded, or when their filament can be set.
 - **Telemetry** — bed, nozzle and chamber temperatures with targets; smart-plug
   power, current and voltage; electricity price and print energy. Each tile
   opens its native Home Assistant entity details.
-- **Notices** — HMS messages, print errors, offline/unavailable telemetry and an
-  open enclosure door while printing.
-- **Bottom navigation** — Overview, AMS, History and Details, matching the heat
-  pump card's navigation pattern. AMS, History and Details open the shared modal
-  flow; the print history has per-print records and the 24-hour chart.
+- **Notices** — HMS messages, print errors, offline/unavailable telemetry, an
+  open enclosure door while printing, and the printer's own question during a
+  filament change ("Is filament coming out of the nozzle?") with its answers.
+- **Bottom navigation** — Control, AMS, History and Details, matching the heat pump
+  card's navigation pattern. Each opens the shared modal flow over the overview; the print history has per-print records and the 24-hour chart.
 - **Details** — a read-only dialog with print job, temperatures, fans, power and
   cost, machine, AMS and HMS data. Rows open Home Assistant's native more-info.
 - **External switches** — optional compact printer-power and air-purifier
@@ -49,11 +53,45 @@ printer was contacted.</sub>
   side and four metrics across on wider cards; light and dark themes; 44px
   touch targets, keyboard focus and reduced-motion support.
 
-Print monitoring is **read-only**: the card does not pause, stop or start a
-print through the Bambu integration. Optional external switches use Home
-Assistant's `switch.turn_on` and `switch.turn_off` services. Cutting printer
-power interrupts an active print; the card always asks before doing so.
-Use Bambu Handy, Bambu Studio or the Bambu Lab integration for print commands.
+Optional external switches use Home Assistant's `switch.turn_on` and
+`switch.turn_off` services. Cutting printer power interrupts an active print; the
+card always asks before doing so.
+
+## Printer controls
+
+Controls appear when the Bambu Lab integration provides command entities. On
+current firmware that needs **Developer LAN mode** on the printer. Without it the
+card stays a monitor and says so on the Control page. Lights work either way. Set
+`show_controls: false` to keep a dashboard read-only for the printer.
+
+| Where | What |
+| --- | --- |
+| Overview | Pause, Resume, Stop, chamber light, answers to the printer's filament question |
+| Control | Speed, skip objects, active nozzle, bed and chamber target, fans, air path, lights, camera, prompt sound, snapshot interval, moves, home, extrude/retract, buzzer, refresh |
+| AMS → tray | Load, unload, read tag, set filament and colour (untagged spools) |
+| AMS → unit | Start and stop drying, with temperature, time and spool rotation |
+
+How a command behaves:
+
+- **It asks first** when a mistake costs a print or moves hardware unexpectedly:
+  pause, stop, skip objects, lowering the nozzle or bed target during a print,
+  homing and the fire alarm sound. Cancel has first focus. A confirmation left open
+  stops applying when the print changes.
+- **It is sent once.** The card never retries. Temperatures change only on **Set**,
+  and a fan slider sends one value when released.
+- **It is done when the printer says so.** The button stays busy until the entity
+  reports the new state. If that does not happen in time, the card says that the
+  printer has not confirmed it. Moves, extrusion and sounds have no reported state,
+  so the card only says they were sent.
+- **It is disabled when it does not apply.** Moves and extrusion need an idle
+  printer, extrusion also needs a nozzle of at least 170 °C, and bed steps stop at
+  10 mm. Drying is limited to the AMS unit's maximum and starts at its lowest
+  temperature when a loaded spool gives no drying advice. The card shows the reason
+  when the AMS refuses. At least one object always remains when skipping. Stop is
+  never held back by another unanswered command.
+
+The card never starts a print and does not offer raw G-code, cache deletion or
+forced cold extrusion. Use Bambu Studio, Bambu Handy or the integration's actions.
 
 ## Install
 
@@ -84,8 +122,10 @@ This is a **Dashboard** repository, not an entry in the default HACS catalog.
 - Home Assistant with the
   [Bambu Lab integration](https://github.com/greghesp/ha-bambulab) (the
   `bambu_lab` integration).
-- The printer's **Print status** entity. The card derives the rest of the printer
-  entities from its prefix.
+- The printer's **Print status** entity. The card finds the rest through its prefix
+  and its Home Assistant device.
+- For printer controls: Developer LAN mode on the printer, and an integration
+  version with command entities and actions. Built against ha-bambulab 3.0.2.
 - Optional but recommended for cost:
   - a smart-plug or meter **power** sensor in W (`sensor.*_power`), or a
     cumulative **energy** sensor in kWh as a fallback;
@@ -127,6 +167,7 @@ history_days: 7
 currency: EUR
 show_camera: true
 show_ams: true
+show_controls: true
 ```
 
 | Option | Required | Description |
@@ -146,6 +187,7 @@ show_ams: true
 | `currency` | no | ISO 4217 code for cost display. Derived from the price unit when possible. |
 | `show_camera` | no | Default `true`. Set `false` to save camera bandwidth. |
 | `show_ams` | no | Default `true`. Set `false` to hide the AMS section. |
+| `show_controls` | no | Default `true`. Set `false` to remove every printer command. External switches stay. |
 
 ### Entity discovery
 
@@ -166,6 +208,12 @@ The card reads the following from `sensor.<prefix>_*`, `binary_sensor.<prefix>_*
   remaining drying time, `binary_sensor.<prefix>_ams_<n>_active` and `_drying`;
 - external spools: `sensor.<prefix>_externalspool*_external_spool`;
 - the active tray: `sensor.<prefix>_active_tray`.
+
+Newer Home Assistant versions put the area in front of new entity IDs, for example
+`button.garage_<prefix>_pause`. The card finds those, and renamed command entities,
+through the printer's device in the entity registry. A command entity is used only
+when it belongs to the same device as the status sensor, so a second printer never
+receives this card's commands.
 
 Entity names come from the Bambu Lab integration. If your integration version
 uses a different prefix, set `entity_prefix` explicitly. Missing entities are
@@ -248,7 +296,7 @@ rules as the other bitosome cards:
 
 ![AMS page and bottom navigation](docs/preview-ams.jpg)
 
-The bottom navigation mirrors the heat pump card: **Overview** stays on the main card. **AMS**, **History** and **Details** open
+The bottom navigation mirrors the heat pump card: the overview stays on the main card. **Control**, **AMS**, **History** and **Details** open
 the shared modal flow with X/Escape dismissal and focus returned to their opener.
 Opening these sections never replaces the overview or remounts its live camera.
 
@@ -261,17 +309,30 @@ summaries and HMS messages behind a read-only disclosure.
 
 ## Privacy and safety
 
-- The card calls only `GET history/period/...` through Home Assistant. It does
-  not call services, create helpers, use a browser ledger or contact any cloud
-  service.
+- The card reads `GET history/period/...` and calls Home Assistant actions
+  (`button`, `number`, `select`, `fan`, `light`, `switch` and `bambu_lab`) only when
+  you press a control. It does not create helpers, use a browser ledger or contact
+  any cloud service.
 - The camera and image URLs are Home Assistant's authenticated proxy URLs.
-- Nothing is sent to the printer. The card cannot pause, stop, start or change
-  a print.
+- Commands go through the Bambu Lab integration in Home Assistant, never from the
+  browser to the printer. Anyone who can open the dashboard can use the controls;
+  set `show_controls: false` on shared or wall-mounted dashboards.
+- Developer LAN mode lets every device on the network that knows the access code
+  control the printer. Keep the printer on a network you trust.
 - The repository's preview uses fictional readings, a fictional serial number,
   a documentation IP address and a synthetic camera frame.
 
 ## Limitations
 
+- The integration sets the target of the **active** nozzle only, so the card does
+  the same on dual-nozzle printers.
+- On dual-nozzle printers the integration unloads any external spool as the right one.
+  The card therefore does not offer Unload for the left external spool; use the
+  printer's screen.
+- Lights, most fans and print speed are updated by the integration as soon as Home
+  Assistant accepts the command, so for those "done" means accepted, not measured.
+- Controls were built against ha-bambulab 3.0.2 and tested with a simulated
+  printer. Which controls exist depends on the printer model and firmware.
 - Built against the entity naming and attributes of the Bambu Lab integration.
   Different integration versions or AMS variants may omit some entities; the
   card hides what it cannot find.
@@ -294,12 +355,13 @@ python3 -m http.server 8788
 # open http://127.0.0.1:8788/preview/
 ```
 
-The preview uses synthetic Home Assistant state and synthetic history; it does
-not contact a printer. `npm run build` emits the single
+The preview uses synthetic Home Assistant state, synthetic history and a simulated
+printer that reacts to commands; it does not contact a printer. Add
+`?scenario=idle`, `paused`, `question` or `lan-off` for other printer states. `npm run build` emits the single
 `dist/bambu-printer-card.js` bundle committed for HACS releases.
 
 The shared library is pinned to
-`@bitosome/ha-card-ui@1.4.0` and bundled into the card. The card has no runtime
+`@bitosome/ha-card-ui@1.12.0` and bundled into the card. The card has no runtime
 dependency on a sibling repository.
 
 ## License

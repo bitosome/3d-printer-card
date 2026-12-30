@@ -305,8 +305,15 @@
       makeLink("History", dialogQuery("history"), params.get("dialog") === "history");
       makeLink("Details", dialogQuery("details"), params.get("dialog") === "details");
       makeLink("Camera", dialogQuery("camera"), params.get("dialog") === "camera");
+      makeLink("Control", dialogQuery("control"), params.get("dialog") === "control");
+      for (const scenario of ["printing", "paused", "idle", "question", "lan-off"]) {
+        const value = new URLSearchParams(params);
+        value.set("scenario", scenario);
+        makeLink(scenario, value.toString(), (params.get("scenario") || "printing") === scenario);
+      }
 
-      const { hass, cardConfig } = await import("./states.js");
+      const { hass, cardConfig, applyScenario } = await import("./states.js");
+      applyScenario(params.get("scenario"));
       await import("../dist/bambu-printer-card.js");
       const card = document.createElement("bambu-printer-card");
       card.setConfig(cardConfig);
@@ -325,10 +332,19 @@
         card.shadowRoot?.querySelector(".cost-button")?.click();
       } else if (dialog === "details") {
         card.shadowRoot?.querySelector('[data-nav="details"]')?.click();
+      } else if (dialog === "control") {
+        card.shadowRoot?.querySelector('[data-nav="control"]')?.click();
       } else if (dialog === "camera") {
         // Exercise the mobile top-layer fallback without relying on the
         // desktop browser's native fullscreen support.
         card.cameraFallback.open(card.shadowRoot.querySelector(".camera-frame"), card.shadowRoot.querySelector('[aria-label="Enter fullscreen"]'));
+      }
+      // ?click=Label|Label opens deeper pages for a screenshot, by accessible name or text.
+      for (const label of (params.get("click") || "").split("|").filter(Boolean)) {
+        await new Promise((resolve) => setTimeout(resolve, 700));
+        const scope = card.shadowRoot.querySelector("dialog") || card.shadowRoot;
+        [...scope.querySelectorAll("button, label")].find((node) =>
+          (node.getAttribute("aria-label") || node.textContent.replace(/\s+/g, " ").trim()).startsWith(label))?.click();
       }
       await new Promise((resolve) => setTimeout(resolve, 900));
       window.__previewReady = true;
