@@ -182,6 +182,10 @@ export function heatQuestion(printer: PrinterEntities, changes: HeatChanges, eve
   const warm = rows.find(({ zone, value, unit }) => zone === "chamber" && toCelsius(value, unit) >= CHAMBER_HEATS_FROM);
   if (!everything && !lowered.length && !warm) return null;
   const state = ({ value, off, unit }: (typeof rows)[number]) => value <= off ? "off" : `${value} ${unit}`;
+  // Without Bambu Control only the active nozzle can be set.
+  const settable = heaters(printer).map(({ zone }) => zone);
+  const hot = !everything || settable.includes("nozzle") ? [] : nozzleLayout(printer).nozzles
+    .filter(({ side, heated }) => side && heated && !settable.includes(`${side}_nozzle`));
   const [only, ...others] = rows;
   const name = only?.label.toLowerCase();
   const risks = [
@@ -192,6 +196,7 @@ export function heatQuestion(printer: PrinterEntities, changes: HeatChanges, eve
     everything
       ? `The ${list(rows.map(({ label }) => label.toLowerCase()))} cool${others.length ? "" : "s"} down.`
       : others.length ? `This sets the ${list(rows.map((row) => `${row.label.toLowerCase()} to ${state(row)}`))}.` : "",
+    ...hot.map(({ label, target }) => `The ${label.toLowerCase()} stays at ${entityNumber(target)} ${unitOf(target) || "°C"}. Turn it off at the printer, or here once it is the active nozzle.`),
     risks.length ? `A print is in progress. Less heat can ${list(risks)} and ruin the print.` : "",
     warm ? "The chamber stays warm until it is turned off. PLA and PETG can soften and clog a nozzle in a warm chamber." : "",
   ].filter(Boolean).join(" ");

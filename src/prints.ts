@@ -155,9 +155,28 @@ export function planWarnings(plan: StartPlan, chosen: ReadonlyMap<number, string
   const asSuggested = plan.filaments.every(({ filament, suggested }) => chosen.get(filament) === suggested);
   return {
     trays,
-    other: plan.warnings.filter(({ code, message }) =>
-      !TRAY_WARNINGS.includes(code) || (asSuggested && !told.includes(message))),
+    other: [
+      ...plan.warnings.filter(({ code, message }) => !TRAY_WARNINGS.includes(code) || (asSuggested && !told.includes(message))),
+      ...(asSuggested ? [] : sharedTrays(plan, chosen, trays)),
+    ],
   };
+}
+
+/** Trays that several filaments print from and that are not enough for all: Bambu Control adds them up only for its own suggestion. */
+function sharedTrays(plan: StartPlan, chosen: ReadonlyMap<number, string>, warned: ReadonlyMap<number, Reason[]>): Reason[] {
+  return [...new Set(chosen.values())].flatMap((id) => {
+    const users = plan.filaments.filter(({ filament }) => chosen.get(filament) === id);
+    const tray = users[0]?.trays.find(({ entity_id }) => entity_id === id);
+    if (users.length < 2 || !tray || tray.ams === null || tray.remain === null) return [];
+    if (users.some(({ grams, filament }) => grams === null || warned.get(filament)?.some(({ code }) => code === "low_filament"))) return [];
+    const needed = users.reduce((sum, { grams }) => sum + grams!, 0);
+    // As Bambu Control reckons: nobody knows the size of the spool, most hold 1 kg.
+    const left = tray.remain * 10;
+    return needed <= left ? [] : [{
+      code: "low_filament",
+      message: `AMS ${tray.ams} tray ${tray.tray} has ${tray.remain}% left, about ${left} g if it was a 1 kg spool. These filaments need ${Math.round(needed)} g together.`,
+    }];
+  });
 }
 
 export function startPrintCommand(

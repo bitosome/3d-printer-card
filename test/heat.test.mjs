@@ -115,6 +115,13 @@ const pass = (name) => console.log(`PASS: ${name}`);
   assert.equal(h.heatQuestion(resolve(), drafts({ left_nozzle: 0, bed: 0 })), null, "no print, nothing to ruin");
   assert.ok(h.heatQuestion(resolve(), drafts({ left_nozzle: 0, bed: 0 }), true), "All off always asks");
   assert.ok(h.heatQuestion(resolve(), drafts({ chamber: 45 })));
+  // Without Bambu Control only the active nozzle can be set; the other one must not be taken for off.
+  scenario("idle");
+  applyScenario("no-helper");
+  const hot = set(`sensor.${previewPrefix}_right_nozzle_target_temperature`, "220");
+  const alone = h.heatQuestion(hot, drafts({ left_nozzle: 0, bed: 0 }), true);
+  assert.match(alone.body, /^The left nozzle and bed cool down\. The right nozzle stays at 220 °C\. Turn it off at the printer, or here once it is the active nozzle\.$/);
+  assert.doesNotMatch(h.heatQuestion(hot, drafts({ bed: 0 })) ?.body ?? "", /stays at/, "only All off promises everything");
   pass("less heat during a print, a warm chamber and All off are questions");
 }
 

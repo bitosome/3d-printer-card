@@ -98,6 +98,27 @@ await check("a warning about a tray follows the chosen tray", () => {
   };
   assert.deepEqual(planWarnings(plan, new Map([[1, "a"]])), { trays: new Map([[1, [color]]]), other: [together, door] });
   assert.deepEqual(planWarnings(plan, new Map([[1, "b"]])), { trays: new Map([[1, [low]]]), other: [door] });
+  // Two filaments on one tray: Bambu Control has looked at each alone, and at both together only for its own suggestion.
+  const shared = (entity_id, remain) => ({ entity_id, fits: true, ams: 1, tray: 2, remain, warnings: [] });
+  const two = (remain, grams) => ({
+    filaments: [1, 2].map((filament) => ({ filament, grams: grams[filament - 1], suggested: `s${filament}`,
+      trays: [{ entity_id: `s${filament}`, fits: true, warnings: [] }, shared("c", remain)] })),
+    warnings: [],
+  });
+  const both = new Map([[1, "c"], [2, "c"]]);
+  assert.deepEqual(planWarnings(two(8, [50, 40.4]), both).other, [{
+    code: "low_filament", message: "AMS 1 tray 2 has 8% left, about 80 g if it was a 1 kg spool. These filaments need 90 g together." }]);
+  assert.deepEqual(planWarnings(two(8, [40, 40]), both).other, [], "enough");
+  assert.deepEqual(planWarnings(two(null, [500, 700]), both).other, [], "the tray itself says that nobody knows");
+  assert.deepEqual(planWarnings(two(8, [50, null]), both).other, []);
+  assert.deepEqual(planWarnings(two(8, [50, 40]), new Map([[1, "s1"], [2, "c"]])).other, []);
+  const chosen = two(8, [50, 40]);
+  chosen.filaments.forEach((item) => { item.suggested = "c"; });
+  chosen.warnings = [together];
+  assert.deepEqual(planWarnings(chosen, both).other, [together], "told once");
+  const nearly = two(8, [90, 40]);
+  nearly.filaments[0].trays[1].warnings = [low];
+  assert.deepEqual(planWarnings(nearly, both).other, [], "already told for one of them");
   // A Bambu Control that names no warnings per tray.
   const plain = { ...plan, filaments: [{ ...plan.filaments[0], trays: [{ entity_id: "a", fits: true }, { entity_id: "b", fits: true }] }] };
   assert.deepEqual(planWarnings(plain, new Map([[1, "a"]])).other, plan.warnings);
