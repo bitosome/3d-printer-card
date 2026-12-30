@@ -40,6 +40,9 @@ export class BambuPrinterCard extends LitElement {
   @state() private config?: CardConfig;
   @state() private printer: PrinterEntities | null = null;
 
+  /** What had the keyboard focus before the card was drawn again. */
+  private focusBefore?: { element: HTMLElement; section: Element | null };
+
   private context: PanelContext = {
     hass: () => this.hass,
     config: () => this.config,
@@ -151,8 +154,14 @@ export class BambuPrinterCard extends LitElement {
     void this.camera.ensure();
   }
 
+  protected willUpdate(): void {
+    const element = this.focusedElement;
+    this.focusBefore = element && { element, section: element.closest("section") };
+  }
+
   protected updated(changed: PropertyValues): void {
     if (!this.isConnected) return;
+    this.keepFocus();
     if (changed.has("hass") || changed.has("config")) this.handleHass();
     if (this.flow.current === "history") this.records.ensureHistory();
     if (this.flow.current === "start") this.startPanel.settle();
@@ -173,6 +182,18 @@ export class BambuPrinterCard extends LitElement {
   private get focusedElement(): HTMLElement | undefined {
     const element = this.shadowRoot?.activeElement;
     return element instanceof HTMLElement ? element : undefined;
+  }
+
+  /** A button can go away with its own command, such as Set. The keyboard then goes on from the heading above it. */
+  private keepFocus(): void {
+    const before = this.focusBefore;
+    if (!before || before.element.isConnected || this.focusedElement) return;
+    const heading = before.section?.isConnected
+      ? before.section.querySelector<HTMLElement>("h2, h3")
+      : this.renderRoot.querySelector<HTMLElement>("dialog [data-family-heading]");
+    if (!heading) return;
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
   }
 
   private handleHass(): void {

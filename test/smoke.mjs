@@ -35,6 +35,12 @@ for (const key of [
 }
 globalThis.requestAnimationFrame = (callback) =>
   setTimeout(() => callback(Date.now()), 0);
+// happy-dom keeps a removed element as the active one and then fails to find its root; a browser has none.
+const { get: activeElement } = Object.getOwnPropertyDescriptor(win.ShadowRoot.prototype, "activeElement");
+Object.defineProperty(win.ShadowRoot.prototype, "activeElement", {
+  configurable: true,
+  get() { try { return activeElement.call(this); } catch { return null; } },
+});
 
 class HaCameraStream extends win.HTMLElement {}
 if (!win.customElements.get("ha-camera-stream")) {
@@ -106,7 +112,7 @@ check(
 const powerTile = root?.querySelector("printer-accessory-controls")?.shadowRoot?.querySelector('[data-accessory="printer"]');
 check(
   "bed, chamber and the power in use are on the overview",
-  text(root?.querySelector('[data-reading="bed"]')).includes("60 °C · target 60") &&
+  text(root?.querySelector('[data-reading="bed"]')).includes("60 of 60 °C") &&
     text(root?.querySelector('[data-reading="chamber"]')).includes("31 °C · off") &&
     text(powerTile).includes("312 W"),
   text(powerTile),

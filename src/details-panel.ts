@@ -165,7 +165,7 @@ export class DetailsPanel {
           ])
         : nothing}
       ${this.group(
-        "HMS messages",
+        "Printer messages",
         errors.length
           ? errors.map((item) =>
               this.dataRow(
@@ -179,8 +179,8 @@ export class DetailsPanel {
               this.dataRow(
                 "Status",
                 printer.hms
-                  ? "No active HMS messages"
-                  : "HMS entity not available",
+                  ? "No active messages"
+                  : "Message sensor not available",
                 printer.hms?.entity_id,
               ),
             ],

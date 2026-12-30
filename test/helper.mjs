@@ -251,7 +251,10 @@ await mount("printing");
 assert.equal(chip(), "Printing");
 assert.match(words($(".hero-ready")), /^Ready (tomorrow )?at /);
 assert.match(words($(".hero-meta")), /^Layer 78 of 210 ?84\.2 g/);
-assert.deepEqual($$(".job-controls button").map((button) => words(button)), ["Pause", "Stop", "Standard", "Skip a part"]);
+assert.equal($('[data-reading="nozzle"]').getAttribute("aria-label"), "Left nozzle: 220 °C, target 220 °C. Open printer control");
+assert.match(words($('[data-reading="bed"]')), /^Bed ?60 of 60 °C$/);
+assert.equal($('[data-reading="bed"]').getAttribute("aria-label"), "Bed: 60 °C, target 60. Open printer control");
+assert.deepEqual($$(".job-controls button").map((button) => words(button)), ["Pause", "Stop", "Standard", "Skip objects"]);
 assert.ok(!named("Print again"));
 assert.deepEqual(reads, [], "the list is not read during a print");
 await click("Print speed: Standard");
@@ -260,7 +263,7 @@ await click("Sport 124%", "dialog");
 assert.deepEqual(calls, [["select", "select_option", { entity_id: `select.workshop_${previewPrefix}_printing_speed`, option: "sport" }]]);
 await close();
 assert.ok(named("Print speed: Sport"));
-await click("Skip a part");
+await click("Skip objects");
 assert.equal(title(), "Skip objects");
 pass("the running print has its controls in one tile, each with a page of its own");
 
@@ -488,7 +491,7 @@ pass("a failed start is told once, and an unconfirmed one is not called a failur
 // Without Bambu Control ---------------------------------------------------------------
 await mount("no-helper");
 assert.equal(nav(), "Control,Filament,Details");
-assert.deepEqual($$(".job-controls button").map((button) => words(button)), ["Pause", "Stop", "Standard", "Skip a part"]);
+assert.deepEqual($$(".job-controls button").map((button) => words(button)), ["Pause", "Stop", "Standard", "Skip objects"]);
 assert.deepEqual(reads, []);
 await mount("jam", {}, () => applyScenario("no-helper"));
 assert.match(words($(".notices")), /Please pull out the filament.*Details$/);

@@ -193,6 +193,8 @@ export class FilamentPanel {
         <strong>No AMS detected</strong>
         <span>This printer has not reported an AMS unit or an external spool.</span>
       </div>`}
+      ${printer.ams.some(({ trays }) => trays.some((tray) => !tray.empty && remaining(tray) === 0))
+        ? html`<p class="hint">The AMS estimates how much is left. 0% does not mean that the tray is empty.</p>` : nothing}
     </div>`;
   }
 
@@ -372,7 +374,7 @@ export class FilamentPanel {
     this.context.confirm({
       title: `Load ${spoolName(spool)}?`,
       body: [
-        `${nozzle ? nozzle.label : "The nozzle"} heats up, and the filament from ${"slot" in spool ? label : `the ${label.toLowerCase()}`} goes in. It takes a few minutes.`,
+        `The ${(nozzle?.label ?? "Nozzle").toLowerCase()} heats up, and the filament from ${"slot" in spool ? label : `the ${label.toLowerCase()}`} goes in. It takes a few minutes.`,
         !now ? "" : "unit" in now
           ? `${spoolName(now.tray)} from ${now.unit.label} tray ${now.tray.slot} comes out first.`
           : `${spoolName(now.spool)} comes out first. Someone has to pull it out at the printer.`,
@@ -486,7 +488,7 @@ export class FilamentPanel {
         </div>` : nothing}
         ${hint ? html`<p class="hint">${hint}</p>` : nothing}
         ${ready && !spool.empty && !spool.loaded && !hint
-          ? html`<p class="hint">Loading heats the nozzle and swaps out the filament that is in it now. It takes a few minutes.</p>` : nothing}
+          ? html`<p class="hint">Loading heats the nozzle${nozzleFedBy(printer, spool)?.loaded ? " and swaps out the filament that is in it now" : ""}. It takes a few minutes.</p>` : nothing}
         ${this.context.feedback("filament")}
         ${actionPill({ label: "Entity details", icon: UI_ICONS.details, className: "spool-details", onClick: () => this.context.moreInfo(spool.id) })}
       </div>`,

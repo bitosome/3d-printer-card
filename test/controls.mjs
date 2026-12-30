@@ -130,7 +130,7 @@ await mount("jam");
   assert.match(words($(".maintenance")), /^1 maintenance reminder ?Threaded rods need lubrication now/);
   assert.ok(named("Resume"), "the job controls stay available");
   await click("Details", ".notices");
-  assert.match(words($("dialog")), /^.{0,60}Print error ?Error ?Please pull out.*07FE_8003.*HMS messages.*Print job/, "problems come first");
+  assert.match(words($("dialog")), /^.{0,60}Print error ?Error ?Please pull out.*07FE_8003.*Printer messages.*Print job/, "problems come first");
 }
 await mount("warnings");
 {
@@ -147,7 +147,7 @@ await mount("warnings");
     "https://wiki.bambulab.com/en/h2/troubleshooting/hmscode/0C00_0100_0002_0017", "https://wiki.bambulab.com/en/hms/home",
   ]);
   assert.ok(links.every((link) => link.target === "_blank" && link.rel === "noopener noreferrer"));
-  assert.match(words(links[1]), /^Notice ?Threaded rods.*HMS_0501_0400_0003_0002$/);
+  assert.match(words(links[1]), /^Maintenance ?Threaded rods.*HMS_0501_0400_0003_0002$/);
 }
 await mount("paused");
 assert.match(words($(".notices")), /Print paused ?The printer gave no reason/);
@@ -269,7 +269,7 @@ pass("movement works only when idle, bed steps are capped, and Home asks first")
 
 // Skip objects --------------------------------------------------------------
 await mount();
-await click("Skip a part");
+await click("Skip objects");
 const boxes = () => $$('dialog input[type="checkbox"]');
 boxes()[0].checked = true; boxes()[0].dispatchEvent(new Event("change", { bubbles: true })); await settle();
 boxes()[1].checked = true; boxes()[1].dispatchEvent(new Event("change", { bubbles: true })); await settle();
@@ -280,7 +280,7 @@ assert.deepEqual(calls, []);
 await click("Skip objects", "dialog");
 assert.deepEqual(calls, [["bambu_lab", "skip_objects", { device_id: PRINTER_DEVICE, objects: "101,102" }]]);
 assert.ok(!$("dialog"), "back on the main view");
-assert.equal(named("Skip a part"), undefined, "one object left: nothing more to skip");
+assert.equal(named("Skip objects"), undefined, "one object left: nothing more to skip");
 pass("skipping names the objects, asks, and always leaves one");
 
 // AMS -----------------------------------------------------------------------
@@ -302,7 +302,7 @@ assert.equal(calls.at(-1)[2].tray_info_idx, "GFG99");
 assert.equal(title(), "AMS 1 tray 2");
 const beforeLoad = calls.length;
 await click("Load", "dialog");
-assert.match(words($("dialog")), /Left nozzle heats up.*It takes a few minutes\. Red PLA from AMS 1 tray 1 comes out first/);
+assert.match(words($("dialog")), /The left nozzle heats up.*It takes a few minutes\. Red PLA from AMS 1 tray 1 comes out first/);
 assert.equal(calls.length, beforeLoad, "loading asks first");
 await click("Load", "dialog");
 assert.deepEqual(calls.at(-1), ["bambu_lab", "load_filament", { entity_id: `sensor.${previewPrefix}_ams_1_tray_2` }]);

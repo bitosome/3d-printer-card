@@ -221,6 +221,41 @@ await mount("ready", "control", () => helper.set(helperEntity("control"), "ready
 assert.ok(!named("Calibrate"), "not offered when Bambu Control does not list it");
 pass("a calibration starts only with a choice and the empty plate confirmed for this moment");
 
+// The keyboard ----------------------------------------------------------------------------
+{
+  const focused = () => card.shadowRoot.activeElement;
+  await mount("ready", "control");
+  await click("Increase Bed target");
+  const button = named("Set bed to 40 °C");
+  button.focus();
+  mode = "silent";
+  button.click();
+  await settle();
+  assert.equal(focused(), button, "the pending button keeps the focus");
+  assert.equal(button.disabled, false);
+  assert.equal(button.getAttribute("aria-disabled"), "true");
+  button.click();
+  await settle();
+  assert.equal(calls.length, 1, "and takes no second press");
+  helper.set(sensor("bed_target_temperature"), "40");
+  push();
+  await settle();
+  assert.ok(!named("Set bed to 40 °C"));
+  assert.equal(focused()?.id, "heat-heading", "the button is gone, so the keyboard goes on from its section");
+  await mount("printing", "control");
+  $$(".job-controls button").find((item) => item.getAttribute("aria-label") === "Print speed: Standard").click();
+  await settle();
+  const sport = $$("dialog button").find((item) => words(item).startsWith("Sport"));
+  sport.focus();
+  mode = "silent";
+  sport.click();
+  await settle();
+  assert.equal(focused(), sport);
+  assert.equal(sport.getAttribute("aria-busy"), "true");
+  assert.equal($$("dialog button").find((item) => words(item).startsWith("Standard")).disabled, true, "one speed at a time");
+  pass("a command keeps the keyboard where it is");
+}
+
 // Filament ----------------------------------------------------------------------------
 const feed = (key) => $(`dialog [data-feed="${key}"]`);
 await mount("ready", "ams");
@@ -233,7 +268,7 @@ assert.equal(named("Load AMS 1 tray 1").disabled, true);
 assert.equal(named("Dry filament in AMS 2").disabled, true);
 await click("Load AMS 2 tray 3");
 assert.equal(title(), "Load Orange PETG?");
-assert.match(dialog(), /Right nozzle heats up, and the filament from AMS 2 tray 3 goes in\. It takes a few minutes\./);
+assert.match(dialog(), /The right nozzle heats up, and the filament from AMS 2 tray 3 goes in\. It takes a few minutes\./);
 assert.deepEqual(calls, [], "loading asks");
 await click("Load");
 assert.deepEqual(calls, [["bambu_control", "load_filament", { device_id: PRINTER_DEVICE, tray: sensor("ams_2_tray_3") }]]);
@@ -270,7 +305,7 @@ await mount("external-spools", "ams");
 assert.match(words(feed("left")), /^Left nozzle ?Nothing loaded ?Blue PETG ?External spool · Amount unknown ?Load$/);
 assert.match(words(feed("right")), /Black ASA ?External spool · 64% left ?Load$/);
 await click("Load Left external spool");
-assert.match(dialog(), /Left nozzle heats up, and the filament from the left external spool goes in\. It takes a few minutes\. Someone has to be at the printer and feed it in/);
+assert.match(dialog(), /The left nozzle heats up, and the filament from the left external spool goes in\. It takes a few minutes\. Someone has to be at the printer and feed it in/);
 await click("Load");
 assert.deepEqual(calls[0][2], { device_id: PRINTER_DEVICE, tray: sensor("externalspool_external_spool") });
 await mount("external-spools", "ams", () => helper.set(sensor("externalspool_external_spool"), "Generic PETG", { in_extruder: true }));
@@ -298,6 +333,22 @@ assert.ok(!$$("dialog button").some((button) => /Load|Unload|Dry$|Stop drying/.t
 assert.match(words(feed("left")), /45 °C, 3 h 32 min left$/);
 assert.deepEqual(calls, [], "showing filament commands nothing");
 pass("a track switch, an unknown nozzle, one nozzle and a card without controls all have their tiles");
+
+// What loading does to the filament that is in the nozzle now, and what 0% means.
+const page = async (scenario, name, prepare) => {
+  await mount(scenario, "ams", prepare);
+  $$("dialog .spool-open").find((button) => button.getAttribute("aria-label").startsWith(name)).click();
+  await settle();
+};
+await page("idle", "AMS 1 tray 2");
+assert.match(dialog(), /Loading heats the nozzle and swaps out the filament that is in it now\. It takes a few minutes\./);
+await page("idle", "AMS 2 tray 1");
+assert.match(dialog(), /Loading heats the nozzle\. It takes a few minutes\./, "nothing is in the right nozzle");
+await mount("idle", "ams");
+assert.doesNotMatch(dialog(), /empty tray/);
+await mount("idle", "ams", () => helper.set(sensor("ams_2_tray_1"), hass.states[sensor("ams_2_tray_1")].state, { remain: 0, remain_enabled: true }));
+assert.match(dialog(), /The AMS estimates how much is left\. 0% does not mean that the tray is empty\./);
+pass("loading says what happens to the filament in the nozzle, and 0% is not empty");
 
 card.remove();
 await win.happyDOM.close();

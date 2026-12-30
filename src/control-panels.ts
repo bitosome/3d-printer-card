@@ -110,6 +110,8 @@ export class PrinterControlPanels {
   /** The temperature field with the cursor in it. */
   private typing?: Zone;
   private snapshotDraft?: number;
+  /** The button of the last on/off or choice command: that one shows as pending and keeps the keyboard focus. */
+  private pressed = "";
   /** Slider positions while dragging, and the speed last sent. */
   private fans = new Map<string, number>();
   private fansSent = new Map<string, number>();
@@ -185,7 +187,7 @@ export class PrinterControlPanels {
     });
   }
 
-  /** Pause or Resume, and Stop. `more` adds the speed and skipping a part, each with a page of its own. */
+  /** Pause or Resume, and Stop. `more` adds the speed and skipping objects, each with a page of its own. */
   jobRow(options: { feedback?: boolean; more?: boolean } = {}): TemplateResult | typeof nothing {
     const printer = this.context.printer();
     if (!printer) return nothing;
@@ -231,7 +233,7 @@ export class PrinterControlPanels {
           : nothing}
         ${options.more && canSkip(printer)
           ? actionPill({
-              label: "Skip a part", icon: "mdi:layers-remove", hasPopup: "dialog",
+              label: "Skip objects", icon: "mdi:layers-remove", hasPopup: "dialog",
               pending: this.commands.pending("job.skip"), pendingLabel: "Skipping…",
               disabled: busy,
               onClick: (event?: Event) => this.openSkip(event),
@@ -379,15 +381,19 @@ export class PrinterControlPanels {
     pick: (option: string) => PrinterCommand | null,
     note?: (option: string) => string | undefined,
   ): TemplateResult {
+    const pending = this.commands.pending(id);
     return html`<div class="choice" role="group" aria-label=${label}>
       ${options(entity).map((option) => {
         const extra = note?.(option);
         return togglePill({
           label: extra ? `${humanize(option)} ${extra}` : humanize(option),
           pressed: entity.state === option,
-          disabled: this.commands.pending(id) || !usable(entity),
+          pending: pending && this.pressed === `${id} ${option}`,
+          disabled: pending || !usable(entity),
           onClick: () => {
-            if (entity.state !== option) void this.commands.send(pick(option));
+            if (entity.state === option) return;
+            this.pressed = `${id} ${option}`;
+            void this.commands.send(pick(option));
           },
         });
       })}
@@ -659,14 +665,20 @@ export class PrinterControlPanels {
 
   private toggleRow(kind: "lights" | "switches", item: NamedEntity): TemplateResult {
     const { entity, label } = item;
-    const pending = this.commands.pending(`device.${item.key}`);
-    const send = (on: boolean) => void this.commands.send(toggleCommand(kind, item, on));
+    const id = `device.${item.key}`;
+    const pending = this.commands.pending(id);
+    const send = (on: boolean) => {
+      this.pressed = `${id} ${on}`;
+      void this.commands.send(toggleCommand(kind, item, on));
+    };
     if (usable(entity) && entity.state !== "on" && entity.state !== "off") {
       return controlRow({
         label,
         secondary: "The printer does not report its state",
-        control: html`${actionPill({ label: "On", ariaLabel: `Turn on ${label.toLowerCase()}`, pending, onClick: () => send(true) })}
-          ${actionPill({ label: "Off", ariaLabel: `Turn off ${label.toLowerCase()}`, disabled: pending, onClick: () => send(false) })}`,
+        control: html`${[true, false].map((on) => actionPill({
+          label: on ? "On" : "Off", ariaLabel: `Turn ${on ? "on" : "off"} ${label.toLowerCase()}`,
+          pending: pending && this.pressed === `${id} ${on}`, disabled: pending, onClick: () => send(on),
+        }))}`,
       });
     }
     const on = entity.state === "on";

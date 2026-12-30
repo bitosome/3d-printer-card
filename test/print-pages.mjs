@@ -252,6 +252,7 @@ pass("the start page shows what is needed, and sends nothing without the empty p
   assert.equal(startButton().disabled, false);
   mode = "accept";
   const button = startButton();
+  button.focus();
   button.click();
   button.click();
   card.startPanel.send();
@@ -261,6 +262,7 @@ pass("the start page shows what is needed, and sends nothing without the empty p
     bed_leveling: "off", flow_calibration: "on", timelapse: false, plate_is_empty: true,
   }]]);
   assert.equal(title(), "Starting print");
+  assert.equal(words(card.shadowRoot.activeElement), "Starting print", "the button is gone, so the page's heading has the focus");
   assert.match(dialog(), /Phone stand ?Checking the printer/);
   assert.ok(!named("Cancel the start"), "there is nothing to cancel yet");
   await start("checking", { start_id: "start-test", path: STAND, title: "Phone stand", task_name: null });

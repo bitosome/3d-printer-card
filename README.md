@@ -52,7 +52,7 @@ printer was contacted.</sub>
 - **Bottom navigation** — Control, Filament and Details, and Prints with Bambu Control. Each
   opens a dialog over the overview.
 - **Details** — a read-only dialog with print job, temperatures, fans, power and
-  cost with the 24-hour chart, print history, machine, AMS and HMS data. Current problems come first; HMS messages link to
+  cost with the 24-hour chart, print history, machine, AMS and the printer's messages (HMS). Current problems come first; messages link to
   Bambu Lab's help page. Other rows open Home Assistant's native more-info.
 - **External switches** — optional compact printer-power and air-purifier
   controls. Printer power-off always requires confirmation, with a reminder
@@ -352,7 +352,7 @@ Opening these sections never replaces the overview or remounts its live camera.
 ![Print history dialog](docs/preview-history.jpg)
 
 The details dialog keeps the main card quiet and puts fans, machine data, AMS
-summaries and HMS messages behind a read-only disclosure.
+summaries and the printer's messages behind a read-only disclosure.
 
 ![Printer details dialog](docs/preview-details.jpg)
 

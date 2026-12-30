@@ -84,6 +84,7 @@ interface LastPrint {
   print: SavedPrint | null;
 }
 
+const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
 const opener = (event: Event) => event.currentTarget as HTMLElement;
 
 function heroAccent(status: PrinterStatus): string {
@@ -642,7 +643,7 @@ export class OverviewPanel {
               type="button"
               data-reading="nozzle"
               aria-haspopup="dialog"
-              aria-label=${`${nozzle.label}: ${value === null ? "unavailable" : `${this.number(value)} ${unit}, ${state.toLowerCase()}`}. ${action.hint}`}
+              aria-label=${`${nozzle.label}: ${value === null ? "unavailable" : `${this.number(value)} ${unit}, ${lowerFirst(state)}`}. ${action.hint}`}
               @click=${action.run}
             >${reading}</button>`
           : html`<div class="tile-part">${reading}</div>`}
@@ -731,8 +732,11 @@ export class OverviewPanel {
     const value = available(entity) ? entityNumber(entity) : null;
     const goal = entityNumber(target);
     const heating = value !== null && (goal ?? 0) > 0;
-    const reading = `${this.number(value)} ${unitOf(entity) || "°C"}`;
-    const state = goal === null ? reading : `${reading} · ${heating ? `target ${this.number(goal)}` : "off"}`;
+    const unit = unitOf(entity) || "°C";
+    const reading = `${this.number(value)} ${unit}`;
+    // Short, so that it stays on one line next to the other tile on a phone.
+    const state = goal === null ? reading : heating ? `${this.number(value)} of ${this.number(goal)} ${unit}` : `${reading} · off`;
+    const spoken = heating ? `${reading}, target ${this.number(goal)}` : state.replace(" · ", ", ");
     const action = this.readingAction(entity);
     return html`<div class="family-tile-wrap">
       ${tileGlow(buildGlow(GLOW_COLORS.heat, "static", heating))}
@@ -741,7 +745,7 @@ export class OverviewPanel {
         type="button"
         data-reading=${name.toLowerCase()}
         aria-haspopup="dialog"
-        aria-label=${`${name}: ${value === null ? "unavailable" : state.replace(" · ", ", ")}. ${action.hint}`}
+        aria-label=${`${name}: ${value === null ? "unavailable" : spoken}. ${action.hint}`}
         @click=${action.run}
       >
         ${deviceTile({ name, icon, tone: "heat", on: heating, state, unavailable: value === null })}

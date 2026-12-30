@@ -777,7 +777,7 @@ const SEVERITY_RANK: Record<string, number> = { fatal: 0, serious: 1, common: 3,
 const severityRank = (error: HmsError): number => SEVERITY_RANK[error.severity] ?? 2;
 
 export function severityLabel(severity: string): string {
-  return severity === "common" ? "Notice" : severity ? humanize(severity) : "Message";
+  return severity === "common" ? "Maintenance" : severity ? humanize(severity) : "Message";
 }
 
 export function severityTone(severity: string): Tone {
