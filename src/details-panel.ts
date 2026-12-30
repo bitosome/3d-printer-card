@@ -132,7 +132,8 @@ export class DetailsPanel {
     const { records } = this.context;
     const format = this.context.format();
     const printer = this.context.printer() as PrinterEntities;
-    const quote = records.currentQuote();
+    // The job above it is whatever the printer did last.
+    const quote = records.currentQuote(true);
     const start = parseTime(printer.start?.state);
     const task = this.context.printTitle(printer.task?.state, start) || "—";
     const progress = entityNumber(printer.progress);

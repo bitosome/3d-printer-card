@@ -364,6 +364,17 @@ pass("the size in front of a file's name is never shown");
   });
   assert.equal(chip(), "Ready", "a calibration has no result to look at");
   assert.match(words($(".hero")), /^Last print finished .*Phone stand/, "the print before it is still the last print");
+  const cost = words($(".hero .cost-value"));
+  const { overview } = card.records;
+  const print = overview.sessions.at(-1);
+  const calibration = { ...print, task: "auto_cali_for_user_param", start: print.end + 60_000, end: print.end + 31 * 60_000, open: false };
+  card.records.overview = { ...overview, sessions: [...overview.sessions, calibration],
+    quotes: new Map(overview.quotes).set(calibration.start, { ...overview.quotes.get(print.start), energy: 0.05, cost: 0.123 }) };
+  await settle();
+  assert.equal(words($(".hero .cost-value")), cost, "the main view shows the print with its own cost");
+  await click("Details", "nav");
+  assert.match(words($("dialog")), /Task ?Calibration.*Current print cost ?≈ €\s?0\.12 ?Energy ?0\.05 kWh/, "Details is about the calibration");
+  await close();
   card.records.overview = null;
   await settle();
   assert.match(words($(".hero")), /^Ready to print ?No active print/);

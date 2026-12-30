@@ -799,11 +799,11 @@ export class PrintRecords implements ReactiveController {
   }
 
   /** Calibrations are jobs too, but no prints. */
-  lastCompletedSession(): PrintSession | null {
+  lastCompletedSession(calibrations = false): PrintSession | null {
     const sessions = this.overview?.sessions;
     if (!sessions?.length) return null;
     const sorted = [...sessions]
-      .filter((session) => !session.open && !isCalibration(session.task))
+      .filter((session) => !session.open && (calibrations || !isCalibration(session.task)))
       .sort((a, b) => a.start - b.start);
     return sorted[sorted.length - 1] ?? null;
   }
@@ -829,11 +829,12 @@ export class PrintRecords implements ReactiveController {
     return candidates[0]?.quotes.get(session.start) ?? null;
   }
 
-  currentQuote(): Quote | null {
+  /** Of the job that runs, or else of the last one. */
+  currentQuote(calibrations = false): Quote | null {
     if (isActiveStatus(this.status)) {
       if (!this.liveReady) return null;
       return this.live ? liveQuote(this.live) : null;
     }
-    return this.quoteFor(this.lastCompletedSession());
+    return this.quoteFor(this.lastCompletedSession(calibrations));
   }
 }
