@@ -1,4 +1,5 @@
-import type { localeContext } from "./model";
+import { notice } from "@bitosome/ha-card-ui";
+import type { FormatContext } from "./model";
 import type { CardConfig, HomeAssistant, PrinterEntities } from "./types";
 
 export type ControlPage = "control" | "confirm" | "tray" | "drying" | "skip" | "filament";
@@ -10,7 +11,7 @@ export interface PanelContext {
   hass(): HomeAssistant | undefined;
   config(): CardConfig | undefined;
   printer(): PrinterEntities | null;
-  format(): ReturnType<typeof localeContext>;
+  format(): FormatContext;
   open(page: DialogPage, opener?: HTMLElement): void;
   moreInfo(entityId?: string | null): void;
 }
@@ -22,5 +23,9 @@ export interface PanelView {
   footer?: unknown;
   equalFooter?: boolean;
   wide?: boolean;
+  long?: boolean;
   describedBy?: string;
 }
+
+export const noPrinter = () =>
+  notice({ message: "Printer data is unavailable. It will return when the entity reconnects.", tone: "warning" });

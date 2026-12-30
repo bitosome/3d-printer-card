@@ -80,7 +80,7 @@ import {
   swatchStyle,
   unitOf,
 } from "./model";
-import type { ControlPage, PanelContext, PanelView } from "./panels";
+import { noPrinter, type ControlPage, type PanelContext, type PanelView } from "./panels";
 import type { AmsUnit, HassEntity, NamedEntity, PrinterEntities } from "./types";
 
 interface Confirmation {
@@ -342,7 +342,7 @@ export class PrinterControlPanels {
     if (!printer) {
       return {
         title: page === "control" ? "Printer control" : "Printer",
-        content: notice({ message: "Printer data is unavailable. It will return when the entity reconnects.", tone: "warning" }),
+        content: noPrinter(),
       };
     }
     switch (page) {
