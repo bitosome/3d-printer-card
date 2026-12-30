@@ -667,7 +667,9 @@ export function applyScenario(name) {
     for (const [key, value] of Object.entries({ nozzle: 28, left_nozzle: 28, right_nozzle: 27, bed: 27, chamber: 26 })) {
       set(`sensor.${PREFIX}_${key}_temperature`, String(value));
       set(`sensor.${PREFIX}_${key}_target_temperature`, "0");
+      set(control.id("number", `${key}_target_temperature`), "0");
     }
+    set(control.id("binary_sensor", "left_extruder_filament"), "off");
     set("sensor.demo_printer_power", "14");
     set("sensor.demo_printer_current", "0.09");
     set(`binary_sensor.${PREFIX}_ams_1_active`, "off");
@@ -694,6 +696,10 @@ export function applyScenario(name) {
     const remaining = `sensor.${PREFIX}_ams_1_remaining_drying_time`;
     hass.states = { ...hass.states, [remaining]: entity(remaining, "3.53", { unit_of_measurement: "h", device_class: "duration" }) };
     set(`binary_sensor.${PREFIX}_ams_1_drying`, "on");
+    set(`sensor.${PREFIX}_ams_1_temperature`, "45.2");
+    // One power adapter dries one AMS.
+    set(control.id("sensor", "ams_2_drying_blocked_by"), "insufficient_power");
+    attributes(control.id("sensor", "ams_2_drying_blocked_by"), { reasons: ["insufficient_power"] });
   }
   if (name === "error") {
     job("pause");

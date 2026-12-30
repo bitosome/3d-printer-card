@@ -125,6 +125,47 @@ export function createHelper({ hass, prefix, control, job, changed, pace = 700 }
     if (starting()) throw refused("Another print is being started");
   };
 
+  const requireStill = () => {
+    if (!["idle", "filament_loaded"].includes(state(control("sensor", "filament_change_status")))) throw refused("Filament is moving");
+  };
+  const requireDry = (ams) => {
+    if (ams && state(own("binary_sensor", `ams_${ams}_drying`)) === "on") throw refused(`AMS ${ams} is drying`);
+  };
+  /** The number entities of bambu_lab follow the nozzle in use, the bed and the chamber. */
+  const target = (zone, value) => {
+    set(own("sensor", `${zone}_target_temperature`), value);
+    const active = zone === `${state(control("sensor", "active_nozzle"))}_nozzle`;
+    if (active) set(own("sensor", "nozzle_target_temperature"), value);
+    if (active || !zone.endsWith("nozzle")) set(control("number", `${active ? "nozzle" : zone}_target_temperature`), value);
+  };
+  /** Which AMS and tray an entity is, and the only nozzle it feeds. */
+  const source = (entityId) => {
+    const ams = new RegExp(`^sensor\\.${prefix}_ams_(\\d)_tray_(\\d)$`).exec(entityId);
+    if (!ams) return { side: /_externalspool2_/.test(entityId) ? "right" : "left", ams: null, slot: 1 };
+    const reached = hass.states[control("sensor", `ams_${ams[1]}_connected_nozzle`)];
+    return { side: reached?.attributes.track_switch ? null : reached?.state, ams: Number(ams[1]), slot: Number(ams[2]) };
+  };
+  const loadedIn = (side) => {
+    const extruder = hass.states[control("sensor", `${side}_extruder_tray`)];
+    if (!extruder || extruder.state === "none") return null;
+    const { ams_index: ams, tray_index: slot } = extruder.attributes;
+    return ams < 128 ? { id: `sensor.${prefix}_ams_${ams + 1}_tray_${slot + 1}`, ams: ams + 1 }
+      : { id: `sensor.${prefix}_externalspool${side === "right" ? "2" : ""}_external_spool`, ams: null };
+  };
+  /** Filament moves for a while, then sits where it belongs. */
+  const change = (done) => {
+    const status = control("sensor", "filament_change_status");
+    set(status, "heating_nozzle");
+    const { states } = hass;
+    setTimeout(() => {
+      // Another scenario was chosen in the meantime.
+      if (state(status) !== "heating_nozzle" || states[status] !== hass.states[status]) return;
+      done();
+      set(status, "idle");
+      changed();
+    }, pace * 4);
+  };
+
   function trays(nozzle, filament) {
     return Object.values(hass.states).flatMap((entity) => {
       const ams = new RegExp(`^sensor\\.${prefix}_ams_(\\d)_tray_(\\d)$`).exec(entity.entity_id);
@@ -216,30 +257,66 @@ export function createHelper({ hass, prefix, control, job, changed, pace = 700 }
     },
     set_temperatures(data) {
       requireReady();
-      for (const [field, suffix] of Object.entries({ left_nozzle: "left_nozzle", right_nozzle: "right_nozzle", bed: "bed", chamber: "chamber" })) {
-        if (data[field] === undefined) continue;
-        set(own("sensor", `${suffix}_target_temperature`), data[field]);
-        if (suffix === `${state(control("sensor", "active_nozzle"))}_nozzle`) set(own("sensor", "nozzle_target_temperature"), data[field]);
+      const limits = hass.states[id("control")].attributes.limits;
+      for (const zone of ["left_nozzle", "right_nozzle", "bed", "chamber"]) {
+        const value = data[zone];
+        if (value === undefined) continue;
+        const [name, limit] = zone.endsWith("nozzle") ? [zone.replace("_", " "), limits.nozzle] : [zone, limits[zone]];
+        if (!Number.isInteger(value) || value < 0 || value > limit || (zone === "chamber" && value > 0 && value < 40)) {
+          throw refused(`The ${name} takes ${zone === "chamber" ? "0 or 40" : "0"} to ${limit} °C`);
+        }
+        if (zone === "chamber" && value && busy() && state(control("select", "airduct_mode")) === "cooling") {
+          throw refused("This print keeps the chamber cool. Heat the chamber after the print");
+        }
+        target(zone, value);
       }
     },
     select_nozzle(data) {
       requireReady();
-      if (state(own("sensor", "print_status")) === "running") throw refused("A print is running");
+      if (["running", "prepare"].includes(state(own("sensor", "print_status")))) throw refused("A print is running");
+      requireStill();
       set(control("sensor", "active_nozzle"), data.nozzle);
+      set(own("sensor", "nozzle_temperature"), state(own("sensor", `${data.nozzle}_nozzle_temperature`)));
+      target(`${data.nozzle}_nozzle`, state(own("sensor", `${data.nozzle}_nozzle_target_temperature`)));
     },
     load_filament(data) {
       requireIdle();
-      if (hass.states[data.tray]?.attributes.empty) throw refused("This tray is empty");
-      set(control("sensor", "filament_change_status"), "heating_nozzle");
+      requireStill();
+      const tray = hass.states[data.tray];
+      if (!tray || tray.attributes.empty) throw refused("This tray is empty. Put filament in first");
+      if (!tray.attributes.type || tray.attributes.type === "?") throw refused("The filament in this tray is not set. Set its type first");
+      const { side, ams, slot } = source(data.tray);
+      if (!side) throw refused("The printer does not say which nozzle this tray feeds");
+      requireDry(ams);
+      requireDry(loadedIn(side)?.ams);
+      change(() => {
+        const old = loadedIn(side);
+        if (old) set(old.id, state(old.id), { in_extruder: false, active: false });
+        set(data.tray, tray.state, { in_extruder: true });
+        set(control("sensor", `${side}_extruder_tray`), tray.attributes.name, { ams_index: ams ? ams - 1 : 254, tray_index: slot - 1 });
+        set(control("binary_sensor", `${side}_extruder_filament`), "on");
+      });
     },
     unload_filament(data) {
       requireIdle();
-      if (state(control("sensor", `${data.nozzle}_extruder_tray`)) === "none") throw refused(`There is no filament in the ${data.nozzle} nozzle`);
-      set(control("sensor", "filament_change_status"), "heating_nozzle");
+      requireStill();
+      const old = loadedIn(data.nozzle);
+      if (!old) throw refused(`There is no filament in the ${data.nozzle} nozzle`);
+      requireDry(old.ams);
+      change(() => {
+        set(old.id, state(old.id), { in_extruder: false, active: false });
+        set(control("sensor", `${data.nozzle}_extruder_tray`), "none");
+        set(control("binary_sensor", `${data.nozzle}_extruder_filament`), "off");
+      });
     },
     calibrate(data) {
       requireIdle();
+      requireStill();
       if (data.plate_is_empty !== true) throw refused("Check that the build plate is empty");
+      if (data.high_temperature_bed && ["left", "right"].some((side) => loadedIn(side))) {
+        throw refused("This calibration needs empty nozzles. Unload the filament first");
+      }
+      set(own("sensor", "task_name"), "Calibration");
       job("running");
     },
     answer_error(data) {
