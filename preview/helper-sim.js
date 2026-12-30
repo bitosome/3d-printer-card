@@ -80,9 +80,18 @@ const PRINTS = [
   saved("40960-Drawer label", "Drawer label", 260, null, [{ type: "PLA", color: "#7A5C43", grams: 2 }], null, { grams: null }),
 ];
 
+/** As many prints as someone has after a few years. */
+const manyPrints = (count) => Array.from({ length: count }, (_, index) => {
+  const print = PRINTS[index % PRINTS.length];
+  return index < PRINTS.length ? print : {
+    ...print, path: print.path.replace("cache/", `cache/${index}-`), title: `${print.title} ${index}`,
+    saved_at: new Date(Date.parse(print.saved_at) - index * DAY).toISOString(),
+  };
+});
+
 const TIMELAPSES = [
-  { id: "timelapse-2", title: "Phone stand", saved_at: PRINTS[1].saved_at, size: 9_400_000, picture: PRINTS[1].picture, url: "/preview/camera.svg" },
-  { id: "timelapse-1", title: "Bracket", saved_at: PRINTS[3].saved_at, size: 12_100_000, picture: PRINTS[3].picture, url: "/preview/camera.svg" },
+  { id: "timelapse-2", title: "Phone stand", saved_at: PRINTS[1].saved_at, size: 9_400_000, picture: PRINTS[1].picture, url: "/preview/timelapse.webm" },
+  { id: "timelapse-1", title: "Bracket", saved_at: PRINTS[3].saved_at, size: 12_100_000, picture: PRINTS[3].picture, url: "/preview/timelapse.webm" },
 ];
 
 // Reads and actions -------------------------------------------------------------
@@ -112,6 +121,7 @@ export function createHelper({ hass, prefix, control, job, changed, pace = 700 }
     set(id("print_start"), value, { ...attributes, changed_at: new Date().toISOString() });
     changed();
   };
+  let prints = PRINTS;
   const report = (code, message, actions) => set(id("printer_error"), code, { message, actions });
   let timer;
 
@@ -176,18 +186,28 @@ export function createHelper({ hass, prefix, control, job, changed, pace = 700 }
       if (side && nozzle && side !== nozzle) return [];
       const { empty, type, name, color, remain, remain_enabled: weighed } = entity.attributes;
       const drying = ams && state(own("binary_sensor", `ams_${ams[1]}_drying`)) === "on";
-      const reason = empty ? "empty" : drying ? "drying" : !type ? "unknown_material" : type !== filament.type ? "material" : null;
+      const reason = empty ? "empty" : !type ? "unknown_material" : type !== filament.type ? "material" : drying ? "drying" : null;
+      const place = ams ? `AMS ${ams[1]}, tray ${ams[2]}` : `The ${side} external spool`;
+      const warnings = [];
+      if (reason === null) {
+        if (color?.toUpperCase() !== filament.color.toUpperCase()) {
+          warnings.push({ code: "color_differs", message: `${place} has another color than the print was sliced for.` });
+        }
+        const needs = ` This print needs ${Math.round(filament.grams)} g.`;
+        if (!weighed) warnings.push({ code: "amount_unknown", message: `The printer does not know how much is left in ${place.replace(/^The /, "the ")}.${needs}` });
+        else if (remain * 10 < filament.grams) warnings.push({ code: "low_filament", message: `${place} has ${remain}% left.${needs}` });
+      }
       return [{
         entity_id: entity.entity_id, ams: ams ? Number(ams[1]) : null, tray: ams ? Number(ams[2]) : null,
         external: spool ? side : null, type: type ?? null, name: empty ? null : name, color: color ?? null,
-        remain: weighed ? remain : null, fits: reason === null, reason,
+        remain: weighed ? remain : null, fits: reason === null, reason, warnings,
       }];
     });
   }
 
   function plan(path, plate) {
-    const print = PRINTS.find((item) => item.path === path && item.plate === plate);
-    if (!print) throw { code: "not_found", message: "This print is no longer saved in Home Assistant" };
+    const print = prints.find((item) => item.path === path && item.plate === plate);
+    if (!print) throw { code: "file_missing", message: "This print is no longer saved in Home Assistant." };
     const blocked = [];
     const warnings = [];
     const status = state(id("control"));
@@ -201,18 +221,21 @@ export function createHelper({ hass, prefix, control, job, changed, pace = 700 }
       const fitting = options.filter((tray) => tray.fits);
       const same = fitting.find((tray) => tray.color?.toUpperCase() === filament.color.toUpperCase());
       const chosen = same ?? fitting[0];
-      if (!chosen) blocked.push({ code: "no_tray", message: `No ${filament.type} is loaded for the ${filament.nozzle} nozzle.` });
-      else if (!same) warnings.push({ code: "color_differs", message: `The ${filament.type} has another color than the sliced one.` });
-      if (chosen && chosen.remain === null) warnings.push({ code: "amount_unknown", message: `The amount of ${filament.type} left is not known.` });
+      const waiting = options.find((tray) => tray.reason === "drying");
+      if (chosen) warnings.push(...chosen.warnings);
+      else if (waiting) blocked.push({ code: "no_tray", message: `AMS ${waiting.ams} is drying, and this print needs its ${filament.type}. Wait or stop the drying.` });
+      else blocked.push({ code: "no_tray", message: `No tray for the ${filament.nozzle} nozzle holds ${filament.type}.` });
       return { ...filament, suggested: chosen?.entity_id ?? null, trays: options };
     });
-    if (state(own("binary_sensor", "enclosure_door")) === "on") warnings.push({ code: "door_open", message: "The door is open." });
-    return { print, filaments, blocked, warnings };
+    if (state(own("binary_sensor", "enclosure_door")) === "on") warnings.push({ code: "door_open", message: "The printer's door is open. Close it first." });
+    // A printer that cannot be asked: what kept it busy, or was missing, no longer counts.
+    const silent = status === "ready" ? null : blocked[0];
+    return { print, filaments, blocked: silent ? [silent, ...(print.problem ? [print.problem] : [])] : blocked, warnings };
   }
 
   /** The start as the card sees it: checking, uploading with progress, starting, started. */
   function begin(data) {
-    const print = PRINTS.find((item) => item.path === data.path && item.plate === data.plate);
+    const print = prints.find((item) => item.path === data.path && item.plate === data.plate);
     const startId = `start-${Date.now()}`;
     const task = print.title.replace(/[<>[\]:/\\|?*"]/g, "");
     const steps = [
@@ -337,7 +360,7 @@ export function createHelper({ hass, prefix, control, job, changed, pace = 700 }
   return {
     async read(message) {
       if (message.device_id !== PRINTER_DEVICE) throw { code: "not_found", message: "This is not a printer" };
-      if (message.type === "bambu_control/prints") return { prints: PRINTS, timelapses: TIMELAPSES, skipped: 0 };
+      if (message.type === "bambu_control/prints") return { prints, timelapses: TIMELAPSES, skipped: 0 };
       if (message.type === "bambu_control/plan") return plan(message.path, message.plate);
       throw { code: "unknown_command", message: "Unknown command." };
     },
@@ -345,6 +368,8 @@ export function createHelper({ hass, prefix, control, job, changed, pace = 700 }
       if (!actions[service]) throw refused(`Action bambu_control.${service} not found`);
       return actions[service](data);
     },
+    /** How many prints are saved; without a number, the few made for the examples. */
+    stock(count = PRINTS.length) { prints = manyPrints(count); },
     set, start, report,
   };
 }

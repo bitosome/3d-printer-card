@@ -635,7 +635,7 @@ export const cardConfig = {
 
 export const SCENARIOS = [
   "printing", "ready", "paused", "error", "failed", "offline", "starting", "start-failed", "no-helper", "one-nozzle",
-  "external-spools", "track-switch", "idle", "question", "jam", "warnings", "lan-off",
+  "external-spools", "track-switch", "idle", "question", "jam", "warnings", "lan-off", "many-prints", "wrong-trays",
 ];
 
 const yesterdayEvening = () => new Date(new Date(now - DAY).setHours(20, 15, 0, 0)).getTime();
@@ -676,7 +676,7 @@ export function applyScenario(name) {
     set(control.id("sensor", "left_extruder_tray"), "none");
     attributes(`sensor.${PREFIX}_ams_1_tray_1`, { active: false, in_extruder: false });
   };
-  if (["ready", "starting", "start-failed", "one-nozzle", "external-spools"].includes(name)) rest("idle", "Phone stand", yesterdayEvening());
+  if (["ready", "starting", "start-failed", "one-nozzle", "external-spools", "many-prints"].includes(name)) rest("idle", "Phone stand", yesterdayEvening());
   if (name === "failed") rest("failed", "Phone stand", now - 25 * 60_000, "failed");
   if (name === "offline") {
     rest("offline", "Phone stand", yesterdayEvening());
@@ -713,6 +713,13 @@ export function applyScenario(name) {
     helper.start("failed", {
       start_id: "start-demo", path: "cache/204512-Cable clip x12.gcode.3mf", title: "Cable clip x12", task_name: "Cable clip x12",
       code: "upload_failed", message: "The printer closed the connection while the file was being sent. Nothing was started.",
+    });
+  }
+  helper.stock(name === "many-prints" ? 320 : undefined);
+  if (name === "wrong-trays") {
+    helper.start("failed", {
+      start_id: "start-demo", path: "cache/512800-Desk organizer.gcode.3mf", title: "Desk organizer", task_name: "Desk organizer",
+      code: "wrong_trays", message: "The printer uses other trays than you chose. Stop the print and check the trays.",
     });
   }
   if (name === "no-helper") drop(/_bambu_control_/);
