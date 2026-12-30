@@ -78,13 +78,14 @@ export const printsSheet = css`
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  /* Each fact brings its own dot; at the start of a line that dot is cut off. */
+  /* Each fact brings its own dot; at the start of a line that dot is cut off. The same on both sides, for either text direction. */
   .print-facts {
     display: flex;
     flex-wrap: wrap;
-    margin-inline-start: -10px;
+    margin-inline: -10px;
+    padding-inline-end: 10px;
     overflow: hidden;
-    clip-path: inset(0 0 0 10px);
+    clip-path: inset(0 10px);
   }
   .print-facts > span { display: flex; align-items: center; min-width: 0; }
   .print-facts > span::before {
@@ -208,8 +209,9 @@ export const printsSheet = css`
   }
   .tray-choice[aria-pressed="true"] {
     border-color: var(--family-accent-text);
-    background: color-mix(in srgb, var(--primary-color) 24%, transparent);
+    background: color-mix(in srgb, var(--primary-color) 14%, transparent);
   }
+  .tray-choice[aria-pressed="true"] small { color: var(--primary-text-color); }
   .tray-check {
     position: absolute;
     top: 4px;
@@ -244,9 +246,9 @@ export const printsSheet = css`
   .start-line.success ha-icon { color: var(--family-success-text); }
   .start-ready { display: grid; gap: 8px; }
   .modal-content > .start-ready,
-  .modal-content > .start-options { padding: 12px 16px; }
+  .modal-content > .start-options { padding: 12px; }
   .start-options .family-control-copy { flex-basis: 90px; }
-  .start-options .start-switch { width: 176px; }
+  .start-options .start-switch { width: auto; min-width: 146px; }
   .reasons {
     display: grid;
     gap: 4px;

@@ -53,7 +53,7 @@ export const controlSheet = css`
     .family-stepper .family-stepper-field input { width: auto; min-width: 1ch; field-sizing: content; }
   }
   /* "Off" takes the place of the number; the field stays under it, for typing one. */
-  .family-stepper.off .family-stepper-field { position: relative; }
+  .family-stepper.off .family-stepper-field { position: relative; align-items: center; min-height: 44px; }
   .family-stepper.off .family-stepper-field input { position: absolute; inset: 0; width: 100%; text-align: center; }
   .family-stepper.off .family-stepper-field span {
     color: var(--primary-text-color);
@@ -89,7 +89,9 @@ export const controlSheet = css`
     justify-content: space-evenly;
     gap: 16px;
   }
+  /* Left and right are the printer's, in every language. */
   .jog-pad {
+    direction: ltr;
     display: grid;
     grid-template-areas: ". back ." "left home right" ". front .";
     grid-template-columns: repeat(3, 48px);

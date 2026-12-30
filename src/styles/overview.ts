@@ -117,6 +117,10 @@ export const overviewSheet = css`
     padding-inline: 8px;
     font-size: 14px;
   }
+  /* The active tile is tinted; the plain error text would be too faint on it. */
+  .hero.on .family-action.destructive {
+    color: color-mix(in srgb, var(--family-error-text) 30%, var(--primary-text-color));
+  }
   .hero .family-action ha-icon {
     width: 20px;
     height: 20px;
