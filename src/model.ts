@@ -243,8 +243,8 @@ export function statusLabel(status: PrinterStatus): string {
       return "Paused";
     case "finished":
       return "Finished";
-    case "failed":
-      return "Failed";
+    case "failed": // the printer reports the same after a Stop
+      return "Stopped";
     case "idle":
       return "Idle";
     case "offline":
@@ -301,11 +301,10 @@ export function statusTone(status: PrinterStatus): Tone {
     case "preparing":
       return "accent";
     case "paused":
+    case "failed":
       return "warning";
     case "finished":
       return "success";
-    case "failed":
-      return "error";
     default:
       return "neutral";
   }
@@ -324,11 +323,10 @@ export function statusGlow(status: PrinterStatus): StatusGlow {
     case "preparing":
       return { mode: "static", active: true, color: "var(--family-active)" };
     case "paused":
+    case "failed":
       return { mode: "static", active: true, color: "var(--family-warning)" };
     case "finished":
       return { mode: "static", active: true, color: "var(--family-success)" };
-    case "failed":
-      return { mode: "static", active: true, color: "var(--family-error)" };
     default:
       return { mode: "none", active: false, color: "transparent" };
   }

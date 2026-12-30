@@ -148,11 +148,27 @@ pass("the idle card shows the last print, and Print again only opens the start p
 }
 
 await mount("failed");
-assert.equal(chip(), "Failed");
+// The printer reports the same after a Stop, so nothing says that something broke.
+assert.equal(chip(), "Stopped");
+assert.equal($(".family-chip").dataset.tone, "warning");
 assert.match(words($(".hero")), /^Last print stopped (at|yesterday)/);
 assert.ok($(".hero.on"));
+assert.match($(".hero").getAttribute("style"), /--hero-accent:\s*var\(--family-warning\)/);
 assert.ok(named("Print again"));
-pass("a fresh failure stays visible");
+await click("Details", "nav");
+assert.match(words($("dialog")), /State ?Stopped/);
+await close();
+$(".cost-button").click();
+await settle(12);
+card.records.history = { ...card.records.history, sessions: [{ ...card.records.history.sessions[0], status: "failed", open: false }] };
+await settle();
+assert.match(words($("dialog .print-record summary")), /Stopped/, "the history calls it the same");
+assert.equal($("dialog .print-record").dataset.tone, "warning");
+await close();
+await mount("failed", {}, () => helper.report("0300_8001", "Something broke.", []));
+assert.match(words($(".notices")), /^Print failed ?Something broke\./, "a real failure has the printer's own words");
+assert.equal($(".notices .family-notice").dataset.tone, "error");
+pass("a print that did not finish stays visible, and is not called a failure without a reason");
 
 await mount("offline");
 assert.equal(chip(), "Offline");

@@ -94,11 +94,10 @@ const opener = (event: Event) => event.currentTarget as HTMLElement;
 function heroAccent(status: PrinterStatus): string {
   switch (status) {
     case "paused":
+    case "failed":
       return "var(--family-warning)";
     case "finished":
       return "var(--family-success)";
-    case "failed":
-      return "var(--family-error)";
     default:
       return "var(--family-active)";
   }
