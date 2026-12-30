@@ -380,6 +380,43 @@ pass("the size in front of a file's name is never shown");
   assert.match(words($(".hero")), /^Ready to print ?No active print/);
   assert.ok(!named("Print again"), "a calibration is not repeated from here");
 }
+{
+  // Nothing is printed, although the printer says so.
+  const task = `sensor.${previewPrefix}_task_name`;
+  await mount("printing", {}, () => {
+    set(task, "auto_cali_for_user_param");
+    set(`binary_sensor.${previewPrefix}_enclosure_door`, "on");
+  });
+  assert.equal(chip(), "Calibrating");
+  assert.match(words($('[data-nozzle="left"]')), /Tray 1 loaded$/);
+  assert.ok(!$(".spool-dot.active"));
+  assert.doesNotMatch(`${words($("ha-card"))} ${$(".hero").getAttribute("aria-label")}`, /Printing/);
+  assert.match(words($(".notices")), /^The enclosure door is open\.$/);
+  assert.deepEqual($$(".job-controls button").map((button) => words(button)), ["Pause", "Stop"], "speed and objects belong to a print");
+  await click("Pause");
+  assert.equal(title(), "Pause calibration?");
+  assert.match(words($("dialog")), /The calibration waits until you resume it\. ?Cancel ?Pause calibration$/);
+  await click("Cancel", "dialog");
+  await click("Stop calibration");
+  assert.equal(title(), "Stop calibration?");
+  assert.match(words($("dialog")), /The calibration ends unfinished\. You can start it again\. ?Cancel ?Stop calibration$/);
+  await click("Cancel", "dialog");
+  await click("Filament", "nav");
+  assert.match(words($("dialog .spool-row.loaded")), /In the nozzle · 97% left/);
+  assert.match(words($("dialog")), /Load and unload: available when the calibration is done\./);
+  await close();
+  await click("Stop calibration");
+  mode = "silent";
+  await click("Stop calibration", "dialog");
+  assert.deepEqual(calls, [["button", "press", { entity_id: `button.workshop_${previewPrefix}_stop` }]]);
+  await mount("paused", {}, () => set(task, "auto_cali_for_user_param"));
+  assert.equal(chip(), "Paused");
+  await mount("printing", {}, () => {
+    set(task, "auto_cali_for_user_param");
+    set(`sensor.${previewPrefix}_print_status`, "prepare");
+  });
+  assert.equal(chip(), "Calibrating");
+}
 pass("a calibration is called so and is never the last print");
 
 // Errors ----------------------------------------------------------------------------

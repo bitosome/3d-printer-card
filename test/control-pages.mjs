@@ -205,7 +205,7 @@ assert.deepEqual(calls, [["bambu_control", "calibrate", { device_id: PRINTER_DEV
 assert.equal(title(), "Control");
 await click("Calibrate");
 assert.ok($$("dialog .family-check input").every((box) => box.disabled && !box.checked), "the next one starts from nothing");
-assert.match(dialog(), /Available when no print is running/);
+assert.match(dialog(), /Available when the calibration is done/);
 await mount("idle", "control");
 await click("Calibrate");
 assert.match(dialog(), /High-temperature bed ?Unload the filament from both nozzles first/);

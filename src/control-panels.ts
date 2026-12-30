@@ -83,6 +83,7 @@ import {
   type PanelContext,
   type PanelView,
 } from "./panels";
+import { isCalibrating } from "./prints";
 import type { HassEntity, NamedEntity, PrinterEntities } from "./types";
 
 const SPEED_NOTES: Record<string, string> = {
@@ -214,6 +215,8 @@ export class PrinterControlPanels {
     // Nothing unanswered may hold back Stop, except a Stop that is already on its way.
     const busy = ["job.pause", "job.resume", "job.stop"].some((id) => this.commands.pending(id));
     const paused = status === "paused";
+    const calibrating = isCalibrating(printer);
+    const more = options.more && !calibrating;
     return html`<div class="job-controls">
         ${paused
           ? actionPill({
@@ -231,12 +234,12 @@ export class PrinterControlPanels {
             })}
         ${actionPill({
           label: "Stop", icon: "mdi:stop", emphasis: "destructive", hasPopup: "dialog",
-          ariaLabel: "Stop print",
+          ariaLabel: calibrating ? "Stop calibration" : "Stop print",
           pending: this.commands.pending("job.stop"), pendingLabel: "Stopping…",
           disabled: this.commands.pending("job.stop") || !usable(controls.stop),
           onClick: (event?: Event) => this.confirmJob("stop", event),
         })}
-        ${options.more && controls.speed
+        ${more && controls.speed
           ? actionPill({
               label: usable(controls.speed) ? humanize(controls.speed.state) : "Speed",
               ariaLabel: usable(controls.speed) ? `Print speed: ${humanize(controls.speed.state)}` : "Print speed",
@@ -246,7 +249,7 @@ export class PrinterControlPanels {
               onClick: (event?: Event) => this.context.open("speed", event?.currentTarget as HTMLElement | undefined),
             })
           : nothing}
-        ${options.more && canSkip(printer)
+        ${more && canSkip(printer)
           ? actionPill({
               label: "Skip objects", icon: "mdi:layers-remove", hasPopup: "dialog",
               pending: this.commands.pending("job.skip"), pendingLabel: "Skipping…",
@@ -285,6 +288,21 @@ export class PrinterControlPanels {
     const printer = this.context.printer();
     const command = printer && jobCommand(printer, action);
     if (!printer || !command) return;
+    const opener = event?.currentTarget as HTMLElement | undefined;
+    if (isCalibrating(printer)) {
+      this.confirm(action === "stop"
+        ? {
+            title: "Stop calibration?",
+            body: "The calibration ends unfinished. You can start it again.",
+            action: "Stop calibration", icon: "mdi:stop", destructive: true, command: { ...command, label: "Stop calibration" },
+          }
+        : {
+            title: "Pause calibration?",
+            body: "The calibration waits until you resume it.",
+            action: "Pause calibration", icon: "mdi:pause", command,
+          }, opener);
+      return;
+    }
     const title = available(printer.task) && this.context.printTitle(printer.task!.state, parseTime(printer.start?.state));
     const task = title ? `“${title}”` : "The current print";
     this.confirm(action === "stop"
@@ -297,7 +315,7 @@ export class PrinterControlPanels {
           title: "Pause print?",
           body: `${task} will pause where it is. A long pause can leave a visible line on the part.`,
           action: "Pause print", icon: "mdi:pause", command,
-        }, event?.currentTarget as HTMLElement | undefined);
+        }, opener);
   }
 
   // Views -------------------------------------------------------------------

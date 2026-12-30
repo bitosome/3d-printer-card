@@ -56,7 +56,7 @@ import {
 import { nozzleLayout, onTrackSwitch, type Nozzle } from "./nozzles";
 import { noPrinter, showsControls, startsPrints, type DialogPage, type PanelView, type PrintContext } from "./panels";
 import type { PrintRecords } from "./print-records";
-import { isCalibration, runsWrong, startOutcome, startStep } from "./prints";
+import { isCalibrating, isCalibration, runsWrong, startOutcome, startStep } from "./prints";
 import type { PrintsPanel } from "./prints-panel";
 import { startProgress } from "./start-panel";
 import type { AmsTray, AmsUnit, ExternalSpool, HassEntity, PrinterEntities, PrinterStatus, Quote } from "./types";
@@ -163,6 +163,7 @@ export class OverviewPanel {
   private chip(printer: PrinterEntities): { label: string; tone: Tone } {
     const status = printerStatus(printer);
     if (isStarting(printer.helper?.start) && !isActiveStatus(status)) return { label: "Starting", tone: "accent" };
+    if (isCalibrating(printer) && status !== "paused") return { label: "Calibrating", tone: "accent" };
     if (status !== "idle" && !this.resultIsOld(printer)) return { label: statusLabel(status), tone: statusTone(status) };
     return printerNotices(printer).some((item) => item.tone === "error")
       ? { label: "Check printer", tone: "error" }
@@ -225,7 +226,7 @@ export class OverviewPanel {
     // An answer can fail because the printer has another error by then, so its result stays.
     notices.push(this.context.feedback("error"), this.startNotice(printer));
     if (printer.door?.state === "on" && isPrintingStatus(status)) {
-      notices.push(notice({ message: "The enclosure door is open while printing.", tone: "warning" }));
+      notices.push(notice({ message: `The enclosure door is open${isCalibrating(printer) ? "" : " while printing"}.`, tone: "warning" }));
     }
     const visible = notices.filter((item) => item !== nothing);
     return visible.length ? html`<div class="notices">${visible}</div>` : nothing;
@@ -340,7 +341,8 @@ export class OverviewPanel {
     const left = remainingMs(printer.remaining);
     const weight = entityNumber(printer.printWeight);
     const task = this.taskTitle(printer);
-    const facts = isCalibration(printer.task?.state) ? [] : [
+    const calibrating = isCalibrating(printer);
+    const facts = calibrating ? [] : [
       status === "preparing" && available(printer.stage) ? humanize(printer.stage?.state) :
         available(printer.currentLayer) && available(printer.totalLayers)
           ? `Layer ${printer.currentLayer?.state} of ${printer.totalLayers?.state}`
@@ -350,7 +352,7 @@ export class OverviewPanel {
     return this.hero({
       status,
       glows: true,
-      label: `${statusLabel(status)}: ${task}`,
+      label: calibrating && status !== "paused" ? task : `${statusLabel(status)}: ${task}`,
       content: html`<div class="hero-top">
           ${this.picture(null, this.coverUrl(printer))}
           <div class="hero-copy">
@@ -705,7 +707,7 @@ export class OverviewPanel {
   }
 
   private unitStrip(unit: AmsUnit, printer: PrinterEntities, label: string): TemplateResult {
-    const printing = printerStatus(printer) === "printing";
+    const printing = printerStatus(printer) === "printing" && !isCalibrating(printer);
     const active = unit.trays.find((tray) => tray.active);
     const loaded = unit.trays.find((tray) => tray.loaded);
     const humidity = entityNumber(unit.humidity);
@@ -720,7 +722,7 @@ export class OverviewPanel {
   }
 
   private spoolStrip(spool: ExternalSpool, printer: PrinterEntities, label: string): TemplateResult {
-    const printing = printerStatus(printer) === "printing";
+    const printing = printerStatus(printer) === "printing" && !isCalibrating(printer);
     const remain = spool.remainEnabled && spool.remain !== null && spool.remain >= 0
       ? formatPercent(Math.min(100, spool.remain), this.context.format()) : null;
     const note = spool.empty ? "Empty" : printing && spool.active

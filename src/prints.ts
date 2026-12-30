@@ -107,6 +107,10 @@ export const printNamed = (prints: readonly SavedPrint[], task: string): SavedPr
 /** The printer runs a calibration as a job of this name. */
 export const isCalibration = (task: string | null | undefined): boolean => !!task && /auto_cali_for_user/i.test(task);
 
+/** The printer then says that it prints, and which tray is in use, but nothing is printed. */
+export const isCalibrating = (printer: PrinterEntities): boolean =>
+  isActiveStatus(printerStatus(printer)) && isCalibration(printer.task?.state);
+
 /** What to call a print that only its name on the printer tells about. `sized`: Bambu Control may have named it after its file. */
 export function taskTitle(task: string, sized: boolean): string {
   if (isCalibration(task)) return "Calibration";

@@ -5,6 +5,7 @@ import type { CommandController } from "./command-controller";
 import { awaitingFilamentAnswer, controlState, filamentBusy, type PrinterCommand } from "./commands";
 import { FIRE_ADVICE, humanize, isIdleStatus, isPrintingStatus, onFire, printerStatus, type FormatContext } from "./model";
 import type { PrintLibrary } from "./print-library";
+import { isCalibrating } from "./prints";
 import type { CardConfig, HomeAssistant, PrinterEntities } from "./types";
 
 export type ControlPage = "control" | "speed" | "skip" | "device" | "calibrate" | "confirm";
@@ -113,6 +114,7 @@ export function idleReason(printer: PrinterEntities): string | null {
   const status = printerStatus(printer);
   const fire = fireReason(printer);
   if (fire) return fire;
+  if (isCalibrating(printer)) return "Available when the calibration is done.";
   if (isPrintingStatus(status) || status === "paused") return "Available when no print is running.";
   if (isStarting(printer.helper?.start)) return "Wait: a print is being started.";
   if (awaitingFilamentAnswer(printer)) return "Answer the printer's filament question first.";

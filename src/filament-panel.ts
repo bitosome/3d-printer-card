@@ -66,6 +66,7 @@ import {
   type FilamentPage,
   type PanelView,
 } from "./panels";
+import { isCalibrating } from "./prints";
 import type { AmsUnit, ExternalSpool, PrinterEntities } from "./types";
 
 const DRYING_REASONS: Record<string, string> = {
@@ -281,7 +282,7 @@ export class FilamentPanel {
     const commands = controls && controlState(printer) === "ready";
     const format = this.context.format();
     const remain = spool.empty ? null : remaining(spool);
-    const printing = spool.active && isPrintingStatus(printerStatus(printer));
+    const printing = spool.active && isPrintingStatus(printerStatus(printer)) && !isCalibrating(printer);
     // Under a nozzle's own heading the side goes without saying.
     const place = "slot" in spool ? `Tray ${spool.slot}` : spool.nozzle ? "External spool" : spool.label;
     const name = spool.empty ? place : spoolName(spool);
