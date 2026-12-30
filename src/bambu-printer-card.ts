@@ -24,11 +24,12 @@ import {
 } from "@bitosome/ha-card-ui";
 import "./accessory-controls";
 import { CameraView } from "./camera-view";
-import { controlState } from "./commands";
+import { } from "./commands";
 import { PrinterControlPanels } from "./control-panels";
 import { DetailsPanel } from "./details-panel";
+import { FilamentPanel } from "./filament-panel";
 import { HistoryPanel } from "./history-panel";
-import { noPrinter, type DialogPage, type PanelContext, type PanelView } from "./panels";
+import { noPrinter, showsControls, type DialogPage, type PanelContext, type PanelView } from "./panels";
 import {
   powerChartId,
 } from "./power-chart";
@@ -74,7 +75,6 @@ import {
   type Tone,
 } from "./model";
 import type {
-  AmsTray,
   AmsUnit,
   CardConfig,
   ExternalSpool,
@@ -125,10 +125,20 @@ export class BambuPrinterCard extends LitElement {
   };
   private camera = new CameraView(this, { ...this.context, flow: () => this.flow });
   private flow: FamilyFlowController<DialogPage> = new FamilyFlowController<DialogPage>(this, {
-    guard: () => this.panels.guard(),
-    onClose: () => this.panels.closed(),
+    guard: (_intent, page) => page === "filament" ? this.filamentPanel.guard() : undefined,
+    onClose: () => {
+      this.controlPanel.closed();
+      this.filamentPanel.closed();
+    },
   });
-  private panels = new PrinterControlPanels(this, this.flow, this.context);
+  private controlPanel: PrinterControlPanels = new PrinterControlPanels(this, this.flow, this.context);
+  private filamentPanel: FilamentPanel = new FilamentPanel(this, {
+    ...this.context,
+    commands: this.controlPanel.commands,
+    confirm: (confirmation, opener) => this.controlPanel.confirm(confirmation, opener),
+    leave: (pages) => this.controlPanel.leave(pages),
+    feedback: (...sections) => this.controlPanel.feedback(...sections),
+  });
   private charts = new FamilyChartController(this);
   private records = new PrintRecords(this, {
     ...this.context,
@@ -146,7 +156,8 @@ export class BambuPrinterCard extends LitElement {
     this.config = next;
     if (previous === JSON.stringify(next)) return;
     this.flow.forceClose(false);
-    this.panels.reset();
+    this.controlPanel.reset();
+    this.filamentPanel.reset();
     this.camera.reset();
     this.records.reset();
     this.printer = null;
@@ -209,9 +220,8 @@ export class BambuPrinterCard extends LitElement {
     return printerStatus(this.printer);
   }
 
-  /** Printer commands are shown; the printer may still refuse them. */
   private get showControls(): boolean {
-    return this.config?.show_controls !== false;
+    return showsControls(this.config);
   }
 
   private get focusedElement(): HTMLElement | undefined {
@@ -233,7 +243,7 @@ export class BambuPrinterCard extends LitElement {
       return;
     }
     this.printer = next;
-    this.panels.settle();
+    this.controlPanel.settle();
     this.resetImageFailure(next);
     void this.camera.ensure();
     this.records.settle();
@@ -280,12 +290,15 @@ export class BambuPrinterCard extends LitElement {
         return this.historyPanel.view();
       case "details":
         return this.detailsPanel.view();
-      case "ams":
-        return { title: "AMS", content: this.printer ? this.renderAmsPage() : noPrinter(), wide: true };
       case "preview":
         return { title: "Print preview", content: this.printer ? this.renderPreview() : noPrinter(), wide: true };
+      case "ams":
+      case "tray":
+      case "drying":
+      case "filament":
+        return this.filamentPanel.view(page);
       default:
-        return this.panels.view(page);
+        return this.controlPanel.view(page);
     }
   }
 
@@ -420,7 +433,7 @@ export class BambuPrinterCard extends LitElement {
         }),
       );
     }
-    const question = this.showControls ? this.panels.filamentQuestion() : nothing;
+    const question = this.showControls ? this.controlPanel.filamentQuestion() : nothing;
     if (question !== nothing) notices.push(question as TemplateResult);
     for (const { details, ...item } of printerNotices(printer, question !== nothing)) {
       notices.push(
@@ -484,38 +497,10 @@ export class BambuPrinterCard extends LitElement {
 
   private renderOverviewPage(): TemplateResult {
     return html`
-      ${this.renderOverviewGrid()} ${this.showControls ? this.panels.jobRow() : nothing}
+      ${this.renderOverviewGrid()} ${this.showControls ? this.controlPanel.jobRow() : nothing}
       ${this.renderAccessories()} ${this.renderMetrics()}
       ${this.renderTelemetry()} ${this.historyPanel.powerTile()} ${this.renderAmsSummary()}
     `;
-  }
-
-  private renderAmsPage(): TemplateResult {
-    if (this.config?.show_ams === false) {
-      return html`<div class="empty-state">
-        <strong>AMS is hidden</strong>
-        <span>Set <code>show_ams: true</code> in the card editor to show AMS units.</span>
-      </div>`;
-    }
-    const ams = this.renderAms();
-    return html`<div class="ams-page">
-      ${ams === nothing
-        ? html`<div class="empty-state">
-            <strong>No AMS detected</strong>
-            <span
-              >This printer has not reported an AMS unit. Loaded external spools
-              would appear here.</span
-            >
-          </div>`
-        : ams}
-      ${this.showControls ? this.panels.dryingFeedback() : nothing}
-      <p class="hint">
-        ${this.showControls
-          ? this.panels.trayHint()
-          : "Tap a tray for its Home Assistant entity details."}
-        Remaining filament is reported by the AMS; a 0% estimate is not the same as an empty tray.
-      </p>
-    </div>`;
   }
 
   private renderSetup(
@@ -969,73 +954,6 @@ export class BambuPrinterCard extends LitElement {
     return html`<div class="telemetry family-telemetry family-surface">${cells}</div>`;
   }
 
-  private spoolButton(options: {
-    id: string;
-    label: string;
-    name: string;
-    type: string;
-    colors: string[];
-    remain: number | null;
-    remainEnabled: boolean;
-    empty: boolean;
-    active: boolean;
-  }): TemplateResult {
-    const remain =
-      options.remainEnabled && options.remain !== null && options.remain >= 0
-        ? Math.min(100, options.remain)
-        : null;
-    const meta = [
-      options.empty ? "No filament" : options.type || null,
-      remain !== null ? `${formatNumber(remain, 0, this.formatContext)}%` : null,
-      options.active ? "Active" : null,
-    ].filter((value): value is string => !!value);
-    const aria = [
-      options.label,
-      options.empty ? "empty" : options.name,
-      remain !== null ? `${formatNumber(remain, 0, this.formatContext)} percent remaining` : null,
-      options.active ? "active" : null,
-    ]
-      .filter((value): value is string => !!value)
-      .join(", ");
-    return html`<button
-      class="tray ${options.active ? "active" : ""} ${options.empty ? "empty" : ""}"
-      type="button"
-      title=${aria}
-      aria-label=${`${aria}. Open filament details`}
-      aria-haspopup="dialog"
-      @click=${() => this.showControls ? this.panels.openSpool(options.id) : this.moreInfo(options.id)}
-    >
-      <span
-        class="tray-swatch ${options.colors.length ? "" : "none"}"
-        style=${swatchStyle(options.colors)}
-        aria-hidden="true"
-      ></span>
-      <span class="tray-copy">
-        <span class="tray-name">${options.name}</span>
-        <span class="tray-meta">${meta.join(" · ")}</span>
-      </span>
-      ${remain !== null
-        ? html`<span class="tray-bar" aria-hidden="true"
-            ><span style=${`width:${remain}%`}></span
-          ></span>`
-        : nothing}
-    </button>`;
-  }
-
-  private trayButton(tray: AmsTray, unitLabel: string): TemplateResult {
-    return this.spoolButton({
-      id: tray.id,
-      label: `${unitLabel} tray ${tray.slot}`,
-      name: tray.name,
-      type: tray.type,
-      colors: tray.colors,
-      remain: tray.remain,
-      remainEnabled: tray.remainEnabled,
-      empty: tray.empty,
-      active: tray.active,
-    });
-  }
-
   private amsSummaryTile(unit: AmsUnit): TemplateResult {
     const focus =
       unit.trays.find((tray) => tray.active) ??
@@ -1162,106 +1080,6 @@ export class BambuPrinterCard extends LitElement {
         ${external.length ? this.externalSummaryTile(external) : nothing}
       </div>
     </section>`;
-  }
-
-  private renderAms(): TemplateResult | typeof nothing {
-    if (!this.config?.show_ams || !this.printer) return nothing;
-    const units = this.printer.ams;
-    // An empty external spool is where its filament gets set, so it shows once that is possible.
-    const editable = this.showControls && controlState(this.printer) === "ready";
-    const visibleExternal = this.printer.external.filter(
-      (spool) => !spool.empty || spool.active || (editable && !!spool.deviceId),
-    );
-    if (!units.length && !visibleExternal.length) return nothing;
-    const slots = units.reduce((total, unit) => total + unit.trays.length, 0);
-    const summary =
-      units.length > 0
-        ? `${units.length} unit${units.length > 1 ? "s" : ""} · ${slots} slot${slots === 1 ? "" : "s"}`
-        : "External filament";
-    return html`<section class="ams-section">
-      <div class="section-title">
-        <h2>AMS</h2>
-        ${stateChip({ label: summary, className: "section-chip" })}
-      </div>
-      <div class="ams-grid">
-        ${units.map((unit) => {
-          const temperature = formatTemperature(
-            entityNumber(unit.temperature), this.formatContext,
-          );
-          const humidity = formatPercent(entityNumber(unit.humidity), this.formatContext);
-          const environment = [
-            unit.temperature ? temperature : null,
-            unit.humidity ? humidity : null,
-          ]
-            .filter((value): value is string => !!value)
-            .join(" · ");
-          return html`<section
-            class="ams-card family-surface"
-            aria-label=${unit.label}
-          >
-            <div class="ams-head">
-              <span class="ams-name">${unit.label}</span>
-              ${unit.active
-                ? stateChip({ label: "Active", tone: "accent", className: "ams-state" })
-                : nothing}
-              ${environment
-                ? html`<span class="ams-env">${environment}</span>`
-                : nothing}
-            </div>
-            ${unit.drying
-              ? stateChip({
-                  label: `Drying${unit.dryingRemaining && unit.dryingRemaining > 0
-                    ? ` · ${formatDuration(unit.dryingRemaining * 60_000)}`
-                    : ""}`,
-                  icon: "mdi:hair-dryer-outline",
-                  tone: "warning",
-                  className: "ams-drying",
-                })
-              : nothing}
-            ${this.panels.unitDetails(unit, this.showControls)}
-            <div class="trays">
-              ${unit.trays.map((tray) => this.trayButton(tray, unit.label))}
-            </div>
-          </section>`;
-        })}
-        ${visibleExternal.length
-          ? html`<section
-              class="ams-card family-surface external-card"
-              aria-label="External filament"
-            >
-              <div class="ams-head">
-                <span class="ams-name"
-                  >${visibleExternal.length > 1
-                    ? "External spools"
-                    : "External spool"}</span
-                >
-                <span class="ams-env"
-                  >${visibleExternal.filter((spool) => spool.active).length
-                    ? "Active"
-                    : visibleExternal.some((spool) => !spool.empty) ? "Loaded" : "Empty"}</span
-                >
-              </div>
-              <div class="external-grid">
-                ${visibleExternal.map((spool) => this.externalButton(spool))}
-              </div>
-            </section>`
-          : nothing}
-      </div>
-    </section>`;
-  }
-
-  private externalButton(spool: ExternalSpool): TemplateResult {
-    return this.spoolButton({
-      id: spool.id,
-      label: spool.label,
-      name: spool.name,
-      type: spool.type,
-      colors: spool.colors,
-      remain: spool.remain,
-      remainEnabled: spool.remainEnabled,
-      empty: spool.empty,
-      active: spool.active,
-    });
   }
 
   private renderPreview(): TemplateResult {

@@ -1,69 +1,42 @@
 import { html, nothing, type TemplateResult } from "lit";
 import {
   FamilyFlowController,
-  UI_ICONS,
   actionPill,
-  asyncState,
   controlRow,
-  levelMeter,
   notice,
   rangeControl,
-  stateChip,
   togglePill,
   valueStepper,
 } from "@bitosome/ha-card-ui";
-import { CommandController, errorText, type CommandHost } from "./command-controller";
+import { CommandController, type CommandHost } from "./command-controller";
 import {
   JOG_STEPS,
-  MAX_DRY_HOURS,
   MAX_Z_JOG_MM,
-  MIN_DRY_TEMPERATURE,
   MIN_EXTRUDE_TEMPERATURE,
   awaitingFilamentAnswer,
-  canEditFilament,
   canExtrude,
-  canLoad,
   canMove,
   canSkip,
-  canStartDrying,
-  canUnload,
-  changesFilament,
   controlState,
-  dryingBlockedReasons,
-  dryingDefaults,
   extrudeCommand,
   fanCommand,
   fanPercent,
   filamentAnswerCommand,
-  filamentBusy,
   heatingOff,
   homeCommand,
   jobCommand,
-  loadCommand,
   machineCommand,
-  maxDryTemperature,
   moveCommand,
   numberCommand,
   optionCommand,
   options,
-  parseFilaments,
   printObjects,
   reached,
-  readTagCommand,
-  setFilamentCommand,
   skipCommand,
-  spools,
-  startDryingCommand,
-  stopDryingCommand,
   targetBounds,
   toggleCommand,
-  unloadCommand,
-  unloadReachesSpool,
   usable,
-  type DryingPlan,
-  type FilamentChoice,
   type PrinterCommand,
-  type Spool,
   type TemperatureTarget,
 } from "./commands";
 import {
@@ -74,40 +47,19 @@ import {
   formatTemperature,
   humanize,
   isActiveStatus,
-  isIdleStatus,
-  isPrintingStatus,
   printerStatus,
-  swatchStyle,
   unitOf,
 } from "./model";
-import { noPrinter, type ControlPage, type PanelContext, type PanelView } from "./panels";
-import type { AmsUnit, HassEntity, NamedEntity, PrinterEntities } from "./types";
-
-interface Confirmation {
-  title: string;
-  body: string;
-  action: string;
-  icon?: string;
-  destructive?: boolean;
-  command: PrinterCommand;
-  onSend?: () => void;
-  /** Pages to leave after sending; the confirmation itself is one. */
-  back?: number;
-}
-
-const DRYING_REASONS: Record<string, string> = {
-  task_occupied: "a print or another task is running",
-  insufficient_power: "there is not enough power",
-  insufficient_power_need_plugin_power: "the AMS needs its own power adapter",
-  ams_busy: "the AMS is busy",
-  filament_at_ams_outlet: "filament is in the AMS outlet; unload it first",
-  filament_at_ams_outlet_manual_unload: "filament is in the AMS outlet; pull it out by hand",
-  initiating_drying: "drying is already starting",
-  drying_in_progress: "it is already drying",
-  closing_drying: "drying is still stopping",
-  not_supported_in_2d_mode: "drying is not available in 2D mode",
-  upgrading: "a firmware update is running",
-};
+import {
+  idleReason,
+  noPrinter,
+  offReason,
+  type Confirmation,
+  type ControlPage,
+  type PanelContext,
+  type PanelView,
+} from "./panels";
+import type { HassEntity, NamedEntity, PrinterEntities } from "./types";
 
 const SPEED_NOTES: Record<string, string> = {
   silent: "50%",
@@ -118,7 +70,7 @@ const SPEED_NOTES: Record<string, string> = {
 
 const wholeWithin = (value: number, min: number, max: number) => Math.min(max, Math.max(min, Math.round(value)));
 
-/** Everything that commands the printer: templates, drafts and confirmations. */
+/** The control and skip pages, the job buttons, and the command queue and confirmation page every panel shares. */
 export class PrinterControlPanels {
   readonly commands: CommandController;
   private confirmation?: Confirmation;
@@ -130,16 +82,7 @@ export class PrinterControlPanels {
   private fansSent = new Map<string, number>();
   private nozzleSide?: string;
   private jogStep: number = 10;
-  private spoolId = "";
-  /** The spool the current filament command is for; its other pages stay quiet. */
-  private filamentTarget = "";
-  private dryingUnit?: { index: number; deviceId: string | null };
-  private dryingPlan?: DryingPlan;
   private skipIds = new Set<string>();
-  private filaments?: FilamentChoice[];
-  private filamentsLoading = false;
-  private filamentsError = "";
-  private filamentDraft?: { id: string; color: string; dirty: boolean };
 
   constructor(
     private host: CommandHost,
@@ -156,9 +99,6 @@ export class PrinterControlPanels {
   reset(): void {
     this.commands.reset();
     this.closed();
-    this.filaments = undefined;
-    this.filamentsError = "";
-    this.filamentsLoading = false;
   }
 
   closed(): void {
@@ -167,19 +107,7 @@ export class PrinterControlPanels {
     this.targetsSent.clear();
     this.fans.clear();
     this.fansSent.clear();
-    this.dryingPlan = undefined;
     this.skipIds.clear();
-    this.filamentDraft = undefined;
-  }
-
-  guard() {
-    return this.flow.current === "filament" && this.filamentDraft?.dirty
-      ? {
-          dirty: true,
-          message: "Discard the filament changes?",
-          discard: () => { this.filamentDraft = undefined; },
-        }
-      : undefined;
   }
 
   settle(): void {
@@ -273,68 +201,6 @@ export class PrinterControlPanels {
         }, event?.currentTarget as HTMLElement | undefined);
   }
 
-  // AMS ---------------------------------------------------------------------
-
-  /** Status, nozzle and drying of one unit, below its header. */
-  unitDetails(unit: AmsUnit, controls: boolean): TemplateResult | typeof nothing {
-    const printer = this.context.printer();
-    if (!printer) return nothing;
-    const status = unit.status && available(unit.status) && unit.status.state !== "idle" ? humanize(unit.status.state) : null;
-    const nozzle = unit.connectedNozzle && available(unit.connectedNozzle)
-      ? unit.connectedNozzle.state === "track_switch" ? "Track switch" : `${humanize(unit.connectedNozzle.state)} nozzle`
-      : null;
-    const facts = [nozzle, status].filter((value): value is string => !!value).join(" · ");
-    const dries = controls && !!unit.deviceId && maxDryTemperature(unit) !== null && controlState(printer) === "ready";
-    if (!facts && !dries) return nothing;
-    const mine = this.dryingUnit?.index === unit.index;
-    return html`<div class="ams-details">
-      ${facts ? html`<span class="ams-facts">${facts}</span>` : nothing}
-      ${dries
-        ? unit.drying
-          ? actionPill({
-              label: "Stop drying", icon: "mdi:stop", ariaLabel: `Stop drying ${unit.label}`,
-              pending: mine && this.commands.pending("drying.stop"), pendingLabel: "Stopping…",
-              disabled: this.commands.pending("drying"),
-              onClick: () => {
-                this.dryingUnit = { index: unit.index, deviceId: unit.deviceId };
-                void this.commands.send(stopDryingCommand(unit));
-              },
-            })
-          : actionPill({
-              label: "Dry filament", icon: "mdi:hair-dryer-outline", ariaLabel: `Dry filament in ${unit.label}`,
-              hasPopup: "dialog",
-              pending: mine && this.commands.pending("drying.start"), pendingLabel: "Starting…",
-              disabled: this.commands.pending("drying"),
-              onClick: () => this.openDrying(unit),
-            })
-        : nothing}
-    </div>`;
-  }
-
-  openSpool(id: string, opener?: HTMLElement): void {
-    this.spoolId = id;
-    this.context.open("tray", opener);
-  }
-
-  private spool(): { spool: Spool; label: string; unit?: AmsUnit } | null {
-    const printer = this.context.printer();
-    const spool = printer && spools(printer).find((item) => item.id === this.spoolId);
-    if (!printer || !spool) return null;
-    const unit = printer.ams.find((item) => item.trays.some((tray) => tray.id === spool.id));
-    return {
-      spool,
-      unit,
-      label: "slot" in spool ? `${unit?.label ?? "AMS"} tray ${spool.slot}` : spool.label,
-    };
-  }
-
-  private openDrying(unit: AmsUnit): void {
-    this.dryingUnit = { index: unit.index, deviceId: unit.deviceId };
-    const { temperature, hours, rotate } = dryingDefaults(unit);
-    this.dryingPlan = { temperature, hours, rotate };
-    this.context.open("drying");
-  }
-
   // Views -------------------------------------------------------------------
 
   view(page: ControlPage): PanelView {
@@ -348,25 +214,19 @@ export class PrinterControlPanels {
     switch (page) {
       case "confirm":
         return this.confirmView(printer);
-      case "tray":
-        return this.spoolView(printer);
-      case "drying":
-        return this.dryingView(printer);
       case "skip":
         return this.skipView(printer);
-      case "filament":
-        return this.filamentView(printer);
       default:
         return { title: "Printer control", content: this.controlContent(printer), wide: true };
     }
   }
 
-  private confirm(confirmation: Confirmation, opener?: HTMLElement): void {
+  confirm(confirmation: Confirmation, opener?: HTMLElement): void {
     this.confirmation = confirmation;
     this.context.open("confirm", opener);
   }
 
-  private leave(pages = 1): void {
+  leave(pages = 1): void {
     for (let index = 0; index < pages; index++) {
       if (this.flow.canBack) this.flow.back();
       else {
@@ -404,7 +264,7 @@ export class PrinterControlPanels {
     };
   }
 
-  private feedback(...sections: string[]): TemplateResult | typeof nothing {
+  feedback(...sections: string[]): TemplateResult | typeof nothing {
     const outcomes = sections.flatMap((section) => this.commands.sectionOutcomes(section));
     if (!outcomes.length) return nothing;
     return html`<div class="feedback">
@@ -454,7 +314,7 @@ export class PrinterControlPanels {
       ${state === "missing" || state === "blocked"
         ? notice({
             title: "Printer commands are off",
-            message: this.offReason(printer),
+            message: offReason(printer),
             tone: "warning",
           })
         : state === "offline"
@@ -468,23 +328,6 @@ export class PrinterControlPanels {
       ${ready && printer.deviceId ? this.motionSection(printer) : nothing}
       ${ready ? this.machineSection(printer) : nothing}
     </div>`;
-  }
-
-  private offReason(printer: PrinterEntities): string {
-    if (printer.hybridBlocked?.state === "on") {
-      return "The hybrid cloud connection blocks commands. Use the local connection in the Bambu Lab integration.";
-    }
-    return printer.deviceId
-      ? "Turn on Developer LAN mode on the printer, then reload the Bambu Lab integration in Home Assistant."
-      : "The status entity is not linked to a printer device in Home Assistant, so the card cannot tell which commands belong to it.";
-  }
-
-  /** What tapping a tray offers right now. */
-  trayHint(): string {
-    const printer = this.context.printer();
-    return printer && controlState(printer) === "ready"
-      ? "Tap a tray to load, unload or set its filament."
-      : "Tap a tray for its details.";
   }
 
   private jobSection(printer: PrinterEntities): TemplateResult | typeof nothing {
@@ -763,7 +606,7 @@ export class PrinterControlPanels {
   private motionSection(printer: PrinterEntities): TemplateResult {
     const allowed = canMove(printer);
     const busy = this.commands.pending("move");
-    const reason = this.idleReason(printer);
+    const reason = idleReason(printer);
     // A1-type printers move the head in Z; the others move the bed.
     const headMoves = /^A\d/i.test(printer.model);
     const zStep = Math.min(this.jogStep, MAX_Z_JOG_MM);
@@ -844,14 +687,6 @@ export class PrinterControlPanels {
     });
   }
 
-  private idleReason(printer: PrinterEntities): string | null {
-    const status = printerStatus(printer);
-    if (isPrintingStatus(status) || status === "paused") return "Available when no print is running.";
-    if (awaitingFilamentAnswer(printer)) return "Answer the printer's filament question first.";
-    if (filamentBusy(printer)) return `Wait for the filament change: ${humanize(printer.filamentChange?.state).toLowerCase()}.`;
-    return isIdleStatus(status) ? null : "Available when the printer is idle.";
-  }
-
   private machineSection(printer: PrinterEntities): TemplateResult | typeof nothing {
     const { beep, silence, alarm, refresh } = printer.controls;
     const pill = (action: "beep" | "silence" | "refresh", label: string, icon: string, entity: HassEntity | null) =>
@@ -879,266 +714,6 @@ export class PrinterControlPanels {
     return buttons.length
       ? this.section("Buzzer and data", [html`<div class="choice">${buttons}</div>`, this.feedback("machine")])
       : nothing;
-  }
-
-  // Spool -------------------------------------------------------------------
-
-  private spoolView(printer: PrinterEntities): PanelView {
-    const found = this.spool();
-    if (!found) {
-      return { title: "Filament", content: notice({ message: "This spool is no longer reported by the printer.", tone: "warning" }) };
-    }
-    const { spool, label, unit } = found;
-    const format = this.context.format();
-    const remain = spool.remainEnabled && spool.remain !== null && spool.remain >= 0 ? Math.min(100, spool.remain) : null;
-    const ready = controlState(printer) === "ready";
-    const busy = this.commands.pending("filament");
-    const mine = (id: string) => this.filamentTarget === spool.id && this.commands.pending(id);
-    const send = (command: PrinterCommand) => {
-      this.filamentTarget = spool.id;
-      void this.commands.send(command);
-    };
-    const reason = this.idleReason(printer);
-    const described = spool.nozzleMin !== null && spool.nozzleMax !== null;
-    const device = "deviceId" in spool ? spool.deviceId : unit?.deviceId ?? null;
-    const facts: [string, string][] = [
-      ["Type", spool.empty ? "Empty" : spool.type || "Not set"],
-      ...(spool.nozzleMin !== null && spool.nozzleMax !== null && !spool.empty
-        ? [["Nozzle temperature", `${formatNumber(spool.nozzleMin, 0, format)}–${formatNumber(spool.nozzleMax, 0, format)} °C`] as [string, string]]
-        : []),
-      ...("dryTemperature" in spool && spool.dryTemperature !== null && !spool.empty
-        ? [["Drying advice", `${formatNumber(spool.dryTemperature, 0, format)} °C${spool.dryHours ? ` · ${spool.dryHours} h` : ""}`] as [string, string]]
-        : []),
-      ...(spool.empty ? [] : [["Bambu tag", spool.tagged ? "Yes" : "No"] as [string, string]]),
-    ];
-    const hint = !ready
-      ? controlState(printer) === "offline" ? "The printer is offline. Commands return when it reconnects." : this.offReason(printer)
-      : reason ?? (!changesFilament(printer)
-        ? "Home Assistant cannot load or unload filament on this printer model. Use the printer's screen."
-        : spool.loaded
-        ? unloadReachesSpool(spool) ? null
-          : "Unload this spool on the printer's screen. Home Assistant would unload the right nozzle instead."
-        : spool.empty && "slot" in spool ? "Put a spool in this tray to load it."
-        : spool.empty || !described ? "Set the filament first, then load it."
-        : null);
-    return {
-      title: label,
-      content: html`<div class="modal-content">
-        <div class="spool-head">
-          <span class="tray-swatch ${spool.colors.length ? "" : "none"}" style=${swatchStyle(spool.colors)} aria-hidden="true"></span>
-          <span class="tray-copy"><strong>${spool.empty ? "No filament" : spool.name}</strong>
-            ${remain !== null ? html`<small>${formatNumber(remain, 0, format)}% left</small>` : nothing}</span>
-          ${spool.active ? stateChip({ label: "Active", tone: "accent" }) : spool.loaded ? stateChip({ label: "In nozzle", tone: "neutral" }) : nothing}
-        </div>
-        ${remain !== null ? levelMeter({ value: remain, label: "Filament left", valueText: `${remain}%` }) : nothing}
-        <section class="group family-surface"><h3>Filament</h3><div class="rows">
-          ${facts.map(([name, value]) => html`<div class="data-row"><span>${name}</span><b>${value}</b></div>`)}
-        </div></section>
-        ${ready ? html`<div class="choice">
-          ${spool.loaded
-            ? actionPill({
-                label: "Unload", icon: "mdi:arrow-up-bold-outline", pending: mine("filament.unload"),
-                pendingLabel: "Unloading…", disabled: busy || !device || !canUnload(printer, spool),
-                onClick: () => { if (device) send(unloadCommand(spool, device, label)); },
-              })
-            : actionPill({
-                label: "Load", icon: "mdi:arrow-down-bold-outline", emphasis: "primary", pending: mine("filament.load"),
-                pendingLabel: "Loading…", disabled: busy || !canLoad(printer, spool),
-                onClick: () => send(loadCommand(spool, label)),
-              })}
-          ${"slot" in spool && !spool.empty
-            ? actionPill({
-                label: "Read tag", icon: "mdi:nfc-variant", pending: mine("filament.tag"), pendingLabel: "Sending…",
-                disabled: busy || !canMove(printer) || spool.loaded,
-                onClick: () => send(readTagCommand(spool, label)),
-              })
-            : nothing}
-          ${!spool.tagged && printer.deviceId && !("slot" in spool && spool.empty)
-            ? actionPill({
-                label: "Set filament", icon: UI_ICONS.edit, hasPopup: "dialog",
-                pending: mine("filament.set"), pendingLabel: "Saving…",
-                disabled: busy || !canEditFilament(printer, spool),
-                onClick: () => this.openFilament(spool),
-              })
-            : nothing}
-        </div>` : nothing}
-        ${hint ? html`<p class="hint">${hint}</p>` : nothing}
-        ${ready && !spool.empty && !spool.loaded && !hint
-          ? html`<p class="hint">Loading heats the nozzle and swaps out the filament that is in it now. It takes a few minutes.</p>` : nothing}
-        ${this.feedback("filament")}
-        ${actionPill({ label: "Entity details", icon: UI_ICONS.details, className: "spool-details", onClick: () => this.context.moreInfo(spool.id) })}
-      </div>`,
-    };
-  }
-
-  private openFilament(spool: Spool): void {
-    this.filamentDraft = { id: spool.filamentId, color: spool.color || "#ffffff", dirty: false };
-    this.context.open("filament");
-    void this.loadFilaments();
-  }
-
-  private async loadFilaments(): Promise<void> {
-    const hass = this.context.hass();
-    const deviceId = this.context.printer()?.deviceId;
-    if (!hass || !deviceId || this.filaments || this.filamentsLoading) return;
-    this.filamentsLoading = true;
-    this.filamentsError = "";
-    this.host.requestUpdate();
-    try {
-      const result = await hass.callService("bambu_lab", "get_filament_data", { device_id: deviceId }, undefined, false, true);
-      if (this.context.printer()?.deviceId !== deviceId) return;
-      const list = parseFilaments((result as { response?: unknown } | undefined)?.response);
-      if (list.length) this.filaments = list;
-      else this.filamentsError = "The Bambu Lab integration returned no filaments.";
-    } catch (error) {
-      this.filamentsError = errorText(error);
-    } finally {
-      this.filamentsLoading = false;
-      this.host.requestUpdate();
-    }
-  }
-
-  private filamentView(printer: PrinterEntities): PanelView {
-    const found = this.spool();
-    const draft = this.filamentDraft;
-    if (!found || !draft) return { title: "Set filament", content: notice({ message: "This spool is no longer reported by the printer.", tone: "warning" }) };
-    const { spool, label } = found;
-    const choice = this.filaments?.find((item) => item.id === draft.id);
-    const types = [...new Set((this.filaments ?? []).map((item) => item.type))];
-    const allowed = canEditFilament(printer, spool);
-    const change = (patch: Partial<{ id: string; color: string }>) => {
-      this.filamentDraft = { ...draft, ...patch, dirty: true };
-      this.host.requestUpdate();
-    };
-    return {
-      title: `Set filament · ${label}`,
-      equalFooter: true,
-      content: html`<div class="modal-content">
-        ${allowed ? nothing : notice({ message: "Filament can be set when no print or filament change is running.", tone: "warning" })}
-        ${this.filamentsError
-          ? asyncState({ state: "error", message: this.filamentsError, onRetry: () => void this.loadFilaments() })
-          : !this.filaments
-            ? asyncState({ state: "loading", message: "Loading filaments…" })
-            : html`<div class="form-field">
-                <label for="filament-choice">Filament</label>
-                <select id="filament-choice" @change=${(event: Event) => change({ id: (event.target as HTMLSelectElement).value })}>
-                  ${choice ? nothing : html`<option value="" selected disabled>Choose a filament</option>`}
-                  ${types.map((type) => html`<optgroup label=${type}>
-                    ${this.filaments!.filter((item) => item.type === type).map((item) =>
-                      html`<option value=${item.id} ?selected=${item.id === draft.id}>${item.name}</option>`)}
-                  </optgroup>`)}
-                </select>
-              </div>
-              <div class="form-field">
-                <label for="filament-color">Colour</label>
-                <input id="filament-color" type="color" .value=${draft.color}
-                  @input=${(event: Event) => change({ color: (event.target as HTMLInputElement).value })} />
-              </div>
-              ${choice ? html`<p class="hint">${choice.type} · nozzle ${choice.min}–${choice.max} °C</p>` : nothing}`}
-      </div>`,
-      footer: html`${actionPill({ label: "Cancel", onClick: () => this.leave() })}
-        ${actionPill({
-          label: "Save", icon: UI_ICONS.check, emphasis: "primary",
-          disabled: !choice || !allowed || !(draft.dirty || !spool.filamentId),
-          onClick: () => {
-            const command = choice && setFilamentCommand(spool, choice, draft.color, label);
-            if (!command) return;
-            this.filamentDraft = { ...draft, dirty: false };
-            this.leave();
-            this.filamentTarget = spool.id;
-            void this.commands.send(command);
-          },
-        })}`,
-    };
-  }
-
-  // Drying ------------------------------------------------------------------
-
-  private dryingView(printer: PrinterEntities): PanelView {
-    const wanted = this.dryingUnit;
-    const unit = printer.ams.find((item) => item.index === wanted?.index && item.deviceId === wanted?.deviceId);
-    const plan = this.dryingPlan;
-    const max = unit ? maxDryTemperature(unit) : null;
-    if (!unit || !plan || max === null) {
-      return { title: "Dry filament", content: notice({ message: "This AMS is no longer reported by the printer.", tone: "warning" }) };
-    }
-    const reasons = dryingBlockedReasons(unit);
-    const { limit, unadvised } = dryingDefaults(unit);
-    const tooHot = limit?.dryTemperature != null && plan.temperature > limit.dryTemperature;
-    const update = (patch: Partial<DryingPlan>) => {
-      this.dryingPlan = { ...plan, ...patch };
-      this.host.requestUpdate();
-    };
-    const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, Math.round(value)));
-    return {
-      title: `Dry filament · ${unit.label}`,
-      equalFooter: true,
-      content: html`<div class="modal-content">
-        ${unit.drying
-          ? notice({ message: `${unit.label} is already drying.`, tone: "neutral" })
-          : reasons.length
-            ? notice({
-                title: "Drying cannot start",
-                message: `Reported by the AMS: ${reasons.map((reason) => DRYING_REASONS[reason] ?? "unknown reason").join("; ")}.`,
-                tone: "warning",
-              })
-            : nothing}
-        <section class="group family-surface control-group">
-          ${controlRow({
-            label: "Temperature", secondary: `${MIN_DRY_TEMPERATURE}–${max} °C for this unit`,
-            control: valueStepper({
-              label: "Drying temperature", value: String(plan.temperature), unit: "°C",
-              canDecrease: plan.temperature > MIN_DRY_TEMPERATURE, canIncrease: plan.temperature < max,
-              onStep: (direction) => update({ temperature: clamp(plan.temperature + direction * 5, MIN_DRY_TEMPERATURE, max) }),
-              field: { value: plan.temperature, min: MIN_DRY_TEMPERATURE, max, step: 1,
-                onChange: (value) => update({ temperature: clamp(value, MIN_DRY_TEMPERATURE, max) }) },
-            }),
-          })}
-          ${controlRow({
-            label: "Time", secondary: `Up to ${MAX_DRY_HOURS} hours`,
-            control: valueStepper({
-              label: "Drying time", value: String(plan.hours), unit: "h",
-              canDecrease: plan.hours > 1, canIncrease: plan.hours < MAX_DRY_HOURS,
-              onStep: (direction) => update({ hours: clamp(plan.hours + direction, 1, MAX_DRY_HOURS) }),
-            }),
-          })}
-          ${controlRow({
-            label: "Turn spools", secondary: "Dries more evenly. Spools must be free to turn.",
-            control: togglePill({
-              label: plan.rotate ? "On" : "Off", ariaLabel: "Turn spools while drying", pressed: plan.rotate,
-              onClick: () => update({ rotate: !plan.rotate }),
-            }),
-          })}
-        </section>
-        ${tooHot
-          ? notice({
-              title: "Hotter than advised",
-              message: `${limit!.name} in tray ${limit!.slot} should be dried at ${limit!.dryTemperature} °C or less. It can soften and stick.`,
-              tone: "warning",
-            })
-          : nothing}
-        ${unadvised.length
-          ? html`<p class="hint">No drying advice for ${unadvised.map((tray) => `${tray.name} in tray ${tray.slot}`).join(", ")}, so this starts at the lowest temperature. Check the spool label before raising it.</p>`
-          : limit && !tooHot
-            ? html`<p class="hint">Starts from the loaded spools: ${limit.name} in tray ${limit.slot} sets the ${limit.dryTemperature} °C limit.</p>`
-            : nothing}
-      </div>`,
-      footer: html`${actionPill({ label: "Cancel", onClick: () => this.leave() })}
-        ${actionPill({
-          label: "Start drying", icon: "mdi:hair-dryer-outline", emphasis: "primary",
-          disabled: !canStartDrying(printer, unit) || this.commands.pending("drying"),
-          onClick: () => {
-            const command = startDryingCommand(unit, plan);
-            if (!command) return;
-            this.leave();
-            void this.commands.send(command);
-          },
-        })}`,
-    };
-  }
-
-  dryingFeedback(): TemplateResult | typeof nothing {
-    return this.feedback("drying", "filament");
   }
 
   // Skip objects ------------------------------------------------------------

@@ -1,10 +1,14 @@
+import type { TemplateResult, nothing } from "lit";
 import { notice } from "@bitosome/ha-card-ui";
-import type { FormatContext } from "./model";
+import type { CommandController } from "./command-controller";
+import { awaitingFilamentAnswer, filamentBusy, type PrinterCommand } from "./commands";
+import { humanize, isIdleStatus, isPrintingStatus, printerStatus, type FormatContext } from "./model";
 import type { CardConfig, HomeAssistant, PrinterEntities } from "./types";
 
-export type ControlPage = "control" | "confirm" | "tray" | "drying" | "skip" | "filament";
+export type ControlPage = "control" | "confirm" | "skip";
+export type FilamentPage = "ams" | "tray" | "drying" | "filament";
 /** Every page of the card's one dialog. */
-export type DialogPage = "history" | "details" | "preview" | "ams" | ControlPage;
+export type DialogPage = "history" | "details" | "preview" | ControlPage | FilamentPage;
 
 /** What a panel may read and do: closures, so a panel never touches the card itself. */
 export interface PanelContext {
@@ -14,6 +18,29 @@ export interface PanelContext {
   format(): FormatContext;
   open(page: DialogPage, opener?: HTMLElement): void;
   moreInfo(entityId?: string | null): void;
+}
+
+/** What the confirmation page asks before a command is sent. */
+export interface Confirmation {
+  title: string;
+  body: string;
+  action: string;
+  icon?: string;
+  destructive?: boolean;
+  command: PrinterCommand;
+  onSend?: () => void;
+  /** Pages to leave after sending; the confirmation itself is one. */
+  back?: number;
+}
+
+/** For panels that send commands: all share one queue and one confirmation page. */
+export interface CommandContext extends PanelContext {
+  commands: CommandController;
+  confirm(confirmation: Confirmation, opener?: HTMLElement): void;
+  /** Goes back this many pages (one unless told otherwise); past the first page the dialog closes. */
+  leave(pages?: number): void;
+  /** What became of the last commands of these sections ("job", "filament", …). */
+  feedback(...sections: string[]): TemplateResult | typeof nothing;
 }
 
 /** One dialog page, as `renderFamilyDialog` wants it. */
@@ -29,3 +56,25 @@ export interface PanelView {
 
 export const noPrinter = () =>
   notice({ message: "Printer data is unavailable. It will return when the entity reconnects.", tone: "warning" });
+
+/** Printer commands are shown; the printer may still refuse them. */
+export const showsControls = (config: CardConfig | undefined) => config?.show_controls !== false;
+
+/** Why the printer takes no commands at all. */
+export function offReason(printer: PrinterEntities): string {
+  if (printer.hybridBlocked?.state === "on") {
+    return "The hybrid cloud connection blocks commands. Use the local connection in the Bambu Lab integration.";
+  }
+  return printer.deviceId
+    ? "Turn on Developer LAN mode on the printer, then reload the Bambu Lab integration in Home Assistant."
+    : "The status entity is not linked to a printer device in Home Assistant, so the card cannot tell which commands belong to it.";
+}
+
+/** Why the printer cannot move or change filament now. */
+export function idleReason(printer: PrinterEntities): string | null {
+  const status = printerStatus(printer);
+  if (isPrintingStatus(status) || status === "paused") return "Available when no print is running.";
+  if (awaitingFilamentAnswer(printer)) return "Answer the printer's filament question first.";
+  if (filamentBusy(printer)) return `Wait for the filament change: ${humanize(printer.filamentChange?.state).toLowerCase()}.`;
+  return isIdleStatus(status) ? null : "Available when the printer is idle.";
+}
