@@ -350,23 +350,6 @@ export function answerQuestion(error: BlockingError, { action, atPrinter }: Erro
   return effect ? { title: `${ERROR_ANSWERS[action]}?`, body: `${problem} ${effect}` } : null;
 }
 
-export function answerErrorCommand(printer: PrinterEntities, answer: ErrorAnswer): PrinterCommand | null {
-  const code = printer.helper?.error?.code;
-  if (!code) return null;
-  return helperCommand(printer, {
-    // With the code: the same answer to the next error is another command.
-    id: `error.${code}.${answer.action}`,
-    label: ERROR_ANSWERS[answer.action],
-    feature: "answer_error",
-    service: "answer_error",
-    data: { code, action: answer.action, ...(answer.atPrinter ? { at_printer: true } : {}) },
-    // An answer belongs to the error it was given to, never to the next one.
-    allowed: (now) => now.helper?.error?.code === code &&
-      now.helper.error.answers.some((item) => item.action === answer.action),
-    confirmed: (now) => !!now.helper && now.helper.error?.code !== code,
-  });
-}
-
 /** A start is under way. The printer shows it as a print only once it has begun. */
 export const isStarting = (start: PrintStart | undefined): boolean =>
   start?.state === "checking" || start?.state === "uploading" || start?.state === "starting";

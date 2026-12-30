@@ -561,6 +561,23 @@ await mount("error", {}, () => set(controlId("button", "resume"), "unavailable")
   assert.ok(!$(".notices"));
   assert.equal(calls.length, 1, "nothing is sent twice");
 }
+
+// Resume and Ignore let a paused print go on. Without one the printer takes neither.
+for (const status of ["finish", "failed", "idle", "running", "pause"]) {
+  const job = (state) => simulate(hass, previewPrefix, (kind, suffix) => `${kind}.workshop_${previewPrefix}_${suffix}`, "scenario", state);
+  await mount("error", {}, () => {
+    helper.report("0300_800B", "The cutter is stuck.",
+      [{ action: "resume", at_printer: true }, { action: "ignore", at_printer: true }, { action: "dismiss", at_printer: false }]);
+    job(status);
+  });
+  assert.deepEqual($$(".notices button").map(words), status === "pause" ? ["Ignore and continue", "Clear message"] : ["Clear message"], status);
+}
+await click("Ignore and continue", ".notices");
+simulate(hass, previewPrefix, (kind, suffix) => `${kind}.workshop_${previewPrefix}_${suffix}`, "scenario", "failed");
+push();
+await settle();
+assert.equal(named("Ignore and continue", "dialog").disabled, true, "the print has ended while the question was open");
+assert.deepEqual(calls, []);
 pass("an error offers the printer's own answers");
 
 await mount("error", {}, () => helper.report("0700_8003", "The filament did not come out of the extruder.", [{ action: "retry", at_printer: false }]));

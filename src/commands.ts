@@ -6,7 +6,7 @@
  * against the state at that moment, so a confirmation left open cannot act on a
  * printer that has since moved on.
  */
-import { helperCan, helperCommand, isStarting, supports, type Side } from "./bambu-control.js";
+import { ERROR_ANSWERS, helperCan, helperCommand, isStarting, supports, type ErrorAnswer, type Side } from "./bambu-control.js";
 import {
   asNumber,
   available,
@@ -298,6 +298,25 @@ export function filamentAnswerCommand(printer: PrinterEntities, answer: "retry" 
     printer,
     { confirmed: (now) => ready(now) && !awaitingFilamentAnswer(now), timeoutMs: 30_000 },
   );
+}
+
+/** What to ask before it: `answerQuestion`. */
+export function answerErrorCommand(printer: PrinterEntities, answer: ErrorAnswer): PrinterCommand | null {
+  const code = printer.helper?.error?.code;
+  if (!code) return null;
+  return helperCommand(printer, {
+    // With the code: the same answer to the next error is another command.
+    id: `error.${code}.${answer.action}`,
+    label: ERROR_ANSWERS[answer.action],
+    feature: "answer_error",
+    service: "answer_error",
+    data: { code, action: answer.action, ...(answer.atPrinter ? { at_printer: true } : {}) },
+    // An answer belongs to the error it was given to, never to the next one. These two let a paused print go on.
+    allowed: (now) => now.helper?.error?.code === code &&
+      now.helper.error.answers.some((item) => item.action === answer.action) &&
+      (!["resume", "ignore"].includes(answer.action) || printerStatus(now) === "paused"),
+    confirmed: (now) => !!now.helper && now.helper.error?.code !== code,
+  });
 }
 
 const service = (

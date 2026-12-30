@@ -3,8 +3,9 @@ import assert from "node:assert/strict";
 import { hass, cardConfig, helper, helperEntity, previewPrefix, applyScenario } from "../preview/states.js";
 import { PRINTER_DEVICE } from "../preview/printer-sim.js";
 import {
-  answerErrorCommand, answerQuestion, cancelStartCommand, fetchPlan, fetchPrints, findHelper, helperCommand, helperReason, supports,
+  answerQuestion, cancelStartCommand, fetchPlan, fetchPrints, findHelper, helperCommand, helperReason, supports,
 } from "../test-build/bambu-control.js";
+import { answerErrorCommand } from "../test-build/commands.js";
 import { errorText } from "../test-build/error-text.js";
 import { resolvePrinter } from "../test-build/model.js";
 import { nozzleLayout } from "../test-build/nozzles.js";
@@ -89,6 +90,8 @@ await check("answers belong to the error they were given to", () => {
   assert.deepEqual(resume.data, { device_id: PRINTER_DEVICE, code: "0500_8051", action: "resume", at_printer: true });
   assert.equal(ignore.allowed(printer), true);
   assert.equal(ignore.confirmed(printer), false);
+  const ended = { ...printer, printer: { ...printer.printer, state: "failed" } };
+  assert.deepEqual([ignore, resume].map((command) => command.allowed(ended)), [false, false], "no paused print is there to go on");
   patch("printer_error", "0300_8001", { message: null, actions: [{ action: "ignore", at_printer: true }] });
   assert.equal(ignore.allowed(resolve()), false, "the next error needs its own answer");
   patch("printer_error", "none", { actions: [] });

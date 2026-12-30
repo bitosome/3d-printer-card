@@ -13,14 +13,13 @@ import {
   tileGlow,
 } from "@bitosome/ha-card-ui";
 import {
-  answerErrorCommand,
   answerQuestion,
   isStarting,
   type BlockingError,
   type ErrorAnswer,
   type SavedPrint,
 } from "./bambu-control";
-import { changingFilament, filamentBusy, showsJobControls, usable } from "./commands";
+import { answerErrorCommand, changingFilament, filamentBusy, showsJobControls, usable } from "./commands";
 import type { PrinterControlPanels } from "./control-panels";
 import {
   available,
@@ -244,13 +243,13 @@ export class OverviewPanel {
     return error.answers.flatMap((answer) => {
       if (answer.action === "resume" && resumes) return [];
       const command = answerErrorCommand(printer, answer);
-      if (!command) return [];
+      if (!command?.allowed(printer)) return [];
       return [{
         label: command.label,
         hasPopup: answerQuestion(error, answer) ? "dialog" as const : undefined,
         pending: commands.pending(command.id),
         pendingLabel: "Waiting for the printer…",
-        disabled: commands.pending("error") || !command.allowed(printer),
+        disabled: commands.pending("error"),
         onClick: (event?: Event) => this.answer(answer, error, event),
       }];
     });
