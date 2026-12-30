@@ -7,8 +7,8 @@ for (const key of ["window", "document", "Document", "DocumentFragment", "custom
 }
 globalThis.requestAnimationFrame = (callback) => setTimeout(() => callback(Date.now()), 0);
 
-const { hass, cardConfig, helper, helperEntity, previewPrefix, applyScenario } = await import("../preview/states.js");
-const { PRINTER_DEVICE } = await import("../preview/printer-sim.js");
+const { hass, cardConfig, controlId, helper, helperEntity, previewPrefix, applyScenario } = await import("../preview/states.js");
+const { simulate, PRINTER_DEVICE } = await import("../preview/printer-sim.js");
 await import("../dist/bambu-printer-card.js");
 
 const original = hass.states;
@@ -497,7 +497,9 @@ pass("wrong trays are told while the print still runs");
   const lid = "data:image/svg+xml,lid";
   const both = async (message) => {
     const result = structuredClone(await helper.read({ ...message, plate: 1 }));
-    if (message.type.endsWith("/plan")) return { ...result, print: { ...result.print, plate: message.plate } };
+    if (message.type.endsWith("/plan")) {
+      return { ...result, print: { ...result.print, plate: message.plate, plate_name: message.plate === 2 ? "Lid" : null } };
+    }
     const { prints } = result;
     prints.splice(prints.findIndex(({ path }) => path === STAND) + 1, 0,
       { ...prints.find(({ path }) => path === STAND), plate: 2, plate_name: "Lid", picture: lid });
@@ -506,7 +508,11 @@ pass("wrong trays are told while the print still runs");
   await mount("idle");
   answer = both;
   await press($('[data-nav="prints"]'));
+  await press($$("dialog .print-tile").find((button) => /Phone stand ?Lid/.test(words(button))));
+  assert.match(words($("dialog .start-summary")), /^Phone stand ?Lid ?2 h/, "the last look before the start says which plate");
+  await click("Cancel");
   await press($$("dialog .print-tile").find((button) => /Phone stand ?Plate 1/.test(words(button))));
+  assert.match(words($("dialog .start-summary")), /^Phone stand ?Plate 1 ?2 h/);
   await tick();
   // The other plate is started from another phone.
   await start("uploading", { start_id: "s9", path: STAND, plate: 2, title: "Phone stand", progress: 5 });
@@ -514,20 +520,28 @@ pass("wrong trays are told while the print still runs");
   assert.match(dialog(), /Another print is being started/);
   await close();
   assert.equal($(".hero-art img").getAttribute("src"), lid);
+  assert.equal(words($(".hero-task")), "Phone stand, Lid");
   await press($(".hero-art"));
   assert.equal($("dialog img").getAttribute("src"), lid);
+  assert.equal(words($("dialog .preview-caption")), "Phone stand, Lid");
   await close();
   await press($('[data-nav="prints"]'));
+  assert.match(words($("dialog .modal-content .family-navigation-row")), /^Starting Phone stand, Lid/);
   await press($("dialog .modal-content .family-navigation-row"));
   assert.equal(title(), "Starting print");
+  assert.match(words($("dialog .start-summary")), /^Phone stand ?Lid/);
   assert.equal($("dialog .print-art img").getAttribute("src"), lid);
   pass("a start is about one plate of its file");
 
   // Afterwards the printer tells only the name, which all plates share.
-  const again = async (plate) => {
+  /** `after`: how long after the shown print began this start was over, in seconds. */
+  const again = async (plate, { state = "started", after = 20, ...more } = {}) => {
     await mount("idle", () => {
+      const began = new Date(Math.floor((Date.now() - 2 * 3_600_000) / 60_000) * 60_000);
       helper.set(`sensor.${previewPrefix}_task_name`, "318220-Phone stand");
-      helper.start("started", { start_id: "s9", path: STAND, plate, title: "Phone stand", task_name: "318220-Phone stand" });
+      helper.set(`sensor.${previewPrefix}_start_time`, began.toISOString());
+      helper.start(state, { start_id: "s9", path: STAND, plate, title: "Phone stand", task_name: "318220-Phone stand", ...more });
+      helper.set(helperEntity("print_start"), state, { changed_at: new Date(+began + after * 1000).toISOString() });
     });
     answer = both;
     // The list is read again after a lost connection.
@@ -538,15 +552,68 @@ pass("wrong trays are told while the print still runs");
     card.records.overview = null;
     push();
     await settle();
+    const name = words($(".hero-task"));
+    const facts = words($(".hero-facts"));
     await click("Print again", "ha-card");
+    return { name, facts };
   };
-  await again(2);
-  assert.equal(title(), "Start print");
-  assert.equal($("dialog .print-art img").getAttribute("src"), lid);
-  await again(null);
-  assert.equal(title(), "Prints", "nobody knows which plate it was, so someone has to choose");
-  assert.match(dialog(), /“Phone stand” has several plates\. Choose one\./);
+  for (const more of [{}, { after: 90 }, { after: 100, state: "unconfirmed", code: "not_confirmed" }, { state: "failed", code: "wrong_trays" }]) {
+    const { name, facts } = await again(2, more);
+    assert.equal(name, "Phone stand, Lid", JSON.stringify(more));
+    assert.match(facts, /blue PETG/);
+    assert.equal(title(), "Start print");
+    assert.equal($("dialog .print-art img").getAttribute("src"), lid);
+  }
+  for (const [plate, more, why] of [
+    [null, {}, "Bambu Control does not tell the plate"],
+    [2, { after: -5 * 3600 }, "the print was started at the printer, hours after the last start from here"],
+    [2, { after: 3 * 3600 }, "the start came after the print"],
+    [2, { state: "failed", code: "printer_refused" }, "the start became no print"],
+    [2, { state: "cancelled" }, "the start was cancelled"],
+  ]) {
+    const { name, facts } = await again(plate, more);
+    assert.equal(name, "Phone stand", why);
+    assert.doesNotMatch(facts, /PETG/, why);
+    assert.equal(title(), "Prints", "nobody knows which plate it was, so someone has to choose");
+    assert.match(dialog(), /“Phone stand” has several plates\. Choose one\./);
+  }
   pass("Print again never guesses the plate");
+}
+
+{
+  // Files saved one plate at a time, and one file with two plates. The history names each print it knows.
+  const tidy = (size, plate_name, plate = 1, path = `cache/${size}-Desk tidy_${plate_name}.gcode.3mf`) => ({
+    path, title: "Desk tidy", plate_name, plate, saved_at: new Date().toISOString(), size, seconds: 3600, grams: 20,
+    filaments: [{ filament: 1, type: "PLA", color: "#C12E1F", grams: 20, nozzle: "left" }],
+    plate_type: null, plate_type_name: null, objects: 1, picture: null, problem: null,
+  });
+  const box = (plate) => ({ ...tidy(300300, null, plate, "cache/300300-Box.gcode.3mf"), title: "Box" });
+  await mount("idle", () => helper.set(`sensor.${previewPrefix}_task_name`, "Desk tidy_Lid"));
+  answer = async () => ({ prints: [tidy(100100, "Tray"), tidy(200200, "Lid"), box(1), box(2)], timelapses: [], skipped: 0 });
+  await card.library.load();
+  await settle();
+  await click("Details", "nav");
+  assert.match(dialog(), /Task ?Desk tidy, Lid/);
+  await click("Print historyTime and electricity cost of each print");
+  const began = Date.now() - 2 * 3_600_000;
+  const session = (task, start) => ({ task, start, end: start + 3_600_000, status: "finished", open: false, partialStart: false, partialEnd: false });
+  await start("started", { start_id: "s9", path: "cache/300300-Box.gcode.3mf", plate: 2, title: "Box", task_name: "300300-Box" });
+  helper.set(helperEntity("print_start"), "started", { changed_at: new Date(began + 25_000).toISOString() });
+  push();
+  card.records.history = { ...card.records.history, sessions: [
+    session("Desk tidy_Tray", began - 90 * 3_600_000), session("Desk tidy_Lid", began - 60 * 3_600_000),
+    session("300300-Box", began - 30 * 3_600_000), session("300300-Box", began),
+  ] };
+  await settle();
+  assert.deepEqual($$("dialog .record-copy strong").map(words), ["Box, Plate 2", "Box", "Desk tidy, Lid", "Desk tidy, Tray"],
+    "only the print that began with the start has its plate");
+  await close();
+  simulate(hass, previewPrefix, controlId, "scenario", "running");
+  push();
+  await settle();
+  await click("Stop print", "ha-card");
+  assert.match(dialog(), /“Desk tidy, Lid” will be cancelled/);
+  pass("history, Details and the questions say which plate it was, where that is known");
 }
 
 {

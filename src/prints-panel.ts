@@ -41,7 +41,7 @@ export class PrintsPanel {
   private query = "";
   private filter = ALL;
   /** The print someone wanted to repeat, when its file could not be found. */
-  private missing = "";
+  private missing: { task: string; began: number | null } | null = null;
   /** Routes carry no parameters, so the page remembers which video it shows. */
   private videoId = "";
 
@@ -54,12 +54,12 @@ export class PrintsPanel {
   closed(): void {
     this.query = "";
     this.filter = ALL;
-    this.missing = "";
+    this.missing = null;
   }
 
   /** The page opens because this print is not in the list, or not known by its plate. */
-  lookFor(task: string): void {
-    this.missing = task;
+  lookFor(task: string, began: number | null): void {
+    this.missing = { task, began };
   }
 
   view(page: Exclude<PrintPage, "start">): PanelView {
@@ -86,12 +86,15 @@ export class PrintsPanel {
     const { list, loading, error } = library;
     const startable = startsPrints(printer, this.context.config());
     const reason = startable && printer.helper ? helperReason(printer.helper) : null;
-    const missing = this.missing && list && !loading && !library.named(this.missing);
-    const why = library.file(this.missing) ? "has several plates. Choose one." : "is not among the saved prints. Choose another one.";
+    const { missing } = this;
+    const lost = missing && list && !loading && !library.named(missing.task, missing.began)
+      ? `“${library.title(missing.task, missing.began)}” ${library.file(missing.task)
+          ? "has several plates. Choose one." : "is not among the saved prints. Choose another one."}`
+      : null;
     return html`<div class="modal-content">
       ${startable ? this.startRow(printer) : nothing}
       ${reason ? notice({ title: "No print can start now", message: reason, tone: "warning" }) : nothing}
-      ${missing ? notice({ message: `“${this.context.printTitle(this.missing)}” ${why}` }) : nothing}
+      ${lost ? notice({ message: lost }) : nothing}
       ${error ? asyncState({ state: "error", message: error, onRetry: () => void library.load(), retrying: loading }) : nothing}
       ${list && (list.prints.length || list.timelapses.length)
         ? this.results(list, startable)
@@ -110,7 +113,7 @@ export class PrintsPanel {
     const print = isStarting(start) ? this.context.library.started() : null;
     return print
       ? navigationRow({
-          label: `Starting ${print.title}`,
+          label: `Starting ${this.context.library.startTitle()}`,
           secondary: startStep(start, this.context.format()).text,
           icon: "mdi:play",
           tone: "accent",

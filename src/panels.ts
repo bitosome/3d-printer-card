@@ -20,8 +20,8 @@ export interface PanelContext {
   config(): CardConfig | undefined;
   printer(): PrinterEntities | null;
   format(): FormatContext;
-  /** What to call the print behind the name the printer shows; empty without a name. */
-  printTitle(task: string | null | undefined): string;
+  /** What to call the print behind the name the printer shows; empty without a name. `begun`: when it began, if known. */
+  printTitle(task: string | null | undefined, begun: number | null): string;
   open(page: DialogPage, opener?: HTMLElement): void;
   moreInfo(entityId?: string | null): void;
 }

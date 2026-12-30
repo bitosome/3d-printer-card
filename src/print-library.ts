@@ -3,7 +3,7 @@ import { fetchPrints, supports, type PrintList, type SavedPrint } from "./bambu-
 import { errorText } from "./error-text";
 import { isActiveStatus, printerStatus } from "./model";
 import type { PanelContext } from "./panels";
-import { isAbout, printNamed, taskTitle } from "./prints";
+import { became, hasMorePlates, isAbout, plateLabel, printNamed, taskTitle } from "./prints";
 import { reactive } from "./reactive";
 
 const HOUR = 60 * 60_000;
@@ -126,22 +126,41 @@ export class PrintLibrary implements ReactiveController {
 
   /** The saved file behind the name the printer shows, as one of its plates. */
   file(task: string | null | undefined): SavedPrint | null {
-    const start = this.context.printer()?.helper?.start;
-    return (task && start?.taskName === task && this.started()) || printNamed(this.list?.prints ?? [], task ?? "");
+    return printNamed(this.list?.prints ?? [], task ?? "");
   }
 
-  /** The saved print behind the name the printer shows; null too when the file has several plates and nobody says which it was. */
-  named(task: string | null | undefined): SavedPrint | null {
-    const print = this.file(task);
+  /**
+   * The saved print behind the name the printer shows. All plates of a file share it, so of several plates it is the one
+   * that Bambu Control started when this print began, and else null.
+   */
+  named(task: string | null | undefined, begun: number | null): SavedPrint | null {
     const start = this.context.printer()?.helper?.start;
-    if (!print || (start?.taskName === task && start?.plate === print.plate)) return print;
-    return this.list!.prints.some(({ path, plate }) => path === print.path && plate !== print.plate) ? null : print;
+    const own = start && start.plate !== null && became(start, task ?? "", begun) ? this.started() : null;
+    const print = own ?? this.file(task);
+    return print && (own || !hasMorePlates(print, this.list!.prints)) ? print : null;
+  }
+
+  plate(print: SavedPrint): string {
+    return plateLabel(print, this.list?.prints ?? []);
+  }
+
+  private name(print: SavedPrint): string {
+    return [print.title, this.plate(print)].filter(Boolean).join(", ");
   }
 
   /** What to call the print behind the name the printer shows; empty without a name. */
-  title(task: string | null | undefined): string {
+  title(task: string | null | undefined, begun: number | null): string {
+    const print = this.named(task, begun);
+    if (print) return this.name(print);
     const helper = this.context.printer()?.helper;
     if (task && helper?.start.title && helper.start.taskName === task) return helper.start.title;
     return this.file(task)?.title || taskTitle(task ?? "", !!helper);
+  }
+
+  /** What to call the print that Bambu Control starts now, or has started last. */
+  startTitle(): string {
+    const start = this.context.printer()?.helper?.start;
+    const print = this.started();
+    return print && start?.plate !== null ? this.name(print) : start?.title ?? "";
   }
 }

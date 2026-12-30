@@ -69,6 +69,7 @@ import {
   humanize,
   isActiveStatus,
   onFire,
+  parseTime,
   printerStatus,
   unitOf,
 } from "./model";
@@ -272,7 +273,7 @@ export class PrinterControlPanels {
     const printer = this.context.printer();
     const command = printer && jobCommand(printer, action);
     if (!printer || !command) return;
-    const title = available(printer.task) && this.context.printTitle(printer.task!.state);
+    const title = available(printer.task) && this.context.printTitle(printer.task!.state, parseTime(printer.start?.state));
     const task = title ? `“${title}”` : "The current print";
     this.confirm(action === "stop"
       ? {

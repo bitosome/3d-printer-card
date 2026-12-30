@@ -310,7 +310,7 @@ export class HistoryPanel {
         ? "Paused"
         : "In progress"
       : statusLabel(session.status);
-    const task = this.context.printTitle(session.task) || "Print";
+    const task = this.context.printTitle(session.task, session.start) || "Print";
     const cost =
       quote && quote.pricedEnergy > 0 && records.costConfigured
         ? records.cost(quote.cost)

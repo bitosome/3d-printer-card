@@ -66,11 +66,13 @@ export function findPrints(prints: readonly SavedPrint[], query: string, filter:
 export const findTimelapses = (timelapses: readonly Timelapse[], query: string): Timelapse[] =>
   timelapses.filter(({ title }) => holds(query, title));
 
+/** Its file has more plates than this one. */
+export const hasMorePlates = (print: SavedPrint, prints: readonly SavedPrint[]): boolean =>
+  prints.some(({ path, plate }) => path === print.path && plate !== print.plate);
+
 /** The plate's name, or its number where the file has several. */
-export function plateLabel(print: SavedPrint, prints: readonly SavedPrint[]): string {
-  if (print.plate_name) return print.plate_name;
-  return prints.some(({ path, plate }) => path === print.path && plate !== print.plate) ? `Plate ${print.plate}` : "";
-}
+export const plateLabel = (print: SavedPrint, prints: readonly SavedPrint[]): string =>
+  print.plate_name || (hasMorePlates(print, prints) ? `Plate ${print.plate}` : "");
 
 /** A name without the characters that files cannot have, as the slicer leaves them out. */
 const nameKey = (name: string) => name.replace(/[<>[\]:/\\|?*"]/g, "").trim().toLowerCase();
@@ -242,6 +244,17 @@ export function startStep(start: PrintStart | undefined, format: FormatContext):
 /** The print runs, but perhaps not from the chosen trays. This matters while it prints. */
 export const runsWrong = ({ state, code }: PrintStart): boolean =>
   (state === "failed" || state === "unconfirmed") && (code === "wrong_trays" || code === "trays_unknown");
+
+const MINUTE = 60_000;
+
+/**
+ * This start became the print of this name that began then. Bambu Control follows a start for a minute and a half at most,
+ * and the Bambu Lab integration rounds the time a print began down to the minute.
+ */
+export const became = (start: PrintStart, task: string, begun: number | null): boolean =>
+  !!task && start.taskName === task && begun !== null && start.changedAt !== null &&
+  (start.state === "starting" || start.state === "started" || start.state === "unconfirmed" || runsWrong(start)) &&
+  begun > start.changedAt - 3 * MINUTE && begun < start.changedAt + MINUTE;
 
 /** The printer has this print: from here on its own status says how it goes. */
 export function hasBegun(printer: PrinterEntities): boolean {

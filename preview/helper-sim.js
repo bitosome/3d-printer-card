@@ -248,6 +248,7 @@ export function createHelper({ hass, prefix, control, job, changed, pace = 700 }
       () => {
         set(own("sensor", "task_name"), task);
         set(own("sensor", "print_progress"), 0);
+        set(own("sensor", "start_time"), new Date(Math.floor(Date.now() / 60_000) * 60_000).toISOString());
         set(own("sensor", "end_time"), new Date(Date.now() + (print.seconds ?? 3600) * 1000).toISOString());
         job("running");
         start("started");

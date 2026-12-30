@@ -133,9 +133,9 @@ export class DetailsPanel {
     const format = this.context.format();
     const printer = this.context.printer() as PrinterEntities;
     const quote = records.currentQuote();
-    const task = this.context.printTitle(printer.task?.state) || "—";
-    const progress = entityNumber(printer.progress);
     const start = parseTime(printer.start?.state);
+    const task = this.context.printTitle(printer.task?.state, start) || "—";
+    const progress = entityNumber(printer.progress);
     const end = parseTime(printer.end?.state);
     const now = Date.now();
     const active = isActiveStatus(printerStatus(printer));

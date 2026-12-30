@@ -74,6 +74,8 @@ export interface OverviewContext extends PrintContext {
 /** The print before the present moment, from the recorder or from the printer's own sensors. */
 interface LastPrint {
   task: string;
+  /** Roughly when it began, to tell it from other prints. `start` is shown, so that one is known or null. */
+  began: number | null;
   start: number | null;
   end: number | null;
   outcome: "finished" | "stopped" | null;
@@ -366,21 +368,22 @@ export class OverviewPanel {
   }
 
   private taskTitle(printer: PrinterEntities): string {
-    return (available(printer.task) && this.context.printTitle(printer.task!.state)) || "Current print";
+    return (available(printer.task) && this.context.printTitle(printer.task!.state, parseTime(printer.start?.state))) || "Current print";
   }
 
   /** The file is on its way. Quiet: nothing in the printer moves yet. */
   private startTile(printer: PrinterEntities): TemplateResult {
     const start = printer.helper!.start;
+    const title = this.context.library.startTitle() || "Print";
     return this.hero({
       status: "idle",
       glows: false,
-      label: `Starting: ${start.title || "print"}`,
+      label: `Starting: ${title}`,
       content: html`<div class="hero-top">
           ${this.picture(this.context.library.started()?.picture)}
           <div class="hero-copy">
             <span class="eyebrow">Starting a print</span>
-            <h2 class="hero-task">${start.title || "Print"}</h2>
+            <h2 class="hero-task">${title}</h2>
             <span class="hero-note" role="status">${startStep(start, this.context.format()).text}</span>
           </div>
         </div>
@@ -397,7 +400,7 @@ export class OverviewPanel {
     const eyebrow = last
       ? `Last print ${last.outcome ?? (last.end ? "ended" : "")} ${last.end ? formatPastDay(last.end, Date.now(), format) : ""}`.trim()
       : away ? "Printer offline" : "Ready to print";
-    const title = last ? this.context.printTitle(last.task) || "Print" : "No active print";
+    const title = last ? this.context.printTitle(last.task, last.began) || "Print" : "No active print";
     const grams = last?.print?.grams ?? (same ? entityNumber(printer.printWeight) : null);
     const facts = last
       ? [
@@ -439,7 +442,7 @@ export class OverviewPanel {
                 this.context.choosePrint(last.print, event && opener(event));
                 return;
               }
-              this.context.prints.lookFor(last.task);
+              this.context.prints.lookFor(last.task, last.began);
               this.context.open("prints", event && opener(event));
             },
           })
@@ -460,12 +463,13 @@ export class OverviewPanel {
     const task = session.task ?? "";
     return {
       task,
+      began: session.start,
       start: session.partialStart ? null : session.start,
       end: session.end,
       outcome: session.status === "finished" ? "finished" : session.status === "failed" ? "stopped" : null,
       connectionLost: session.partialEnd,
       recorded: true,
-      print: library.named(task),
+      print: library.named(task, session.start),
     };
   }
 
@@ -475,14 +479,16 @@ export class OverviewPanel {
     const status = printerStatus(printer);
     const end = parseTime(printer.end?.state);
     const past = end !== null && end <= Date.now();
+    const began = parseTime(printer.start?.state);
     return {
       task,
-      start: past ? parseTime(printer.start?.state) : null,
+      began,
+      start: past ? began : null,
       end: past ? end : null,
       outcome: status === "finished" ? "finished" : status === "failed" ? "stopped" : null,
       connectionLost: false,
       recorded: false,
-      print: this.context.library.named(task),
+      print: this.context.library.named(task, began),
     };
   }
 
@@ -566,7 +572,7 @@ export class OverviewPanel {
     const { library } = this.context;
     const saved = starting ? library.started()?.picture : last?.print?.picture;
     const url = library.usable(saved, starting ? "" : this.coverUrl(printer));
-    const caption = active ? this.taskTitle(printer) : starting ? start!.title : last && this.context.printTitle(last.task);
+    const caption = active ? this.taskTitle(printer) : starting ? library.startTitle() : last && this.context.printTitle(last.task, last.began);
     return {
       title: "Print preview",
       wide: true,

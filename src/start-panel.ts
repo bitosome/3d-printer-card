@@ -269,7 +269,7 @@ export class StartPanel {
           <div class="start-summary">
             ${this.picture(print)}
             <div class="start-copy">
-              <strong>${print.title}</strong>
+              ${this.name(print)}
               <small role="status">${startStep(printer.helper?.start, this.context.format()).text}</small>
             </div>
           </div>
@@ -306,6 +306,11 @@ export class StartPanel {
     return printArt(library, PRINT_ICON, (library.find(print) ?? print).picture);
   }
 
+  private name(print: SavedPrint): TemplateResult {
+    const plate = this.context.library.plate(print);
+    return html`<strong>${print.title}</strong>${plate ? html`<small>${plate}</small>` : nothing}`;
+  }
+
   private summary(printer: PrinterEntities, print: SavedPrint): TemplateResult {
     const format = this.context.format();
     const duration = print.seconds ? print.seconds * 1000 : 0;
@@ -315,8 +320,7 @@ export class StartPanel {
     return html`<section class="group family-surface start-summary" aria-label="Print">
       ${this.picture(print)}
       <div class="start-copy">
-        <strong>${print.title}</strong>
-        ${print.plate_name ? html`<small>${print.plate_name}</small>` : nothing}
+        ${this.name(print)}
         ${duration ? html`<small>${[formatDuration(duration), ready].filter(Boolean).join(", ")}</small>` : nothing}
         ${print.grams ? html`<small>${formatGrams(print.grams, format)} of filament</small>` : nothing}
         ${about ? html`<small>${about}</small>` : nothing}
