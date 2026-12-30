@@ -3,12 +3,16 @@ import { customElement, property, state } from "lit/decorators.js";
 import {
   FamilyFlowController,
   actionPill,
+  buildGlow,
   componentStyles,
+  deviceTile,
   dialogStyles,
   familyStyles,
+  glowStyles,
   notice,
-  pendingIndicator,
   renderFamilyDialog,
+  tileGlow,
+  tileStyles,
 } from "@bitosome/ha-card-ui";
 import type { HomeAssistant, PrinterStatus } from "./types";
 
@@ -25,27 +29,12 @@ interface Request {
 /** Optional external plugs and the chamber light, independent of whether the printer itself is online. */
 @customElement("printer-accessory-controls")
 export class PrinterAccessoryControls extends LitElement {
-  static styles = [familyStyles, componentStyles, dialogStyles, css`
+  static styles = [familyStyles, componentStyles, dialogStyles, glowStyles, tileStyles, css`
     :host { display: block; color: var(--primary-text-color); }
     :host([hidden]), :host(:not([configured])) { display: none; }
     .controls { display: flex; flex-wrap: wrap; gap: var(--family-grid-gap); }
-    .accessory {
-      flex: 1 1 140px;
-      min-width: 0;
-      justify-content: flex-start;
-      padding: 10px 14px;
-      text-align: start;
-      background: var(--family-tile);
-      border: 1px solid transparent;
-    }
-    .accessory[aria-checked="true"] {
-      background: color-mix(in srgb, var(--primary-color) 10%, var(--family-surface));
-      border-color: color-mix(in srgb, var(--primary-color) 28%, transparent);
-    }
-    .accessory[aria-checked="true"] ha-icon { color: var(--primary-color); }
-    .copy { display: grid; min-width: 0; gap: 2px; }
-    .label { font-size: 12px; line-height: 1.35; overflow-wrap: anywhere; }
-    .state { color: var(--secondary-text-color); font-size: 11px; line-height: 1.35; }
+    /* No z-index here: a stacking context would lift this tile's glow over the next one. */
+    .family-tile-wrap { flex: 1 1 140px; min-width: 0; }
     .errors { display: grid; gap: 8px; }
     .errors:not(:empty) { margin-top: 8px; }
     .family-notice { margin: 0; }
@@ -188,8 +177,18 @@ export class PrinterAccessoryControls extends LitElement {
     const state = unavailable ? "Unavailable" : value === "on" ? "On" : "Off";
     const action = unavailable ? `${label}: unavailable` :
       `${label}: ${state.toLowerCase()}. Turn ${value === "on" ? "off" : "on"}${kind === "printer" && value === "on" ? "; confirmation required" : ""}`;
-    return html`<button
-      class="family-action accessory"
+    const on = value === "on";
+    const glow = buildGlow(
+      {
+        weak: "color-mix(in srgb, var(--switch-on-color, #ffc107) 16%, transparent)",
+        strong: "color-mix(in srgb, var(--switch-on-color, #ffc107) 30%, transparent)",
+      },
+      "static",
+      on,
+    );
+    // On and off are said by the disc, the glow and aria-checked; only other states need a word.
+    return html`<div class="family-tile-wrap">${tileGlow(glow)}<button
+      class=${`family-device-face accessory ${on ? "on" : ""}`.trim()}
       type="button"
       data-accessory=${kind}
       role=${unavailable ? "button" : "switch"}
@@ -200,12 +199,15 @@ export class PrinterAccessoryControls extends LitElement {
       ?disabled=${unavailable || !!pending}
       @click=${(event: Event) => this.toggle(kind, event.currentTarget as HTMLElement)}
     >
-      ${pending ? pendingIndicator()
-        : html`<ha-icon .icon=${kind === "printer" ? "mdi:power" : kind === "light" ? "mdi:lightbulb-outline" : "mdi:air-purifier"} aria-hidden="true"></ha-icon>`}
-      <span class="copy"><span class="label">${label}</span>
-        <span class="state" aria-live="polite">${state}${pending ? " · Updating…" : ""}</span>
-      </span>
-    </button>`;
+      ${deviceTile({
+        name: label,
+        icon: kind === "printer" ? "mdi:power" : kind === "light" ? "mdi:lightbulb-outline" : "mdi:air-purifier",
+        on,
+        state: pending ? "Updating…" : undefined,
+        pending: !!pending,
+        unavailable,
+      })}
+    </button><span class="family-visually-hidden" aria-live="polite">${label}: ${state}${pending ? ", updating" : ""}</span></div>`;
   }
 
   render() {

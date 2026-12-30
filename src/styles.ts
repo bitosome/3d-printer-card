@@ -55,12 +55,12 @@ export const cardStyles = [
     }
     .root {
       display: grid;
-      gap: var(--large-gap);
+      gap: var(--tile-gap);
       min-width: 0;
     }
     .panel {
       display: grid;
-      gap: var(--large-gap);
+      gap: var(--tile-gap);
       min-width: 0;
     }
     button {
@@ -115,7 +115,7 @@ export const cardStyles = [
     /* Overview ----------------------------------------------------------- */
     .overview-grid {
       display: grid;
-      gap: var(--large-gap);
+      gap: var(--tile-gap);
       min-width: 0;
     }
     @container (min-width: 560px) {
@@ -127,10 +127,9 @@ export const cardStyles = [
     .hero-wrap {
       min-width: 0;
     }
-    /* Keep the plug row above the hero glow, which extends below the hero tile. */
+    /* Not a stacking context: its tile faces (z-index 1) and glows share the root's one. */
     printer-accessory-controls {
-      position: relative;
-      z-index: 1;
+      min-width: 0;
     }
     .hero {
       position: relative;
@@ -191,14 +190,14 @@ export const cardStyles = [
       font-weight: 550;
       letter-spacing: -0.055em;
       font-variant-numeric: tabular-nums;
-      color: var(--hero-accent, var(--family-active));
+      color: color-mix(in srgb, var(--hero-accent, var(--family-active)) 65%, var(--primary-text-color));
     }
     .hero-percent small {
       font-size: 16px;
       font-weight: 600;
       letter-spacing: 0;
       margin-left: 1px;
-      opacity: 0.7;
+      color: var(--secondary-text-color);
     }
     .hero-eta {
       display: flex;
@@ -353,7 +352,7 @@ export const cardStyles = [
     }
     .cost-label {
       font-size: 12px;
-      color: var(--secondary-text-color);
+      color: var(--family-muted-active);
       line-height: 1.3;
       white-space: nowrap;
       overflow: hidden;
@@ -369,12 +368,12 @@ export const cardStyles = [
     .cost-value.muted {
       font-size: 13px;
       font-weight: 600;
-      color: var(--secondary-text-color);
+      color: var(--family-muted-active);
       letter-spacing: 0;
     }
     .cost-note {
       font-size: 12px;
-      color: var(--secondary-text-color);
+      color: var(--family-muted-active);
       line-height: 1.35;
       overflow-wrap: anywhere;
     }
@@ -548,7 +547,7 @@ export const cardStyles = [
     }
     .ams-grid {
       display: grid;
-      gap: var(--large-gap);
+      gap: var(--tile-gap);
       min-width: 0;
     }
     @container (min-width: 560px) {
@@ -630,6 +629,7 @@ export const cardStyles = [
     }
     @media (hover: hover) {
     .tray:hover {
+      --secondary-text-color: var(--family-muted-active);
       background: color-mix(
         in srgb,
         var(--primary-text-color) 6%,
@@ -683,7 +683,7 @@ export const cardStyles = [
       white-space: nowrap;
     }
     .tray-meta .active-label {
-      color: var(--family-active);
+      color: var(--family-active-text);
       font-weight: 650;
     }
     .tray-bar {
@@ -732,7 +732,7 @@ export const cardStyles = [
       padding: 8px 6px 8px 10px;
       border-radius: 9px;
       background: transparent;
-      color: var(--primary-color, var(--family-active));
+      color: var(--family-accent-text);
       font-size: 11.5px;
       font-weight: 600;
     }
@@ -758,8 +758,7 @@ export const cardStyles = [
       gap: 7px;
       min-height: 92px;
       padding: 12px;
-      border: 1px solid
-        color-mix(in srgb, var(--primary-text-color) 6%, transparent);
+      border: 0;
       border-radius: var(--tile-border-radius, 14px);
       text-align: start;
       color: inherit;
@@ -767,6 +766,7 @@ export const cardStyles = [
     }
     @media (hover: hover) {
       .ams-summary-tile:hover {
+        --secondary-text-color: var(--family-muted-active);
         background: color-mix(
           in srgb,
           var(--primary-text-color) 5%,
@@ -896,7 +896,7 @@ export const cardStyles = [
     }
     .modal-content {
       display: grid;
-      gap: var(--large-gap);
+      gap: var(--tile-gap);
       min-width: 0;
     }
     .dialog-intro {
@@ -1233,10 +1233,10 @@ export const cardStyles = [
       margin: 6px 0 0;
     }
     .record-details .warn {
-      color: var(--family-warning);
+      color: var(--family-warning-text);
     }
     .record-details .error {
-      color: var(--family-error);
+      color: var(--family-error-text);
     }
     .empty-state {
       display: grid;

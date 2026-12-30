@@ -213,10 +213,13 @@ assert.equal(switches[0].getAttribute("aria-label"), "Show live camera");
 assert.equal(switches[1].getAttribute("aria-label"), "Show AMS");
 editor.remove();
 
-// The hero glow extends below the hero tile; the plug row must stay on the face layer.
+// The hero glow extends below the hero tile. The switch faces sit on the face layer themselves, and
+// their host is no stacking context, or a switch's own glow would cover the tiles around it.
 const cardCss = customElements.get("bambu-printer-card").elementStyles
   .map((sheet) => sheet.cssText).join("\n");
-assert.match(cardCss, /printer-accessory-controls\s*\{[^}]*position:\s*relative;[^}]*z-index:\s*1;/);
+assert.doesNotMatch(cardCss, /printer-accessory-controls\s*\{[^}]*(z-index|isolation|transform|contain)/);
+const switchCss = customElements.get("printer-accessory-controls").elementStyles.map((sheet) => sheet.cssText).join("\n");
+assert.match(switchCss, /\.family-device-face\s*\{[^}]*position:\s*relative;[^}]*z-index:\s*1;/);
 // Card-owned CSS resolves status colour through the shared --family-* aliases only.
 const ownCss = customElements.get("bambu-printer-card").elementStyles.at(-1).cssText;
 assert.match(ownCss, /\.hero-percent/);

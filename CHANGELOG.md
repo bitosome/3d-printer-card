@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Space Hub look: Printer power, Air purifier and Chamber light are device tiles with an amber disc and glow while on. The words On and Off are gone; Unavailable and Updating stay. The panels and AMS tiles use the family tile face with 8px gaps and no border.
+- The result of a switch is announced to screen readers. The percentage, cost panel, Stop and the second chart value are easier to read.
+- Needs `@bitosome/ha-card-ui` 1.14.0.
+
 ## 0.9.1 — 2026-12-30
 
 - **The card says what is wrong.** A jam, runout or other print error shows the printer's own text on the main view, titled "Print paused", "Print failed" or "Printer error", instead of "The printer reports a print error".
