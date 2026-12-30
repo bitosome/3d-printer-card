@@ -550,32 +550,29 @@ pass("wrong trays are told while the print still runs");
 }
 
 {
-  // The connection was gone for a moment, too short for the control sensor to notice, and the plan was made just then.
+  // An update has begun and ended. Of all the sensors only Bambu Control's own shows it.
+  let updating = true;
   await mount("idle");
   answer = async (message) => {
     const result = structuredClone(await helper.read(message));
-    return message.type.endsWith("/plan") ? { ...result, blocked: [{ code: "not_ready", message: "The printer is offline." }] } : result;
+    return updating && message.type.endsWith("/plan")
+      ? { ...result, blocked: [{ code: "printer_busy", message: "The printer is installing an update. Wait until it is done." }] }
+      : result;
   };
+  await set(helperEntity("control"), "ready", { blocked: ["printer_busy"] });
   await press($('[data-nav="prints"]'));
   await press(tile("Phone stand"));
-  assert.match(dialog(), /It cannot start now ?The printer is offline\./);
+  assert.match(dialog(), /It cannot start now ?The printer is installing an update\./);
   const plans = () => reads.filter((read) => read === "plan").length;
   push();
   await settle();
-  assert.equal(plans(), 1, "not at once");
-  answer = null;
-  const now = Date.now;
-  Date.now = () => now() + 6_000;
-  push();
-  await settle();
+  assert.equal(plans(), 1, "nothing to ask again");
+  updating = false;
+  await set(helperEntity("control"), "ready", { blocked: [] });
   assert.equal(plans(), 2);
-  assert.ok(!/offline/.test(dialog()));
-  Date.now = () => now() + 60_000;
-  push();
-  await settle();
-  Date.now = now;
-  assert.equal(plans(), 2, "nothing to ask again");
-  pass("a page that says offline looks again while Bambu Control says ready");
+  assert.ok(!/installing/.test(dialog()));
+  answer = null;
+  pass("a page that waits for the printer looks again once Bambu Control names no block any more");
 }
 
 {

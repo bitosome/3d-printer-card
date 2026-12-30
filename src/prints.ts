@@ -127,7 +127,7 @@ export function planKey(printer: PrinterEntities): string {
   const spool = (item: AmsTray | ExternalSpool) =>
     [item.id, item.reported, item.empty, item.type, item.color, item.remainEnabled ? item.remain : null];
   return JSON.stringify([
-    helper?.state, helper?.error?.code, helper?.nozzles, isStarting(helper?.start), printerStatus(printer),
+    helper?.state, helper?.error?.code, helper?.blocked, helper?.nozzles, isStarting(helper?.start), printerStatus(printer),
     printer.task?.state, printer.start?.state,
     printer.filamentChange?.state, printer.activeNozzle?.state, printer.toolModule?.state, printer.sdCard?.state,
     printer.door?.state, printer.topCover?.state,

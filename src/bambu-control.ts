@@ -92,6 +92,8 @@ export interface Helper {
   nozzles: Partial<Record<Side, { diameter: number | null; flow: string | null }>>;
   start: PrintStart;
   error: BlockingError | null;
+  /** Codes of what keeps the printer from starting any print now. */
+  blocked: readonly string[];
 }
 
 export interface PlateFilament {
@@ -245,6 +247,7 @@ export function findHelper(
     nozzles: (attributes.nozzles ?? {}) as Helper["nozzles"],
     start: readStart(states[ids.print_start ?? ""]),
     error: readError(states[ids.printer_error ?? ""]),
+    blocked: Array.isArray(attributes.blocked) ? attributes.blocked.map(String) : [],
   };
 }
 
