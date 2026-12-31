@@ -36,25 +36,26 @@ printer was contacted.</sub>
   selected Recorder window, and a 24-hour power/current chart with the same
   data the old ApexCharts card showed. Each record expands to show its start,
   end, average tariff, unpriced energy and partial-estimate reasons.
-- **Nozzles and filament** — each nozzle with its temperature, target and the AMS or
-  external spool that feeds it: colours, the tray in use, drying time left or humidity.
-  The Filament page has a tile per nozzle with the trays that feed it: colour, material,
+- **Temperatures and filament at a glance** — one grid of equal tiles: each nozzle, the bed
+  and the chamber with temperature and target, and each AMS or external spool with its
+  colours, the tray in use, humidity or drying. A temperature opens the page that sets it,
+  or its entity when the card is read-only. A source of filament opens the Filament page.
+- **Filament** — a tile per nozzle with the trays that feed it: colour, material,
   remaining percentage, the filament in the nozzle, unit temperature, humidity and
   drying. Load and unload from there; tap a tray to read its tag or set its filament;
   dry filament in an AMS that supports it. External spools appear when loaded, or when
   their filament can be set.
-- **Bed and chamber** — temperature and target. A temperature opens the page that sets it,
-  or its entity when the card is read-only.
 - **Notices** — print errors in the printer's own words, why a print is paused, HMS
   messages with the most serious first, missing or faulty storage, offline/unavailable
   telemetry, an open enclosure door while printing, and the printer's own question
   during a filament change ("Is filament coming out of the nozzle?") with its answers.
   Maintenance messages, such as lubrication, are one quiet row instead.
-- **Bottom navigation** — Control, Filament and Details, and Prints with Bambu Control. Each
-  opens a dialog over the overview.
-- **Details** — a read-only dialog with print job, temperatures, fans, power and
-  cost with the 24-hour chart, print history, machine, AMS and the printer's messages (HMS). Current problems come first; messages link to
-  Bambu Lab's help page. Other rows open Home Assistant's native more-info.
+- **Navigation** — Control and Filament, and Prints with Bambu Control, are the last tiles;
+  Details is the button in the header. Each opens a dialog over the overview.
+- **Details** — a read-only dialog. Current problems come first; the printer's messages
+  (HMS) link to Bambu Lab's help page. Temperatures, fans, power and cost are tiles, with
+  the 24-hour chart below them. The print job, the machine and the AMS are lists that open
+  on a tap. Readings open Home Assistant's native more-info.
 - **External switches** — optional compact printer-power and air-purifier
   controls. Printer power-off always requires confirmation, with a reminder
   when a print is active or paused. Controls show Home Assistant's reported
@@ -81,7 +82,7 @@ card stays a monitor and says so on the Control page. Lights work either way. Se
 
 | Where | What |
 | --- | --- |
-| Overview | Pause, Resume, Stop, speed, skip objects, chamber light, answers to the printer's filament question and, with Bambu Control, to its errors; Print again and All prints |
+| Overview | Pause, Resume, Stop, speed, skip objects, chamber light, answers to the printer's filament question and, with Bambu Control, to its errors; Print again |
 | Prints → Start print | With Bambu Control: start a saved print with the trays you choose |
 | Control | Nozzle, bed and chamber targets with PLA, PETG and ASA presets, moves, home, push filament and pull it back and, with Bambu Control, the nozzle in use |
 | Control → Fans, sound and camera | Fans, air path, lights, camera, prompt sound, snapshot interval, buzzer, refresh |
@@ -231,8 +232,8 @@ show_controls: true
 | `name` | no | Display name. Falls back to `sensor.<prefix>_printer_name`, then "3D printer". |
 | `power_entity` | cost | Smart-plug/meter power in W. Preferred cost basis. |
 | `energy_entity` | fallback | Cumulative energy in kWh. Used when no power sensor is selected. |
-| `current_entity` | no | Current in A, shown in the telemetry strip. |
-| `voltage_entity` | no | Voltage in V, shown in the telemetry strip. |
+| `current_entity` | no | Current in A, shown in Details and the power chart. |
+| `voltage_entity` | no | Voltage in V, shown in Details. |
 | `price_entity` | cost | Electricity price in currency/kWh. Its recorded history prices each interval. |
 | `camera_entity` | no | Camera entity. Defaults to `camera.<prefix>_camera`. |
 | `printer_power_entity` | no | External printer smart-plug switch. Power-off requires confirmation. |
@@ -332,32 +333,35 @@ To restyle the chart, set the shared `--family-chart-*` variables (`-background`
 ## Design and interaction
 
 The card composes the shared `@bitosome/ha-card-ui` tokens, family surfaces,
-metric grid, notices, state chips, loading/empty/error states, pending
+tile grid, notices, state chips, loading/empty/error states, pending
 indicators, glow helpers, native dialog flow and the shared time-series chart
 (the same chart as the weather and electricity price cards). It follows the same
 rules as the other bitosome cards:
 
-- main readings stay on the card; metric and telemetry tiles open Home
-  Assistant's native entity more-info, while substantial history and details
-  open from the common bottom navigation modal flow;
+- small tiles all have one shape, with the icon in a disc on the left, and share one grid,
+  three to a row; a disc has colour only while its thing is on, hot or at work;
+- a list row on a page starts with its icon, or with the colour of the spool;
+- main readings stay on the card, and the pages open over it in the shared dialog flow;
 - a telemetry update never resets focus, scroll or an expanded history record;
-- the activation glow sits under the common tile group, not on each tile;
+- the activation glow lies under the tiles, never over a neighbour;
 - controls are buttons with visible focus and at least a 44px tap target;
-- a nozzle's filament opens the Filament page, and the model preview opens a
+- an AMS or external spool opens the Filament page, and the model preview opens a
   full image dialog;
 - the card is contained by `overflow: clip`, so its glow cannot paint over
   neighbouring dashboard cards.
 
-![Filament page and bottom navigation](docs/preview-ams.jpg)
+**Prints** (with Bambu Control), **Control**, **Filament** and **Details** close with X or
+Escape, and the focus returns to the button that opened them. Opening them never replaces
+the overview or remounts its live camera.
 
-The bottom navigation mirrors the heat pump card: the overview stays on the main card. **Prints** (with Bambu Control), **Control**, **Filament** and **Details** open
-the shared modal flow with X/Escape dismissal and focus returned to their opener.
-Opening these sections never replaces the overview or remounts its live camera.
+![Control page](docs/preview-control.jpg)
+
+![Filament page](docs/preview-ams.jpg)
 
 ![Print history dialog](docs/preview-history.jpg)
 
-The details dialog keeps the main card quiet and puts fans, machine data, AMS
-summaries and the printer's messages behind a read-only disclosure.
+The details dialog keeps the main card quiet: fans, meters, machine data, AMS summaries
+and the printer's messages are there.
 
 ![Printer details dialog](docs/preview-details.jpg)
 
@@ -429,7 +433,7 @@ printer that reacts to commands; it does not contact a printer. Add
 `?scenario=` with `ready`, `idle`, `paused`, `error`, `failed`, `offline`, `starting`,
 `start-failed`, `wrong-trays`, `question`, `jam`, `warnings`, `lan-off`, `no-helper`, `one-nozzle`,
 `external-spools`, `track-switch` or `many-prints` for other states, and
-`&click=All prints|Phone stand` to open pages by the names of their buttons.
+`&click=Prints|Phone stand` to open pages by the names of their buttons.
 `npm run build` emits the single
 `dist/bambu-printer-card.js` bundle committed for HACS releases.
 

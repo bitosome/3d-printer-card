@@ -5,7 +5,9 @@
 - **Starts prints.** With the new, optional Bambu Control integration the card lists the prints saved in Home Assistant, with pictures, search and a material filter, and starts one of them. The Start print page shows each filament with the trays that can feed it, why the others cannot, bed levelling, flow calibration and timelapse, and what to know first. It starts only after someone has confirmed that the plate is empty.
 - The start page follows the printer: when a tray or the door changes, it checks again, drops a tray that no longer fits and asks for the confirmation again. A start is sent once, shows its progress, can be cancelled until the printer has been told, and goes on when the page is closed.
 - Print again on the main view opens the start page of the last print. Saved timelapses play in the card.
-- **New main view.** One tile shows the print, or the last one, with its picture and buttons. Each nozzle shows its temperature and the filament that feeds it. Bed and chamber follow, then power, light and purifier. The 24 h power chart is in Details, and print history behind the cost, Prints and Details.
+- **New main view.** One tile shows the print, or the last one, with its picture and buttons. Below it one grid of equal tiles, three to a row, each with its icon on the left: nozzles, bed and chamber with their targets, each AMS or external spool with its colours and humidity, then power, light and purifier, and last Prints, Control and Filament. Details is a button in the header. The 24 h power chart is in Details, and print history behind the cost, Prints and Details.
+- **The pages have the same look.** Every row starts with its icon, or with the colour of the spool. Temperatures, fans, power and cost in Details, the totals in Print history, the facts of a spool, the print speeds, the trays to print from, and the lights, sounds and buttons under Fans, sound and camera are tiles of the same grid.
+- Details starts with the current problems and the readings. The print job, the machine and the AMS are lists that open when you tap them. A meter that is not set in the card editor, or a sensor that the printer does not have, leaves no tile.
 - **New Control and Filament pages.** Temperatures are drafts with presets and one Set. A tile per nozzle shows its trays, with Load and Unload. With Bambu Control both nozzles can be heated, the nozzle in use can be chosen, the left external spool can be unloaded, and calibrations can be run.
 - With Bambu Control a printer error comes with the answers the printer accepts, such as Ignore and continue or Try again. Answers that let the printer go on, or that need someone at the printer, ask first. So does Resume while there is an error.
 - While the printer reports a fire, nothing can be resumed, moved or heated from the card. Stop and turning heat off still work.
@@ -13,7 +15,7 @@
 - Maintenance messages, such as lubrication, are one quiet row instead of a warning.
 - In Details every value stands at the end of its row, also where an arrow follows.
 - Without Bambu Control the card offers no saved prints and works with the Bambu Lab integration as before. With `show_controls: false` saved prints can be looked at, not started.
-- Needs `@bitosome/ha-card-ui` 1.15.0.
+- Needs `@bitosome/ha-card-ui` 2.0.0.
 
 ## 0.10.0 — 2026-12-30
 
