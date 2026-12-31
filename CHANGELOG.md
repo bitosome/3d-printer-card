@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.11.0 — 2026-12-30
+## 0.11.0 — 2026-12-31
 
 - **Starts prints.** With the new, optional Bambu Control integration the card lists the prints saved in Home Assistant, with pictures, search and a material filter, and starts one of them. The Start print page shows each filament with the trays that can feed it, why the others cannot, bed levelling, flow calibration and timelapse, and what to know first. It starts only after someone has confirmed that the plate is empty.
 - The start page follows the printer: when a tray or the door changes, it checks again, drops a tray that no longer fits and asks for the confirmation again. A start is sent once, shows its progress, can be cancelled until the printer has been told, and goes on when the page is closed.
@@ -16,6 +16,10 @@
 - In Details every value stands at the end of its row, also where an arrow follows.
 - Without Bambu Control the card offers no saved prints and works with the Bambu Lab integration as before. With `show_controls: false` saved prints can be looked at, not started.
 - Needs `@bitosome/ha-card-ui` 2.0.0.
+
+## 0.10.1 — 2026-12-31
+
+- Door, extruder filament, firmware and the part, auxiliary and exhaust fan speeds are found again after the printer is re-added or its entity IDs are recreated. Bambu Lab 3.0 gives them new IDs, so Details had no values for them and the open-door notice did not appear during a print. The former IDs still work.
 
 ## 0.10.0 — 2026-12-30
 
