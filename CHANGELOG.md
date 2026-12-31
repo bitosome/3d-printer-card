@@ -22,7 +22,7 @@
 - Screen readers hear materials as they are written, such as PETG, and "heating off" only when the printer reports a target and it is off. A target that cannot be read is called unavailable.
 - Without Bambu Control the card offers no saved prints and works with the Bambu Lab integration as before. With `show_controls: false` saved prints can be looked at, not started.
 - While the printer does not report the progress of a print, the card says Unavailable instead of 0%.
-- Needs `@bitosome/ha-card-ui` 2.0.0.
+- Uses `@bitosome/ha-card-ui` 2.0.0.
 
 ## 0.10.1 — 2026-12-31
 

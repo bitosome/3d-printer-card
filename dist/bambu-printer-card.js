@@ -1393,7 +1393,8 @@ const pe=e=>(t,i)=>{void 0!==i?i.addInitializer(()=>{customElements.define(e,t)}
     font-size: 12px;
     line-height: 1.5;
   }
-  .family-segment:focus-visible {
+  /* Two classes: inside a dialog its own ring lies outside the button, where the scrolling track would cut it. */
+  .family-segmented .family-segment:focus-visible {
     outline: 3px solid var(--primary-color);
     outline-offset: -3px;
   }
@@ -1833,11 +1834,11 @@ const pe=e=>(t,i)=>{void 0!==i?i.addInitializer(()=>{customElements.define(e,t)}
   >`}function Dt(e){const t=!1===e.available,i=W`${It({name:e.label,shortName:e.shortLabel,icon:e.icon,disc:e.disc,value:e.value??"",unit:e.unit,state:e.note,status:e.tone,on:e.on,tone:e.activeTone,unavailable:t})}${!e.status||t||e.ariaLabel?K:W`<span class="family-visually-hidden">${e.status}</span>`}`,n=`family-device-face ${e.on&&!t?"on":""} ${e.className||""}`.replace(/\s+/g," ").trim();return e.onClick?W`<button
         type="button"
         class=${n}
-        title=${Qe(e.status)}
+        title=${Qe(t?void 0:e.status)}
         aria-label=${Qe(e.ariaLabel)}
         aria-haspopup=${Qe(e.hasPopup)}
         @click=${e.onClick}
-      >${i}</button>`:W`<div class=${n} title=${Qe(e.status)}>${i}</div>`}const Ut=e=>W`<button
+      >${i}</button>`:W`<div class=${n} title=${Qe(t?void 0:e.status)}>${i}</div>`}const Ut=e=>W`<button
   type="button"
   class=${e.on?"family-device-face on":"family-device-face"}
   data-nav=${Qe(e.nav)}
@@ -1909,7 +1910,10 @@ const pe=e=>(t,i)=>{void 0!==i?i.addInitializer(()=>{customElements.define(e,t)}
     outline: 1px solid transparent;
     outline-offset: -1px;
   }
-  .family-device-face.chosen .family-device-state { color: var(--family-muted-active); }
+  .family-device-face.chosen .family-device-state,
+  .family-device-face.chosen .family-device-readings,
+  .family-device-face.chosen .reading .family-device-name,
+  .family-device-face.chosen .family-device-value small { color: var(--family-muted-active); }
   /* Only the contents fade: a see-through face would show a neighbour's glow. */
   .family-device-face:disabled { cursor: default; opacity: 1; }
   .family-device-face:disabled:not([aria-busy="true"]) > .family-device-tile:not(:has(.family-device-disc.unavailable)) { opacity: 0.45; }
