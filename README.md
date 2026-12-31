@@ -441,7 +441,7 @@ printer that reacts to commands; it does not contact a printer. Add
 `dist/bambu-printer-card.js` bundle committed for HACS releases.
 
 The shared library is pinned to
-`@bitosome/ha-card-ui@1.14.0` and bundled into the card. The card has no runtime
+`@bitosome/ha-card-ui@2.0.0` and bundled into the card. The card has no runtime
 dependency on a sibling repository.
 
 ## License

@@ -76,7 +76,7 @@ export const plateLabel = (print: SavedPrint, prints: readonly SavedPrint[]): st
 
 /** A name without the characters that files cannot have, as the slicer leaves them out. */
 const nameKey = (name: string) => name.replace(/[<>[\]:/\\|?*"]/g, "").trim().toLowerCase();
-/** "cache/427584-Name.gcode.3mf" → "427584-Name" */
+/** "cache/123456-Name.gcode.3mf" → "123456-Name" */
 const fileName = ({ path }: SavedPrint) => path.replace(/^.*\//, "").replace(/(\.gcode)?\.3mf$/i, "");
 /** The size that the Bambu Lab integration puts in front of a file's name. */
 const withoutSize = (name: string) => name.replace(/^\d{5,}-/, "");
