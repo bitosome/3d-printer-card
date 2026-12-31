@@ -594,6 +594,8 @@ pass("wrong trays are told while the print still runs");
   await card.library.load();
   await settle();
   await click("Details", "header");
+  $$("dialog .family-disclosure-toggle").find((toggle) => words(toggle).startsWith("Print job")).click();
+  await settle();
   assert.match(dialog(), /Task ?Desk tidy, Lid/);
   await click("Print historyTime and electricity cost of each print");
   const began = Date.now() - 2 * 3_600_000;
@@ -606,7 +608,7 @@ pass("wrong trays are told while the print still runs");
     session("300300-Box", began - 30 * 3_600_000), session("300300-Box", began - 95_000, began - 50_000), session("300300-Box", began),
   ] };
   await settle();
-  assert.deepEqual($$("dialog .record-copy strong").map(words), ["Box, Plate 2", "Box", "Box", "Desk tidy, Lid", "Desk tidy, Tray"],
+  assert.deepEqual($$("dialog .print-record .family-control-copy strong").map(words), ["Box, Plate 2", "Box", "Box", "Desk tidy, Lid", "Desk tidy, Tray"],
     "only the print that began with the start has its plate, not the wrong one stopped just before");
   await close();
   simulate(hass, previewPrefix, controlId, "scenario", "running");

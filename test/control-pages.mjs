@@ -185,6 +185,44 @@ await mount("one-nozzle", "control");
 assert.ok(!dialog().includes("Nozzle in use"));
 pass("the nozzle in use, the jog pad and the filament buttons follow the printer's state");
 
+{
+  // A choice the printer carries out at once: the arrow keys only look at the options, Space or Enter takes one.
+  const live = controlId("select", "live_view_camera");
+  const liveView = () => {
+    hass.states = { ...hass.states, [live]: { entity_id: live, state: "chamber", attributes: { options: ["chamber", "nozzle"] } } };
+    hass.entities = { ...hass.entities, [live]: { device_id: PRINTER_DEVICE, platform: "bambu_lab", translation_key: "liveview_camera" } };
+  };
+  for (const [name, path, from, to, sent] of [
+    ["Nozzle in use", [], "Left", "Right", ["bambu_control", "select_nozzle", { device_id: PRINTER_DEVICE, nozzle: "right" }]],
+    ["Air path", ["Fans, sound and camera"], "Cooling", "Heating", ["select", "select_option", { entity_id: controlId("select", "airduct_mode"), option: "heating" }]],
+    ["Live view camera", ["Fans, sound and camera"], "Chamber", "Nozzle", ["select", "select_option", { entity_id: live, option: "nozzle" }]],
+  ]) {
+    await mount("ready", "control", liveView);
+    for (const label of path) await click(label);
+    const option = (label) => $$(`dialog [role=radiogroup][aria-label="${name}"] [role=radio]`).find((node) => words(node) === label);
+    const focused = () => words(card.shadowRoot.activeElement);
+    option(from).focus();
+    for (const [key, next] of [["ArrowRight", to], ["ArrowDown", from], ["ArrowLeft", to]]) {
+      card.shadowRoot.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+      await settle();
+      assert.equal(focused(), next, `${name}: ${key} moves the focus`);
+      assert.equal(option(from).getAttribute("aria-checked"), "true", `${name}: and chooses nothing`);
+    }
+    assert.deepEqual(calls, [], `${name}: an arrow key sends nothing`);
+    card.shadowRoot.activeElement.click();
+    await settle();
+    assert.deepEqual(calls, [sent], `${name}: a press sends it once`);
+  }
+  // The step is only for this page, so there an arrow key chooses.
+  await mount("ready", "control");
+  choice("10").focus();
+  choice("10").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }));
+  await settle();
+  assert.equal(choice("50 mm").getAttribute("aria-checked"), "true");
+  assert.deepEqual(calls, []);
+  pass("an arrow key never sends a command: Nozzle in use, Air path and Live view wait for a press");
+}
+
 // Calibrate ---------------------------------------------------------------------------
 await mount("ready", "control");
 await click("Calibrate");

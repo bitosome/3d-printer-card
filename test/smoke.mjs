@@ -358,20 +358,28 @@ check("a reading of the details opens its own entity", moreInfoEvents.includes("
 root?.querySelector('[data-nav="details"]')?.click();
 await tick(200);
 dialog = root?.querySelector("dialog.family-dialog");
+const folded = [...dialog.querySelectorAll(".family-disclosure-toggle")];
+check(
+  "the long lists of the details are folded, the print job with its state",
+  folded.map((toggle) => toggle.getAttribute("aria-expanded")).join() === "false,false,false" &&
+    text(folded[0]) === "Print jobPrinting · Desk organizer" && !text(dialog).includes("Elapsed"),
+  folded.map(text).join(" | "),
+);
+for (const toggle of folded) toggle.click();
+await tick(80);
+const factsText = text(dialog);
 check(
   "details show print job, elapsed time and formatted material data",
-  detailsText.includes("Print job") &&
-    detailsText.includes("Elapsed") &&
-    detailsText.includes("1 h") &&
-    detailsText.includes("Textured plate") &&
-    detailsText.includes("Standard"),
-  detailsText.slice(0, 250),
+  factsText.includes("Elapsed") &&
+    factsText.includes("1 h") &&
+    factsText.includes("Textured plate") &&
+    factsText.includes("Standard"),
+  factsText.slice(0, 250),
 );
 check(
   "details group machine and AMS telemetry without hiding it",
-  detailsText.includes("Machine") &&
-    detailsText.includes("AMS") &&
-    !!dialog?.querySelector("details.group.collapsible"),
+  factsText.includes("Wi-Fi signal") && factsText.includes("Firmware update") && /AMS 1\s*4 loaded/.test(factsText) &&
+    folded.every((toggle) => toggle.isConnected && toggle.getAttribute("aria-expanded") === "true"),
 );
 check("no services were called from the details dialog", serviceCalls.length === 0);
 dialog?.querySelector(".family-icon-button[title='Close']")?.click();

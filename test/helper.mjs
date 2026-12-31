@@ -66,6 +66,11 @@ const nav = () => $$("[data-nav]").map((button) => button.getAttribute("aria-lab
 /** A reading or a source of filament on the main view, as a screen reader says it. */
 const spoken = (tile) => $(`${tile} button`).getAttribute("aria-label");
 const set = (id, state, attributes) => helper.set(id, state, attributes);
+/** Opens a long list of Details, or a print of the history. */
+const unfold = async (label) => {
+  $$("dialog .family-disclosure-toggle").find((toggle) => words(toggle).startsWith(label)).click();
+  await settle();
+};
 const pass = (name) => console.log(`PASS: ${name}`);
 
 // The last print ------------------------------------------------------------------
@@ -159,14 +164,15 @@ assert.ok($(".hero.on"));
 assert.match($(".hero").getAttribute("style"), /--hero-accent:\s*var\(--family-warning\)/);
 assert.ok(named("Print again"));
 await click("Details", "header");
+await unfold("Print job");
 assert.match(words($("dialog")), /State ?Stopped/);
 await close();
 $(".cost-button").click();
 await settle(12);
 card.records.history = { ...card.records.history, sessions: [{ ...card.records.history.sessions[0], status: "failed", open: false }] };
 await settle();
-assert.match(words($("dialog .print-record summary")), /Stopped/, "the history calls it the same");
-assert.equal($("dialog .print-record").dataset.tone, "warning");
+assert.match(words($("dialog .print-record")), /Stopped/, "the history calls it the same");
+assert.equal($("dialog .print-record .family-row-disc").dataset.tone, "warning");
 await close();
 await mount("failed", {}, () => helper.report("0300_8001", "Something broke.", []));
 assert.match(words($(".notices")), /^Print failed ?Something broke\./, "a real failure has the printer's own words");
@@ -380,6 +386,7 @@ pass("the cover changes with the print, and shows nothing while the printer has 
   assert.match(words($("dialog")), /“Desk organizer” will pause/);
   await click("Cancel", "dialog");
   await click("Details", "header");
+  await unfold("Print job");
   assert.match(words($("dialog")), /Task ?Desk organizer/);
   await close();
   $(".cost-button").click();
@@ -387,7 +394,7 @@ pass("the cover changes with the print, and shows nothing while the printer has 
   const { history } = card.records;
   card.records.history = { ...history, sessions: history.sessions.map((session) => ({ ...session, task: session.open ? "512800-Desk organizer" : "auto_cali_for_user_param" })) };
   await settle();
-  const names = $$("dialog .record-copy strong").map(words);
+  const names = $$("dialog .print-record .family-control-copy strong").map(words);
   assert.deepEqual([names[0], names.at(-1)], ["Desk organizer", "Calibration"]);
   await close();
   // A short number and a date belong to the name, and without Bambu Control nothing puts a size in front.
@@ -404,7 +411,7 @@ pass("the cover changes with the print, and shows nothing while the printer has 
     await settle(12);
     card.records.history = { ...card.records.history, sessions: card.records.history.sessions.map((session) => ({ ...session, task: name })) };
     await settle();
-    assert.equal(words($("dialog .record-copy strong")), shown, "the history says the same");
+    assert.equal(words($("dialog .print-record .family-control-copy strong")), shown, "the history says the same");
     await close();
   }
 }
@@ -430,6 +437,7 @@ pass("the size in front of a file's name is never shown");
   await settle();
   assert.equal(words($(".hero .cost-value")), cost, "the main view shows the print with its own cost");
   await click("Details", "header");
+  await unfold("Print job");
   assert.match(words($("dialog")), /Task ?Calibration.*Current print cost ?(Print cost)? ?≈ €\s?0\.12 ?Energy ?0\.05 ?kWh/, "Details is about the calibration");
   await close();
   card.records.overview = null;
@@ -482,6 +490,7 @@ pass("the size in front of a file's name is never shown");
       set(`sensor.${previewPrefix}_end_time`, "unavailable");
     });
     await click("Details", "header");
+    await unfold("Print job");
     assert.match(words($("dialog")), new RegExp(`State ?${state} ?Task ?Calibration.*Ends ?Unavailable ?Elapsed ?${elapsed}`));
   }
 }
@@ -849,6 +858,95 @@ await mount("jam", {}, () => applyScenario("no-helper"));
 assert.match(words($(".notices")), /Please pull out the filament.*Details$/);
 pass("without Bambu Control the card works as before");
 
+// What is said, and how ------------------------------------------------------------------
+{
+  // "Off" is an answer of the printer. A target it does not tell, or does not have, is none.
+  const target = `sensor.${previewPrefix}_chamber_target_temperature`;
+  const without = () => { hass.states = Object.fromEntries(Object.entries(hass.states).filter(([id]) => id !== target)); };
+  for (const [prepare, main, details] of [
+    [() => {}, ", heating off", ", heating off"],
+    [() => set(target, "unavailable"), ", target unavailable", ", target unavailable"],
+    [() => set(target, "unknown"), ", target unavailable", ", target unavailable"],
+    [without, "", ""],
+    [() => set(target, "32", { unit_of_measurement: "°F" }), ", heating off", ", heating off"],
+    [() => set(target, "50"), ", target 50 °C", ", target 50 °C"],
+  ]) {
+    await mount("ready", {}, prepare);
+    assert.equal(spoken('[data-reading="chamber"]'), `Chamber: 26 °C${main}. Open printer control`);
+    await click("Details", "header");
+    const tile = $$("dialog .family-device-face").find((item) => item.getAttribute("aria-label")?.startsWith("Chamber: 26"));
+    assert.equal(tile.getAttribute("aria-label"), `Chamber: 26 °C${details}. Open entity details`);
+    assert.equal(tile.classList.contains("on"), main.includes("50"));
+  }
+  pass("heating is only called off when the printer says so");
+
+  // Many printers lack a sensor: said quietly, with what else is known.
+  await mount("ready", {}, () => {
+    set(`sensor.${previewPrefix}_chamber_temperature`, "unavailable");
+    set(target, "50");
+  });
+  await click("Details", "header");
+  const tile = $$("dialog .family-device-face").find((item) => words(item).startsWith("Chamber"));
+  assert.equal(words(tile), "Chamber Unavailable · target 50 °C");
+  assert.ok(!tile.querySelector(".unavailable") && !tile.classList.contains("on"), "no alarm");
+
+  for (const stage of ["printing", "paused_user", "paused_user_gcode"]) {
+    await mount("paused", {}, () => set(`sensor.${previewPrefix}_current_stage`, stage));
+    const [notice] = $$(".notices .family-notice");
+    assert.match(words(notice), /^Print paused/);
+    assert.deepEqual([notice.dataset.tone, notice.querySelector(".family-notice-icon")?.icon], ["neutral", "mdi:pause"], stage);
+  }
+  pass("a pause without a fault has its own quiet icon");
+}
+
+{
+  // A folded list stays as it was left while the printer reports, and is folded again next time.
+  await mount("printing");
+  await click("Details", "header");
+  await unfold("Machine");
+  const toggle = $$("dialog .family-disclosure-toggle").find((item) => words(item).startsWith("Machine"));
+  toggle.focus();
+  set(`sensor.${previewPrefix}_wi_fi_signal`, "-61");
+  push();
+  await settle();
+  assert.equal(toggle.getAttribute("aria-expanded"), "true");
+  assert.match(words($("dialog")), /Wi-Fi signal ?-61/, "what it shows is current");
+  assert.equal(card.shadowRoot.activeElement, toggle, "the keyboard stays on it");
+  toggle.click();
+  await settle();
+  assert.deepEqual([toggle.getAttribute("aria-expanded"), card.shadowRoot.activeElement === toggle], ["false", true]);
+  toggle.click();
+  await settle();
+  // A row can go with its sensor. The keyboard then goes on from its list.
+  const cover = named("Top cover: Closed. Open entity details", "dialog");
+  cover.focus();
+  set(controlId("binary_sensor", "top_cover"), "unavailable");
+  push();
+  await settle();
+  assert.ok(!cover.isConnected);
+  assert.equal(card.shadowRoot.activeElement, toggle);
+  assert.equal(toggle.tabIndex, 0, "and it can still be reached with Tab");
+  await close();
+  await click("Details", "header");
+  assert.ok($$("dialog .family-disclosure-toggle").every((item) => item.getAttribute("aria-expanded") === "false"));
+  await close();
+
+  $(".cost-button").click();
+  await settle(12);
+  const [first, second] = $$("dialog .print-record .family-disclosure-toggle");
+  second.click();
+  await settle();
+  const started = card.records.history.sessions.map(({ start }) => start).sort((a, b) => b - a);
+  const later = { ...card.records.history.sessions[0], task: "Later", start: started[0] + 60_000, end: started[0] + 120_000, open: false };
+  card.records.history = { ...card.records.history, sessions: [...card.records.history.sessions, later] };
+  await settle();
+  assert.deepEqual($$("dialog .print-record .family-disclosure-toggle").map((item) => item.getAttribute("aria-expanded")).slice(0, 3), ["false", "false", "true"],
+    "the open print stays open when another one comes before it");
+  assert.ok(first.isConnected && second.isConnected);
+  await close();
+  pass("folded lists keep their state and the keyboard while the printer reports");
+}
+
 // Other printers ----------------------------------------------------------------------
 await mount("one-nozzle");
 const tiles = (kind) => $$(`[data-${kind}]`).map((tile) => tile.getAttribute(`data-${kind}`)).join();
@@ -858,7 +956,8 @@ assert.equal(tiles("source"), "AMS 1");
 await mount("external-spools");
 assert.equal(tiles("source"), "External L,External R");
 assert.match(words($('[data-source="External L"]')), /PETG$/);
-assert.match(spoken('[data-source="External L"]'), /^External L: external spool, Left nozzle, blue, pETG\. Open filament$/i);
+assert.match(spoken('[data-source="External L"]'), /^External L: external spool, Left nozzle, blue, PETG\. Open filament$/, "a material keeps its capitals");
+assert.match(spoken('[data-source="External R"]'), /, black, ASA · 64%\. Open filament$/);
 assert.match(words($('[data-source="External R"]')), /ASA · 64%$/);
 await mount("track-switch");
 assert.equal(tiles("reading"), "left-nozzle,right-nozzle,bed,chamber");

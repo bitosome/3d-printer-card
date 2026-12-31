@@ -8,7 +8,8 @@ for (const key of ["window", "document", "Document", "DocumentFragment", "custom
 globalThis.requestAnimationFrame = (callback) => setTimeout(() => callback(Date.now()), 0);
 
 const library = await import("@bitosome/ha-card-ui");
-const { hass, cardConfig, applyScenario, helper } = await import("../preview/states.js");
+const { hass, cardConfig, applyScenario, helper, previewPrefix } = await import("../preview/states.js");
+const { PRINTER_DEVICE } = await import("../preview/printer-sim.js");
 await import("../dist/bambu-printer-card.js");
 
 const original = hass.states;
@@ -48,7 +49,7 @@ const startsWithDisc = (node, where) => {
   }
   assert.equal(node.querySelectorAll(DISC).length, 1, `${where}: "${words(node).slice(0, 60)}" has one disc`);
 };
-const ROWS = ".family-control-row, .family-switch-row, .family-navigation-row, .check-row, .fan-row, .spool-open, .problem-row, .start-line, .print-record > summary, .collapsible > summary, .feed-head";
+const ROWS = ".family-control-row, .family-switch-row, .family-navigation-row, .family-disclosure-toggle, .family-range, .check-row, .spool-open, .problem-row, .start-line, .feed-head, .chart-head";
 const checkLayout = (where, scope) => {
   let tiles = 0;
   for (const root of [card.shadowRoot, $("printer-accessory-controls")?.shadowRoot].filter(Boolean)) {
@@ -65,6 +66,7 @@ const checkLayout = (where, scope) => {
     for (const face of root.querySelectorAll(".family-device-face")) assert.ok(face.closest(".family-tile-grid"), `${where}: ${words(face)}`);
   }
   for (const row of $$(scope).flatMap((node) => [...node.querySelectorAll(ROWS)])) startsWithDisc(row, where);
+  for (const item of $$(`${scope} .family-notice`)) assert.ok(item.querySelector(".family-notice-icon")?.icon, `${where}: "${words(item).slice(0, 60)}" has an icon`);
   return tiles;
 };
 
@@ -88,7 +90,11 @@ const own = ["bambu-printer-card", "printer-accessory-controls"].flatMap((tag) =
   customElements.get(tag).elementStyles.map((sheet) => sheet.cssText).filter((text) => !shared.has(text))).join("\n");
 assert.doesNotMatch(own, /\.family-(tile-grid|device-disc|row-disc)[^{,]*\{/, "the card changes neither the grid nor the discs");
 assert.doesNotMatch(own, /\.family-metric|\.stat-grid|\.tray-choices/, "no grid of its own beside it");
-pass("the grid and the discs are the library's own");
+assert.doesNotMatch(own, /--family-row-(disc|icon)-size/, "a disc has the size it has on every other card, also on a phone");
+assert.doesNotMatch(own, /\.(group|rows|data-row|hint|control-hint|collapsible|fold-copy|in-words|form-field|stepper-row|fan-row|record-copy|dialog-footer)(?![\w-])/,
+  "groups, facts, notes, folded lists and fields have no second version here");
+assert.doesNotMatch(own, /^\s*\.family-(title-row|group|facts?|hint|disclosure|surface)\s*\{|^\s*\.hero\.on\s*\{/m, "nor is the library's version changed");
+pass("the grid, the discs, the groups and the rows are the library's own");
 
 // Dialog pages ---------------------------------------------------------------------
 const PAGES = [
@@ -100,6 +106,7 @@ const PAGES = [
   ["Filament", "ready", ["Filament"]],
   ["AMS 2 tray 1", "ready", ["Filament", "AMS 2 tray 1"], 4],
   ["Dry filament · AMS 2", "idle", ["Filament", "Dry filament in AMS 2"]],
+  ["Set filament · Left external spool", "external-spools", ["Filament", "Left external spool", "Set filament"]],
   ["Start print", "idle", ["Print again"], 4],
   ["Starting print", "starting", ["Prints", "Starting"]],
   ["Printer details", "jam", ["Details"], 18],
@@ -112,10 +119,106 @@ for (const [title, scenario, path, tiles = 0] of PAGES) {
   for (const [depth, label] of path.entries()) await click(label, depth ? "dialog" : "ha-card");
   assert.equal($("dialog")?.getAttribute("aria-label"), title);
   assert.ok(checkLayout(title, "dialog") >= tiles, `${title} has its ${tiles} tiles`);
+  // Also what is inside the folded lists and the prints of the history.
+  for (const toggle of $$("dialog .family-disclosure-toggle")) toggle.click();
+  await settle();
+  checkLayout(`${title}, unfolded`, "dialog");
+  for (const box of $$("dialog input[type=checkbox]")) assert.ok(box.closest(".family-check"), `${title}: a box has the library's look`);
+  for (const field of $$("dialog select, dialog input:not([type=checkbox], [type=range])")) {
+    assert.ok(field.closest(".family-stepper") || field.classList.contains("family-input"), `${title}: a field has the library's look`);
+  }
+  assert.equal($$("dialog footer :is(small, p)").length, 0, `${title}: only buttons stand in the footer`);
   const bare = $$("dialog .family-tile-grid").filter((grid) => !grid.children.length);
   assert.equal(bare.length, 0, `${title}: no empty grid`);
 }
 pass("every page shows readings and choices as tiles, and starts each row with its disc");
+
+// One thing looks the same wherever it stands: a fan that runs, a part that heats. -------------
+{
+  const lit = (disc) => disc && [disc.classList.contains("on"), disc.dataset.deviceTone, disc.dataset.tone ?? "neutral"].join();
+  const face = (label) => $$("dialog .family-device-face").find((item) => words(item).startsWith(label));
+  const range = (label) => $$("dialog .family-range").find((item) => item.querySelector("input").getAttribute("aria-label") === label);
+  const row = (label) => $$("dialog .family-control-row").find((item) => words(item).startsWith(label));
+  await mount("printing");
+  await click("Control");
+  assert.equal(lit(row("Bed").querySelector(".family-row-disc")), "true,heat,neutral", "a heating part is filled, not tinted");
+  assert.equal(lit(row("Chamber").querySelector(".family-row-disc")), "false,,neutral");
+  await click("Fans, sound and camera", "dialog");
+  assert.equal(lit(range("Part cooling").querySelector(".family-row-disc")), "true,active,neutral");
+  assert.equal(lit(range("Exhaust").querySelector(".family-row-disc")), "false,,neutral");
+  await mount("printing");
+  await click("Details");
+  for (const [label, tone] of [["Part cooling", "active"], ["Bed", "heat"]]) {
+    assert.equal(lit(face(label).querySelector(".family-device-disc")), `true,${tone},neutral`, label);
+    assert.ok(face(label).classList.contains("on") && face(label).parentElement.querySelector(".glow-overlay"), `${label} glows on Details`);
+  }
+  assert.ok(!face("Voltage").parentElement.querySelector(".glow-overlay"));
+  pass("a running fan and a heated part have the same disc on every page, and their glow on Details");
+
+  const chart = $("dialog .chart-head");
+  assert.equal(chart.querySelectorAll("ha-icon").length, 1, "the row under the chart opens the history, so its title has no chevron");
+  assert.equal(chart.getAttribute("aria-label"), "Open power and current history");
+}
+
+// The integration renamed these. Every page takes them from the model, not from an id of its own. ----
+{
+  const entities = hass.entities;
+  const rename = (domain, before, after, key, state) => {
+    for (const id of Object.keys(hass.states)) if (id.startsWith(`${domain}.`) && id.endsWith(`${previewPrefix}_${before}`)) {
+      delete hass.states[id];
+      delete hass.entities[id];
+    }
+    const id = `${domain}.${previewPrefix}_${after}`;
+    hass.states[id] = { entity_id: id, state, attributes: {} };
+    hass.entities[id] = { device_id: PRINTER_DEVICE, platform: "bambu_lab", translation_key: key };
+  };
+  const renamed = (door) => () => {
+    hass.states = { ...hass.states };
+    hass.entities = { ...entities };
+    rename("binary_sensor", "enclosure_door", "door", "door_open", door);
+    rename("binary_sensor", "firmware_update", "firmware", "firmware_update", "on");
+    rename("binary_sensor", "extruder_filament_state", "extruder_filament", "extruder_filament_state", "on");
+    rename("sensor", "cooling_fan_speed", "part_fan_speed", "part_fan_speed", "41");
+    rename("sensor", "aux_fan_speed", "left_aux_fan_speed", "left_aux_fan_speed", "42");
+    rename("sensor", "chamber_fan_speed", "exhaust_fan_speed", "exhaust_fan_speed", "43");
+  };
+  await mount("printing", renamed("on"));
+  assert.match(words($(".notices")), /The enclosure door is open while printing/);
+  await click("Details");
+  for (const toggle of $$("dialog .family-disclosure-toggle")) toggle.click();
+  await settle();
+  assert.match(words($("dialog")), /Part cooling 41% Auxiliary 42% Chamber 43%.*Door ?Open.*Filament sensor ?Filament present ?Firmware update ?Available/);
+  await mount("idle", renamed("off"));
+  await click("Print again");
+  assert.match(words($("dialog .start-ready")), /door and lid closed/);
+  hass.entities = entities;
+  pass("the pages find the readings that the integration renamed");
+}
+
+// Their value and unit are too long for a third of a phone.
+for (const [config, grids] of [
+  [{}, [["Current print cost", "Energy", "Power", "Current", "Voltage", "Plug energy total", "Average tariff", "Tariff now"]]],
+  [{ current_entity: undefined, voltage_entity: undefined }, [["Current print cost", "Energy", "Power", "Plug energy total"], ["Average tariff", "Tariff now"]]],
+  [{ price_entity: undefined }, [["Energy", "Power", "Current", "Voltage", "Plug energy total"]]],
+]) {
+  await mount("printing");
+  card.setConfig({ ...cardConfig, show_camera: false, ...config });
+  await settle();
+  await click("Details");
+  const shown = [...$('dialog section[aria-label="Power & cost"]').querySelectorAll(".family-tile-grid")].map((grid) =>
+    [...grid.children].map((tile) => words(tile.querySelector(".family-device-name"))));
+  assert.deepEqual(shown, grids);
+  const short = $$('dialog section[aria-label="Power & cost"] .family-device-name.short').map(words);
+  assert.equal(short.includes("Avg tariff"), "price_entity" in config === false, "it has a short name for a narrow tile");
+}
+// The count of the plug only grows. It stays on one line in a third of a phone.
+for (const [state, shown] of [["12.345", "12.35 kWh"], ["512.41", "512 kWh"], ["1512.41", "1,512 kWh"], ["unavailable", "Unavailable"]]) {
+  await mount("printing", () => helper.set(cardConfig.energy_entity, state));
+  await click("Details");
+  const tile = $$("dialog .family-device-face").find((item) => words(item).startsWith("Plug energy total"));
+  assert.equal(words(tile), `Plug energy totalPlug total ${shown}`.replace(/ kWh$/, "kWh"));
+}
+pass("the two tariffs stand last, always in halves");
 
 await mount("ready", () => {
   const id = Object.keys(hass.states).find((entity) => /^light\..*chamber_light$/.test(entity));
