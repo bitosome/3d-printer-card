@@ -74,8 +74,6 @@ export const baseSheet = css`
     gap: 8px;
   }
 
-  .family-section-title { padding-block-start: 6px; }
-
   /* Empty and setup states ---------------------------------------------- */
   .empty-state {
     display: grid;

@@ -404,6 +404,19 @@ check(
 card.hass = hass;
 await tick(80);
 
+// A missing reading is not zero --------------------------------------------
+const progressId = Object.keys(hass.states).find((id) => id.endsWith("_print_progress"));
+card.hass = { ...hass, states: { ...hass.states, [progressId]: { ...hass.states[progressId], state: "unavailable" } } };
+await tick(80);
+const unknownMeter = root?.querySelector('.progress-meter');
+check(
+  "a print whose progress is not reported does not say 0%",
+  text(root?.querySelector(".hero-percent")) === "Unavailable" && !unknownMeter?.hasAttribute("aria-valuenow"),
+  `${text(root?.querySelector(".hero-percent"))} | ${unknownMeter?.getAttribute("aria-valuenow")}`,
+);
+card.hass = hass;
+await tick(80);
+
 // Offline state ------------------------------------------------------------
 const statusId = cardConfig.printer_entity;
 const offlineStates = {

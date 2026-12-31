@@ -389,7 +389,7 @@ export class OverviewPanel {
           <div class="hero-copy">
             <h2 class="hero-task">${task}</h2>
             <div class="hero-progress-row">
-              ${mainReading({ value: this.number(progress), unit: "%", className: "hero-percent" })}
+              ${mainReading({ value: progress === undefined ? undefined : this.number(progress), unit: "%", className: "hero-percent" })}
               <span class="hero-remaining">${left !== null && left > 0 ? `${formatEta(left)} left` : "Time left unknown"}</span>
             </div>
           </div>

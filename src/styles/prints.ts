@@ -150,14 +150,9 @@ export const printsSheet = css`
   }
   .filament-line small { margin-inline-start: auto; }
   .source-title { margin-bottom: -6px; }
-  /* The library's tile with the colour of the spool as its disc, so what is chosen has the tint and outline of a toggle.
+  /* The library's tile with the colour of the spool as its disc, chosen or not.
      It stands on the face of a group, so its own is a shade apart. */
-  .tray-choice { background: color-mix(in srgb, var(--primary-text-color) 5%, var(--tile-face)); }
-  .tray-choice[aria-pressed="true"] {
-    background: color-mix(in srgb, var(--primary-color) 14%, var(--tile-face));
-    box-shadow: inset 0 0 0 1px var(--family-accent-text);
-  }
-  .tray-choice[aria-pressed="true"] .family-device-state { color: var(--primary-text-color); }
+  .tray-choice:not(.chosen) { background: color-mix(in srgb, var(--primary-text-color) 5%, var(--tile-face)); }
   /* The reason stays readable; the rest fades. */
   .tray-choice:disabled > .family-device-tile { opacity: 1 !important; }
   .tray-choice:disabled :is(.tray-swatch, .family-device-name, .tray-place) { opacity: 0.45; }

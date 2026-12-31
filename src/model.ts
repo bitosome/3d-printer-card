@@ -1657,8 +1657,9 @@ export function formatPastDay(time: number, now = Date.now(), context: FormatCon
   return `on ${dateTime(time, context, days !== null && days < 7 ? { weekday: "long" } : { month: "short", day: "numeric" })}`;
 }
 
-export function percent(value: number | null): number {
-  if (value === null || !Number.isFinite(value)) return 0;
+/** Missing stays missing: 0% would say that the print has only just begun. */
+export function percent(value: number | null): number | undefined {
+  if (value === null || !Number.isFinite(value)) return undefined;
   return Math.max(0, Math.min(100, value));
 }
 

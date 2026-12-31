@@ -420,7 +420,7 @@ export class StartPanel {
       note,
     ].filter(Boolean).join(": ");
     return html`<button
-      class="family-device-face tray-choice"
+      class=${chosen ? "family-device-face chosen tray-choice" : "family-device-face tray-choice"}
       type="button"
       data-tray=${tray.entity_id}
       aria-pressed=${chosen ? "true" : "false"}

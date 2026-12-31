@@ -230,6 +230,7 @@ assert.deepEqual($$("dialog .tray-choice").map(words), ["PLA Tray 1 Not PETG", "
 assert.deepEqual(chosen(), [tray(1, 3)]);
 assert.equal(choice(tray(1, 3)).getAttribute("aria-pressed"), "true");
 assert.equal(choice(tray(1, 3)).querySelector("ha-icon"), null, "chosen is a tint and an outline, as on every toggle");
+assert.deepEqual($$("dialog .tray-choice.chosen").map((button) => button.dataset.tray), chosen(), "in the library's look, which high contrast shows too");
 assert.equal(choice(tray(1, 1)).disabled, true);
 assert.match(choice(tray(1, 3)).getAttribute("aria-label"), /^AMS 1, tray 3: Blue PETG, Bambu PETG HF: 38% left$/);
 assert.match(words($("dialog .start-ready")), /^Printer is ready, door and lid closed ?I checked that the plate is empty$/);

@@ -76,8 +76,8 @@ const pe=e=>(t,i)=>{void 0!==i?i.addInitializer(()=>{customElements.define(e,t)}
     --family-active-text: color-mix(in srgb, var(--family-active) 55%, var(--primary-text-color));
     --family-heat-text: color-mix(in srgb, var(--status-heat-color, #ff7043) 45%, var(--primary-text-color));
     --family-success-text: color-mix(in srgb, var(--family-success) 60%, var(--primary-text-color));
-    --family-caution-text: color-mix(in srgb, var(--family-caution) 45%, var(--primary-text-color));
-    --family-warning-text: color-mix(in srgb, var(--family-warning) 50%, var(--primary-text-color));
+    --family-caution-text: color-mix(in srgb, var(--family-caution) 40%, var(--primary-text-color));
+    --family-warning-text: color-mix(in srgb, var(--family-warning) 45%, var(--primary-text-color));
     --family-error-text: color-mix(in srgb, var(--family-error) 55%, var(--primary-text-color));
     --family-active: var(--status-active-color, #42a5f5);
     /* Readable text colour for missing data; always paired with a text label. */
@@ -927,14 +927,15 @@ const pe=e=>(t,i)=>{void 0!==i?i.addInitializer(()=>{customElements.define(e,t)}
     color: var(--secondary-text-color);
     overflow-wrap: anywhere;
   }
+  /* A number and its unit stay whole, the label wraps instead. Only a word longer than its share breaks. */
   .family-fact-value {
     flex: 0 1 auto;
-    min-width: 0;
+    min-width: auto;
     max-width: 62%;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     text-align: end;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
   }
   .family-fact-value.family-unavailable {
     font-weight: 400;
@@ -985,7 +986,7 @@ const pe=e=>(t,i)=>{void 0!==i?i.addInitializer(()=>{customElements.define(e,t)}
     position: relative;
     z-index: 1;
     margin: 0;
-    padding-inline: 12px;
+    padding: 6px 12px 0;
     font-size: 13px;
     font-weight: 600;
     line-height: 1.4;
@@ -1901,6 +1902,14 @@ const pe=e=>(t,i)=>{void 0!==i?i.addInitializer(()=>{customElements.define(e,t)}
   .family-device-face.on .family-device-readings,
   .family-device-face.on .reading .family-device-name,
   .family-device-face.on .family-device-value small { color: var(--family-muted-active); }
+  /* The one picked out of a few, when nothing is on or at work: the tint and outline of a pressed toggle, and no glow. */
+  .family-device-face.chosen {
+    background: color-mix(in srgb, var(--primary-color) 16%, var(--tile-face));
+    box-shadow: inset 0 0 0 1px var(--family-accent-text);
+    outline: 1px solid transparent;
+    outline-offset: -1px;
+  }
+  .family-device-face.chosen .family-device-state { color: var(--family-muted-active); }
   /* Only the contents fade: a see-through face would show a neighbour's glow. */
   .family-device-face:disabled { cursor: default; opacity: 1; }
   .family-device-face:disabled:not([aria-busy="true"]) > .family-device-tile:not(:has(.family-device-disc.unavailable)) { opacity: 0.45; }
@@ -1927,8 +1936,8 @@ const pe=e=>(t,i)=>{void 0!==i?i.addInitializer(()=>{customElements.define(e,t)}
     box-sizing: border-box;
     text-align: start;
   }
-  /* Without readings the text, or a bar in it, goes to the edge. */
-  .family-device-text:last-child:not(:first-child) { grid-column: 2 / -1; }
+  /* Without readings the text, or a bar in it, goes to the edge, and a long word breaks there. */
+  .family-device-layout:has(> .family-device-text:last-child:not(:first-child)) { grid-template-columns: auto minmax(0, 1fr); }
 
   .family-device-disc {
     --disc: min(max(36px, calc(var(--family-device-icon-size, 20px) * 1.5)), calc(var(--tile-h, 60px) - 16px));
@@ -3404,7 +3413,7 @@ const pe=e=>(t,i)=>{void 0!==i?i.addInitializer(()=>{customElements.define(e,t)}
         ${this.moved.has(t.filament)?il(this.trays.has(t.filament)?"The chosen tray no longer fits, so another one is selected.":"The chosen tray no longer fits."):K}
         ${(i.get(t.filament)??[]).map(({message:e})=>il(e))}
       </section>`})}sourceName(e,t){return null===t.ams?Qs:e.ams.find(({trays:e})=>e.some(({id:e})=>e===t.entity_id))?.label??`AMS ${t.ams}`}trayTile(e,t,i){const n=this.trays.get(t.filament)===e.entity_id,a=null===e.tray?"External":`Tray ${e.tray}`,r="empty"===e.reason,o="unknown_material"===e.reason||!r&&!e.type,s=r?"Empty":o?"Not set":e.type,l="material"===e.reason?e.type?.toLowerCase()===t.type.toLowerCase()?"Not from an AMS":`Not ${t.type}`:"drying"===e.reason?"Drying":e.fits&&null!==e.remain&&e.remain>=0?`${sr(Math.min(100,e.remain),this.context.format())} left`:"",c=[`${i}${null===e.tray?"":`, tray ${e.tray}`}`,r||o?s:[el({type:e.type,color:e.color}),e.name].filter(Boolean).join(", "),l].filter(Boolean).join(": ");return W`<button
-      class="family-device-face tray-choice"
+      class=${n?"family-device-face chosen tray-choice":"family-device-face tray-choice"}
       type="button"
       data-tray=${e.entity_id}
       aria-pressed=${n?"true":"false"}
@@ -3467,18 +3476,18 @@ const pe=e=>(t,i)=>{void 0!==i?i.addInitializer(()=>{customElements.define(e,t)}
       >
         ${e.content}
       </section>
-    </div>`}activeTile(e){const t=ma(e),i=null!==(n=Jn(e.progress))&&Number.isFinite(n)?Math.max(0,Math.min(100,n)):0;var n;const a=fr(e.remaining),r=Jn(e.printWeight),o=this.taskTitle(e),s=Ho(e),l=s?[]:["preparing"===t&&Qn(e.stage)?va(e.stage?.state):Qn(e.currentLayer)&&Qn(e.totalLayers)?`Layer ${e.currentLayer?.state} of ${e.totalLayers?.state}`:null,r?`${this.number(r,1)} g`:null].filter(e=>!!e);return this.hero({status:t,glows:!0,label:s&&"paused"!==t?o:`${ya(t)}: ${o}`,content:W`<div class="hero-top">
+    </div>`}activeTile(e){const t=ma(e),i=function(e){if(null!==e&&Number.isFinite(e))return Math.max(0,Math.min(100,e))}(Jn(e.progress)),n=fr(e.remaining),a=Jn(e.printWeight),r=this.taskTitle(e),o=Ho(e),s=o?[]:["preparing"===t&&Qn(e.stage)?va(e.stage?.state):Qn(e.currentLayer)&&Qn(e.totalLayers)?`Layer ${e.currentLayer?.state} of ${e.totalLayers?.state}`:null,a?`${this.number(a,1)} g`:null].filter(e=>!!e);return this.hero({status:t,glows:!0,label:o&&"paused"!==t?r:`${ya(t)}: ${r}`,content:W`<div class="hero-top">
           ${this.picture(null,this.coverUrl(e))}
           <div class="hero-copy">
-            <h2 class="hero-task">${o}</h2>
+            <h2 class="hero-task">${r}</h2>
             <div class="hero-progress-row">
-              ${jt({value:this.number(i),unit:"%",className:"hero-percent"})}
-              <span class="hero-remaining">${null!==a&&a>0?`${cr(a)} left`:"Time left unknown"}</span>
+              ${jt({value:void 0===i?void 0:this.number(i),unit:"%",className:"hero-percent"})}
+              <span class="hero-remaining">${null!==n&&n>0?`${cr(n)} left`:"Time left unknown"}</span>
             </div>
           </div>
         </div>
         ${et({value:i,label:"Print progress",role:"progressbar",className:"progress-meter"})}
-        <div class="hero-meta">${l.map(e=>W`<span>${e}</span>`)}${this.cost(" so far")}</div>
+        <div class="hero-meta">${s.map(e=>W`<span>${e}</span>`)}${this.cost(" so far")}</div>
         ${this.showControls?this.context.controls.jobRow({more:!0}):K}`})}taskTitle(e){return Qn(e.task)&&this.context.printTitle(e.task.state,Zn(e.start?.state))||"Current print"}startTile(e){const t=e.helper.start,i=this.context.library.startTitle()||"Print";return this.hero({status:"preparing",glows:!0,label:`Starting: ${i}`,content:W`<div class="hero-top">
           ${this.picture(this.context.library.started()?.picture)}
           <div class="hero-copy">
@@ -3612,8 +3621,6 @@ const pe=e=>(t,i)=>{void 0!==i?i.addInitializer(()=>{customElements.define(e,t)}
     display: grid;
     gap: 8px;
   }
-
-  .family-section-title { padding-block-start: 6px; }
 
   /* Empty and setup states ---------------------------------------------- */
   .empty-state {
@@ -4472,14 +4479,9 @@ const pe=e=>(t,i)=>{void 0!==i?i.addInitializer(()=>{customElements.define(e,t)}
   }
   .filament-line small { margin-inline-start: auto; }
   .source-title { margin-bottom: -6px; }
-  /* The library's tile with the colour of the spool as its disc, so what is chosen has the tint and outline of a toggle.
+  /* The library's tile with the colour of the spool as its disc, chosen or not.
      It stands on the face of a group, so its own is a shade apart. */
-  .tray-choice { background: color-mix(in srgb, var(--primary-text-color) 5%, var(--tile-face)); }
-  .tray-choice[aria-pressed="true"] {
-    background: color-mix(in srgb, var(--primary-color) 14%, var(--tile-face));
-    box-shadow: inset 0 0 0 1px var(--family-accent-text);
-  }
-  .tray-choice[aria-pressed="true"] .family-device-state { color: var(--primary-text-color); }
+  .tray-choice:not(.chosen) { background: color-mix(in srgb, var(--primary-text-color) 5%, var(--tile-face)); }
   /* The reason stays readable; the rest fades. */
   .tray-choice:disabled > .family-device-tile { opacity: 1 !important; }
   .tray-choice:disabled :is(.tray-swatch, .family-device-name, .tray-place) { opacity: 0.45; }
