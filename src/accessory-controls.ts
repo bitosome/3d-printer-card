@@ -2,6 +2,7 @@ import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import {
   FamilyFlowController,
+  GLOW_COLORS,
   actionPill,
   buildGlow,
   componentStyles,
@@ -181,16 +182,8 @@ export class PrinterAccessoryControls extends LitElement {
     const reading = kind === "printer" && on && this.powerReading ? `, ${this.powerReading}` : "";
     const action = unavailable ? `${label}: unavailable` :
       `${label}: ${state.toLowerCase()}${reading}. Turn ${on ? "off" : "on"}${kind === "printer" && on ? "; confirmation required" : ""}`;
-    const glow = buildGlow(
-      {
-        weak: "color-mix(in srgb, var(--switch-on-color, #ffc107) 16%, transparent)",
-        strong: "color-mix(in srgb, var(--switch-on-color, #ffc107) 30%, transparent)",
-      },
-      "static",
-      on,
-    );
     // On and off are said by the disc, the glow and aria-checked; only other states need a word.
-    return html`<div class="family-tile-wrap">${tileGlow(glow)}<button
+    return html`<div class="family-tile-wrap">${tileGlow(buildGlow(GLOW_COLORS.on, "static", on))}<button
       class=${`family-device-face accessory ${on ? "on" : ""}`.trim()}
       type="button"
       data-accessory=${kind}

@@ -90,10 +90,10 @@ export class PrintsPanel {
       ? `“${library.title(missing.task, missing.began)}” ${library.file(missing.task)
           ? "has several plates. Choose one." : "is not among the saved prints. Choose another one."}`
       : null;
-    return html`<div class="modal-content">
+    return html`<div class="modal-content family-tile-group">
       ${startable ? this.startRow(printer) : nothing}
       ${reason ? notice({ title: "No print can start now", message: reason, tone: "warning" }) : nothing}
-      ${lost ? notice({ message: lost }) : nothing}
+      ${lost ? notice({ message: lost, icon: UI_ICONS.search }) : nothing}
       ${error ? asyncState({ state: "error", message: error, onRetry: () => void library.load(), retrying: loading }) : nothing}
       ${list && (list.prints.length || list.timelapses.length)
         ? this.results(list, startable)
@@ -101,7 +101,7 @@ export class PrintsPanel {
           ? { state: "loading", message: "Reading saved prints…" }
           : { state: "empty", message: "No saved prints yet. A print appears here after Home Assistant has seen it once." })}
       ${list?.skipped
-        ? html`<p class="hint">${list.skipped === 1 ? "One saved file" : `${list.skipped} saved files`} could not be read.</p>`
+        ? html`<p class="family-hint">${list.skipped === 1 ? "One saved file" : `${list.skipped} saved files`} could not be read.</p>`
         : nothing}
     </div>`;
   }
@@ -230,7 +230,7 @@ export class PrintsPanel {
     return {
       title: video.title,
       wide: true,
-      content: html`<div class="modal-content">
+      content: html`<div class="modal-content family-tile-group">
         ${url
           ? html`<video
               class="timelapse"
@@ -248,7 +248,7 @@ export class PrintsPanel {
                 message: "The video cannot be played here.", tone: "warning",
                 body: html`<a class="video-link" href=${video.url} target="_blank" rel="noreferrer">Open the file</a>`,
               })}
-        <p class="hint">${this.videoFacts(video).join(" · ")}</p>
+        <p class="family-hint">${this.videoFacts(video).join(" · ")}</p>
       </div>`,
     };
   }

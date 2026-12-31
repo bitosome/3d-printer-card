@@ -65,6 +65,17 @@ export function unitOf(entity: HassEntity | null | undefined): string {
   return String(entity?.attributes.unit_of_measurement ?? "");
 }
 
+/** What a heater aims at: 0 when it is off, null when the printer does not say. Home Assistant shows 0 °C as 32 °F. */
+export function heatGoal(target: HassEntity | null | undefined): number | null {
+  const goal = available(target) ? entityNumber(target) : null;
+  return goal === null ? null : goal <= (/F$/.test(unitOf(target)) ? 32 : 0) ? 0 : goal;
+}
+
+/** For a screen reader, where nothing is heated: "off" only when the printer says so. */
+export function heatingWords(target: HassEntity | null | undefined): string {
+  return heatGoal(target) === 0 ? "heating off" : target ? "target unavailable" : "";
+}
+
 export function powerValue(state: string, unit: string): number | null {
   const value = asNumber(state);
   if (value === null) return null;
@@ -837,6 +848,8 @@ export interface PrinterNotice {
   title?: string;
   message: string;
   tone: Tone;
+  /** Only a neutral notice needs one; the others have the icon of their tone. */
+  icon?: string;
   /** Details holds more about this. */
   details?: boolean;
   /** The error can be answered from here, through Bambu Control. */
@@ -874,14 +887,11 @@ export function maintenanceMessages(printer: PrinterEntities): HmsError[] {
 /** Why the print is paused, when no error says so. A real H2D keeps the stage at "printing" during a jam. */
 function pauseNotice(printer: PrinterEntities, title: string, serious: boolean): PrinterNotice | null {
   const stage = printer.stage?.state ?? "";
-  if (stage === "paused_user") {
-    return { title, message: "Paused on the printer, in an app or from Home Assistant.", tone: "neutral" };
-  }
-  if (stage === "paused_user_gcode") return { title, message: "Paused by the print file.", tone: "neutral" };
+  const wanted = (message: string): PrinterNotice => ({ title, message, tone: "neutral", icon: "mdi:pause" });
+  if (stage === "paused_user") return wanted("Paused on the printer, in an app or from Home Assistant.");
+  if (stage === "paused_user_gcode") return wanted("Paused by the print file.");
   if (stage.startsWith("paused_")) return { title, message: `${humanize(stage.slice(7))}.`, tone: "warning" };
-  return serious
-    ? null
-    : { title, message: "The printer gave no reason. If you did not pause it, check its display.", tone: "neutral" };
+  return serious ? null : wanted("The printer gave no reason. If you did not pause it, check its display.");
 }
 
 /**

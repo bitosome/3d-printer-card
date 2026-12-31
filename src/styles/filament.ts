@@ -7,14 +7,7 @@ export const filamentSheet = css`
     gap: var(--tile-gap);
     min-width: 0;
   }
-  .feed {
-    display: grid;
-    align-content: start;
-    gap: 8px;
-    padding: 12px;
-    border-radius: var(--tile-border-radius, 16px);
-    min-width: 0;
-  }
+  .feed { align-content: start; }
   .feed-head {
     display: flex;
     align-items: center;
@@ -43,7 +36,6 @@ export const filamentSheet = css`
     padding-top: 8px;
     border-top: 1px solid var(--divider-color);
   }
-  .drying-row .family-control-copy { flex-basis: 100px; }
   .spool-row {
     display: flex;
     align-items: center;
@@ -74,11 +66,7 @@ export const filamentSheet = css`
   }
   .tray-swatch {
     box-sizing: border-box;
-    width: var(--family-row-disc-size, 36px);
-    height: var(--family-row-disc-size, 36px);
-    flex: none;
     border: 1px solid color-mix(in srgb, var(--primary-text-color) 22%, transparent);
-    border-radius: 50%;
   }
   .tray-swatch.none {
     background-image: repeating-linear-gradient(45deg, transparent 0 4px, rgba(127, 127, 127, 0.35) 4px 6px);
@@ -110,7 +98,6 @@ export const filamentSheet = css`
     border-radius: var(--tile-border-radius, 16px);
     min-width: 0;
   }
-  .spool-hero .tray-swatch { width: 44px; height: 44px; }
   .spool-hero .tray-copy strong { font-size: 16px; }
   .spool-head { display: flex; align-items: center; gap: 12px; }
   .spool-head .tray-copy { flex: 1; }

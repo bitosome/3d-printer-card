@@ -38,6 +38,8 @@ import {
   formatPrice,
   formatReadyAt,
   formatRelative,
+  heatGoal,
+  heatingWords,
   humanize,
   isActiveStatus,
   isCalibration,
@@ -91,7 +93,6 @@ interface LastPrint {
   print: SavedPrint | null;
 }
 
-const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
 const opener = (event: Event) => event.currentTarget as HTMLElement;
 
 function heroAccent(status: PrinterStatus): string {
@@ -628,7 +629,6 @@ export class OverviewPanel {
         reading: nozzle.side ? `${nozzle.side}-nozzle` : "nozzle",
         entity: nozzle.temperature,
         target: nozzle.target,
-        heated: nozzle.heated,
         unused: isActiveStatus(printerStatus(printer)) && nozzle.side !== null && !nozzle.selected,
       })),
       this.heatTile({ name: "Bed", icon: ICONS.bed, reading: "bed", entity: printer.bed, target: printer.bedTarget }),
@@ -655,19 +655,19 @@ export class OverviewPanel {
     reading: string;
     entity: HassEntity | null;
     target: HassEntity | null;
-    heated?: boolean;
     /** The print does not use this nozzle. */
     unused?: boolean;
   }): TemplateResult | typeof nothing {
     const { name, entity, target } = options;
     if (!entity) return nothing;
     const value = available(entity) ? entityNumber(entity) : null;
-    const goal = entityNumber(target);
-    const on = value !== null && (options.heated ?? (goal ?? 0) > 0);
+    const goal = heatGoal(target);
+    const on = value !== null && !!goal;
     const unit = unitOf(entity) || "°C";
+    const wanted = on ? `${this.number(goal)} ${unitOf(target) || unit}` : "";
     const spoken = value === null
       ? UNAVAILABLE_TEXT.toLowerCase()
-      : `${this.number(value)} ${unit}, ${on ? `target ${this.number(goal)} ${unitOf(target) || unit}` : options.unused ? "not used" : "heating off"}`;
+      : [`${this.number(value)} ${unit}`, wanted ? `target ${wanted}` : options.unused ? "not used" : heatingWords(target)].filter(Boolean).join(", ");
     const action = this.readingAction(entity);
     // A grey disc says that it is off, so only a target needs words.
     return html`<div class="family-tile-wrap" data-reading=${options.reading}>
@@ -679,7 +679,7 @@ export class OverviewPanel {
         value: this.number(value),
         unit,
         available: value !== null,
-        note: on ? `of ${this.number(goal)} ${unitOf(target) || unit}` : undefined,
+        note: wanted ? `of ${wanted}` : undefined,
         on,
         activeTone: "heat",
         ariaLabel: `${name}: ${spoken}. ${action.hint}`,
@@ -743,7 +743,7 @@ export class OverviewPanel {
     const state = spool.empty ? "Empty" : [spool.type || spool.name, remain].filter(Boolean).join(" · ");
     return this.sourceTile({
       name: several && spool.nozzle ? `External ${spool.nozzle === "left" ? "L" : "R"}` : "External",
-      spoken: ["external spool", feeds, active ? "printing from this spool" : "", spool.empty ? "" : colorName(spool.color), lowerFirst(state)],
+      spoken: ["external spool", feeds, active ? "printing from this spool" : "", spool.empty ? "" : colorName(spool.color), spool.empty ? "empty" : state],
       spools: [spool],
       feeding: active,
       drying: false,

@@ -1,6 +1,6 @@
 /** Which nozzle is fed by what: the grouping of the overview and of the filament page. */
 import type { Side } from "./bambu-control";
-import { asNumber, available, entityNumber } from "./model.js";
+import { asNumber, available, heatGoal } from "./model.js";
 import type { AmsTray, AmsUnit, ExternalSpool, HassEntity, PrinterEntities } from "./types";
 
 /** Filament that is in a nozzle now. */
@@ -57,7 +57,7 @@ function findLoaded(printer: PrinterEntities, side: Side | null, units: AmsUnit[
 }
 
 export function nozzleLayout(printer: PrinterEntities): NozzleLayout {
-  const heated = (target: HassEntity | null) => (entityNumber(target) ?? 0) > 0;
+  const heated = (target: HassEntity | null) => (heatGoal(target) ?? 0) > 0;
   if (!printer.leftNozzle && !printer.rightNozzle) {
     const { nozzle, nozzleTarget: target, ams: units, external: spools } = printer;
     return {

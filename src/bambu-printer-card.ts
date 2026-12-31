@@ -60,6 +60,8 @@ export class BambuPrinterCard extends LitElement {
       this.filamentPanel.closed();
       this.printsPanel.closed();
       this.startPanel.closed();
+      this.historyPanel.closed();
+      this.detailsPanel.closed();
     },
   });
   private controlPanel: PrinterControlPanels = new PrinterControlPanels(this, this.flow, this.context);
@@ -92,8 +94,8 @@ export class BambuPrinterCard extends LitElement {
   };
   private printsPanel: PrintsPanel = new PrintsPanel(this, this.printContext);
   private startPanel: StartPanel = new StartPanel(this, this.printContext);
-  private historyPanel = new HistoryPanel({ ...this.context, records: this.records, charts: this.charts });
-  private detailsPanel = new DetailsPanel({
+  private historyPanel: HistoryPanel = new HistoryPanel(this, { ...this.context, records: this.records, charts: this.charts });
+  private detailsPanel: DetailsPanel = new DetailsPanel(this, {
     ...this.context,
     records: this.records,
     powerChart: () => this.historyPanel.powerTile(),
@@ -189,11 +191,11 @@ export class BambuPrinterCard extends LitElement {
     const before = this.focusBefore;
     if (!before || before.element.isConnected || this.focusedElement) return;
     const heading = before.section?.isConnected
-      ? before.section.querySelector<HTMLElement>("h2, h3")
+      ? before.section.querySelector<HTMLElement>("h2, h3, .family-disclosure-toggle")
       : this.renderRoot.querySelector<HTMLElement>("dialog [data-family-heading]")
         ?? this.renderRoot.querySelector<HTMLElement>(".hero-task");
     if (!heading) return;
-    heading.tabIndex = -1;
+    if (heading.localName !== "button") heading.tabIndex = -1;
     heading.focus({ preventScroll: true });
   }
 

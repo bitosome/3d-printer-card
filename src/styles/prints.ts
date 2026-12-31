@@ -118,10 +118,7 @@ export const printsSheet = css`
   .history-row { width: 100%; }
 
   /* Starting one ---------------------------------------------------------- */
-  .modal-content > .start-summary,
-  .modal-content > .start-filament,
-  .modal-content > .start-running,
-  .modal-content > .filament-list { padding: 12px; }
+  .start-summary.family-surface { padding: 12px; }
   .start-summary {
     display: flex;
     align-items: center;
@@ -144,10 +141,6 @@ export const printsSheet = css`
     line-height: 1.3;
     overflow-wrap: anywhere;
   }
-  .start-running,
-  .start-filament,
-  .start-options { display: grid; gap: 12px; }
-  .filament-list { display: grid; gap: 8px; }
   .filament-line {
     display: flex;
     align-items: center;
@@ -158,38 +151,32 @@ export const printsSheet = css`
   }
   .filament-line small { margin-inline-start: auto; }
   .source-title { margin-bottom: -6px; }
-  /* The library's tile with the colour of the spool as its disc. */
-  .tray-choice {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 6px 10px;
-    background: color-mix(in srgb, var(--primary-text-color) 5%, transparent);
-    text-align: start;
-  }
+  /* The library's tile with the colour of the spool as its disc. Chosen looks as it does on a toggle: the disc has a colour of its own. */
+  /* It stands on the face of a group, so its own is a shade apart. */
+  .tray-choice { background: color-mix(in srgb, var(--primary-text-color) 5%, var(--tile-face)); }
   .tray-choice[aria-pressed="true"] {
-    background: color-mix(in srgb, var(--primary-color) 14%, transparent);
+    background: color-mix(in srgb, var(--primary-color) 14%, var(--tile-face));
     box-shadow: inset 0 0 0 2px var(--family-accent-text);
   }
-  .tray-choice[aria-pressed="true"] small { color: var(--primary-text-color); }
+  .tray-choice[aria-pressed="true"] .family-device-state { color: var(--primary-text-color); }
+  .tray-choice .tray-swatch { position: relative; }
   /* The mark sits on the swatch, so it takes no room from the words. */
-  .tray-check {
+  .tray-swatch > .tray-check {
+    position: absolute;
+    inset-inline-end: -4px;
+    bottom: -4px;
     display: grid;
     place-items: center;
-    flex: none;
     width: 18px;
     height: 18px;
-    margin-inline-start: -24px;
-    transform: translateY(10px);
     --mdc-icon-size: 14px;
     border-radius: 50%;
     color: var(--card-background-color);
     background: var(--family-accent-text);
   }
   /* The reason stays readable; the rest fades. */
-  .tray-choice:disabled { opacity: 1; }
-  .tray-choice:disabled > .tray-swatch,
-  .tray-choice:disabled .tray-copy > :not(.why) { opacity: 0.45; }
+  .tray-choice:disabled > .family-device-tile { opacity: 1 !important; }
+  .tray-choice:disabled :is(.tray-swatch, .family-device-name, .tray-place) { opacity: 0.45; }
   .start-line {
     display: flex;
     align-items: center;
@@ -199,9 +186,6 @@ export const printsSheet = css`
     line-height: 1.45;
   }
   .start-line.warning { color: var(--family-warning-text); }
-  .start-ready { display: grid; gap: 8px; }
-  .modal-content > .start-ready,
-  .modal-content > .start-options { padding: 12px; }
   .start-options .start-switch { width: auto; min-width: 146px; }
   .reasons {
     display: grid;

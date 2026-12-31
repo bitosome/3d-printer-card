@@ -4,8 +4,10 @@ import {
   actionPill,
   asyncState,
   controlRow,
+  deviceTile,
   levelMeter,
   notice,
+  rowDisc,
   segmentedControl,
   stateChip,
   switchRow,
@@ -23,7 +25,7 @@ import {
 import type { PrinterCommand } from "./commands";
 import { errorText } from "./error-text";
 import { ICONS } from "./icons";
-import { colorName, formatDuration, formatNumber, formatPercent, formatReadyAt, humanize, swatchStyle } from "./model";
+import { colorName, formatDuration, formatNumber, formatPercent, formatReadyAt, humanize } from "./model";
 import { noPrinter, showsControls, startsPrints, type PanelView, type PrintContext } from "./panels";
 import {
   fittingTrays,
@@ -38,7 +40,7 @@ import {
   type Switch,
 } from "./prints";
 import { printArt } from "./prints-panel";
-import { checkRow, rowDisc } from "./tiles";
+import { checkRow, swatch } from "./tiles";
 import type { PrinterEntities } from "./types";
 
 const SWITCHES: { value: Switch; label: string }[] = [
@@ -58,14 +60,10 @@ const filamentName = ({ type, color }: Pick<PlateFilament, "type" | "color">) =>
 const neverFits = ({ problem }: SavedPrint) => !!problem && problem.code !== "not_ready";
 
 const caution = (message: string) => html`<p class="start-line warning">
-  ${rowDisc("mdi:alert-outline", "warning")}<span>${message}</span>
+  ${rowDisc({ icon: "mdi:alert-outline", tone: "warning" })}<span>${message}</span>
 </p>`;
 
-const swatch = (color: string | null | undefined, empty = false) => html`<span
-  class="tray-swatch ${empty ? "empty" : color ? "" : "none"}"
-  style=${swatchStyle(!empty && color ? [color] : [])}
-  aria-hidden="true"
-></span>`;
+const colors = (color: string | null | undefined) => color ? [color] : [];
 
 /** How far a start is and the way out of it, on the main view and on the start page. */
 export function startProgress(printer: PrinterEntities, context: PrintContext): TemplateResult {
@@ -236,7 +234,7 @@ export class StartPanel {
     return {
       title: "Start print",
       equalFooter: true,
-      content: html`<div class="modal-content">
+      content: html`<div class="modal-content family-tile-group">
         ${this.outcome(printer)} ${this.context.feedback("start")}
         ${this.summary(printer, print)}
         ${this.error
@@ -271,8 +269,8 @@ export class StartPanel {
   private progressView(printer: PrinterEntities, print: SavedPrint): PanelView {
     return {
       title: "Starting print",
-      content: html`<div class="modal-content">
-        <section class="group family-surface start-running" aria-label="Start of the print">
+      content: html`<div class="modal-content family-tile-group">
+        <section class="family-surface family-group" aria-label="Start of the print">
           <div class="start-summary">
             ${this.picture(print)}
             <div class="start-copy">
@@ -283,7 +281,7 @@ export class StartPanel {
           ${startProgress(printer, this.context)}
         </section>
         ${this.context.feedback("start")}
-        <p class="hint">You can close this and put the phone away: the start goes on in Home Assistant.</p>
+        <p class="family-hint">You can close this and put the phone away: the start goes on in Home Assistant.</p>
       </div>`,
     };
   }
@@ -293,7 +291,7 @@ export class StartPanel {
     const reason = showsControls(this.context.config()) && printer.helper ? helperReason(printer.helper) : null;
     return {
       title: "Saved print",
-      content: html`<div class="modal-content">
+      content: html`<div class="modal-content family-tile-group">
         ${reason ? notice({ message: reason, tone: "warning" }) : nothing}
         ${this.summary(printer, print)} ${this.filamentList(print)}
       </div>`,
@@ -303,7 +301,7 @@ export class StartPanel {
   private outcome(printer: PrinterEntities): TemplateResult | typeof nothing {
     const start = printer.helper?.start;
     if (!start || !this.mine(printer)) return nothing;
-    if (start.state === "cancelled" && !start.message) return notice({ message: "The start was cancelled." });
+    if (start.state === "cancelled" && !start.message) return notice({ message: "The start was cancelled.", icon: UI_ICONS.close });
     const outcome = startOutcome(start);
     return outcome ? notice(outcome) : nothing;
   }
@@ -324,7 +322,7 @@ export class StartPanel {
     const ready = duration && this.plan && !this.plan.blocked.length
       ? formatReadyAt(Date.now() + duration, Date.now(), format).replace(/^R/, "r") : "";
     const about = [print.plate_type_name, neverFits(print) ? "" : this.nozzleSize(printer, print)].filter(Boolean).join(", ");
-    return html`<section class="group family-surface start-summary" aria-label="Print">
+    return html`<section class="family-surface start-summary" aria-label="Print">
       ${this.picture(print)}
       <div class="start-copy">
         ${this.name(print)}
@@ -346,9 +344,9 @@ export class StartPanel {
 
   /** What it was sliced with, while nothing can be chosen. */
   private filamentList(print: SavedPrint): TemplateResult {
-    return html`<section class="group family-surface filament-list" aria-label="Filaments">
+    return html`<section class="family-surface family-group" aria-label="Filaments">
       ${print.filaments.map((filament) => html`<div class="filament-line">
-        ${swatch(filament.color)}
+        ${swatch({ colors: colors(filament.color) })}
         <span>${this.filamentTitle(filament)}</span>
         ${filament.nozzle ? html`<small>${humanize(filament.nozzle)} nozzle</small>` : nothing}
       </div>`)}
@@ -375,9 +373,9 @@ export class StartPanel {
       const names = [...sources.keys()].map((source) => source === EXTERNAL ? "the external spool" : source);
       const which = filament.nozzle ? "this nozzle" : "the nozzle";
       const feeds = `${new Intl.ListFormat("en").format(names) || "nothing"} ${names.length > 1 ? "feed" : "feeds"} ${which}.`;
-      return html`<section class="group family-surface start-filament" data-filament=${filament.filament} aria-labelledby=${heading}>
+      return html`<section class="family-surface family-group" data-filament=${filament.filament} aria-labelledby=${heading}>
         <div class="feed-head">
-          ${swatch(filament.color)}
+          ${swatch({ colors: colors(filament.color) })}
           <div class="feed-title">
             <h3 id=${heading}>${this.filamentTitle(filament)}</h3>
             <small>${capital(feeds)} ${filament.trays.some(({ fits }) => fits) ? "Choose a tray." : names.length ? "No tray fits." : ""}</small>
@@ -435,13 +433,17 @@ export class StartPanel {
         this.host.requestUpdate();
       }}
     >
-      ${swatch(tray.color, empty)}
-      ${chosen ? html`<ha-icon class="tray-check" .icon=${UI_ICONS.check} aria-hidden="true"></ha-icon>` : nothing}
-      <span class="tray-copy">
-        <strong>${material}</strong>
-        <small>${place}</small>
-        ${note ? html`<small class=${tray.fits ? "" : "why"}>${note}</small>` : nothing}
-      </span>
+      ${deviceTile({
+        name: material ?? "",
+        disc: swatch({
+          colors: colors(tray.color),
+          empty,
+          className: "family-device-disc",
+          mark: chosen ? html`<ha-icon class="tray-check" .icon=${UI_ICONS.check}></ha-icon>` : undefined,
+        }),
+        body: html`<span class="family-device-state tray-place">${place}</span>`,
+        state: note || undefined,
+      })}
     </button>`;
   }
 
@@ -460,7 +462,7 @@ export class StartPanel {
         },
       }),
     });
-    return html`<section class="group family-surface start-options" aria-label="Options">
+    return html`<section class="family-surface family-group start-options" aria-label="Options">
       ${choice("Level the bed", ICONS.leveling, this.bedLeveling, (value) => { this.bedLeveling = value; })}
       ${choice("Calibrate flow", "mdi:water-outline", this.flowCalibration, (value) => { this.flowCalibration = value; })}
       ${switchRow({
@@ -477,9 +479,9 @@ export class StartPanel {
     const sensors = [["door", printer.door], ["lid", printer.topCover]] as const;
     const shut = sensors.filter(([, sensor]) => sensor?.state === "off").map(([name]) => name);
     const closed = shut.length && !sensors.some(([, sensor]) => sensor?.state === "on") ? `, ${shut.join(" and ")} closed` : "";
-    return html`<section class="group family-surface start-ready" aria-label="Before the start">
+    return html`<section class="family-surface family-group start-ready" aria-label="Before the start">
       <p class="start-line">
-        ${rowDisc("mdi:check", "success")}<span>Printer is ready${closed}</span>
+        ${rowDisc({ icon: "mdi:check", tone: "success" })}<span>Printer is ready${closed}</span>
       </p>
       ${planWarnings(plan, this.trays).other.map(({ message }) => caution(message))}
       ${checkRow({

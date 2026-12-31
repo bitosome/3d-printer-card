@@ -1,6 +1,6 @@
 import { css } from "lit";
 
-/** The card itself and what its pages share: buttons, icons, header, notices, section titles, empty and setup states. */
+/** The card itself and what its pages share: buttons, icons, notices, section titles, empty and setup states. */
 export const baseSheet = css`
   :host {
     display: block;
@@ -50,8 +50,7 @@ export const baseSheet = css`
     opacity: 0.45;
   }
   button:focus-visible,
-  a.problem-row:focus-visible,
-  summary:focus-visible {
+  a.problem-row:focus-visible {
     outline: 3px solid var(--primary-color, var(--family-active));
     outline-offset: 3px;
   }
@@ -69,29 +68,22 @@ export const baseSheet = css`
     flex: 0 0 22px;
   }
 
-  /* Header -------------------------------------------------------------- */
-  .family-title-row {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 6px 8px;
-    min-width: 0;
-  }
-  .family-title { margin: 0; }
-
   /* Notices ------------------------------------------------------------- */
   .notices {
     display: grid;
     gap: 8px;
   }
 
-  /* Section titles ------------------------------------------------------ */
-  .section-title { padding: 4px 6px 0; }
-  .section-title h3 {
+  /* The name of the tiles or prints under it, in line with the words in a group. */
+  .section-title,
+  .tile-section > h3 {
+    position: relative;
+    z-index: 1;
     margin: 0;
-    font-size: 14px;
+    padding: 6px 12px 0;
+    font-size: 13px;
     font-weight: 600;
-    line-height: 1.3;
+    line-height: 1.4;
   }
 
   /* Empty and setup states ---------------------------------------------- */

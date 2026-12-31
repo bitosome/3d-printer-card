@@ -7,6 +7,7 @@ import {
   levelMeter,
   metricTile,
   notice,
+  rowDisc,
   stateChip,
   switchRow,
   valueStepper,
@@ -53,7 +54,6 @@ import {
   humanize,
   isPrintingStatus,
   printerStatus,
-  swatchStyle,
   unitOf,
 } from "./model";
 import { nozzleLayout, onTrackSwitch, type Nozzle } from "./nozzles";
@@ -69,7 +69,7 @@ import {
   type PanelView,
 } from "./panels";
 import { isCalibrating } from "./prints";
-import { rowDisc } from "./tiles";
+import { swatch } from "./tiles";
 import type { AmsUnit, ExternalSpool, PrinterEntities } from "./types";
 
 const DRYING_REASONS: Record<string, string> = {
@@ -98,12 +98,6 @@ const needsFilament = (spool: Spool) => spool.nozzleMin === null || spool.nozzle
 /** "Gray PLA": what someone looking at the spool would call it. */
 const spoolName = (spool: Spool) => spool.unknown || !spool.type ? spool.name
   : `${colorName(spool.color)} ${spool.type}`.trim().replace(/^./, (first) => first.toUpperCase());
-
-const swatch = (spool: Spool) => html`<span
-  class="tray-swatch ${spool.empty ? "empty" : spool.colors.length ? "" : "none"}"
-  style=${swatchStyle(spool.empty ? [] : spool.colors)}
-  aria-hidden="true"
-></span>`;
 
 /** The filament page and the pages it opens: one spool, its filament settings, and drying. */
 export class FilamentPanel {
@@ -191,15 +185,15 @@ export class FilamentPanel {
       })),
       ...(others.length ? [this.tile(printer, { key: "external", title: "External spools", icon: ICONS.filament, units: [], spools: others, note: "Nozzle unknown" })] : []),
     ];
-    return html`<div class="modal-content">
+    return html`<div class="modal-content family-tile-group">
       ${controls ? offNotice(printer) : nothing} ${controls ? this.context.question() : nothing}
-      ${reason ? html`<p class="hint">${reason}</p>` : nothing}
+      ${reason ? html`<p class="family-hint">${reason}</p>` : nothing}
       ${tiles.length ? html`<div class="feeds">${tiles}</div>` : html`<div class="empty-state">
         <strong>No AMS detected</strong>
         <span>This printer has not reported an AMS unit or an external spool.</span>
       </div>`}
       ${printer.ams.some(({ trays }) => trays.some((tray) => !tray.empty && remaining(tray) === 0))
-        ? html`<p class="hint">The AMS estimates how much is left. 0% does not mean that the tray is empty.</p>` : nothing}
+        ? html`<p class="family-hint">The AMS estimates how much is left. 0% does not mean that the tray is empty.</p>` : nothing}
     </div>`;
   }
 
@@ -236,13 +230,13 @@ export class FilamentPanel {
     const about = [options.note, from, ...(single ? this.climate(single) : [])].filter(Boolean).join(" · ");
     const mine = (id: string) => [...external, ...units.flatMap(({ trays }) => trays)].some((spool) => spool.id === id);
     const problems = this.problems(printer, [...units.flatMap(({ trays }) => trays), ...external]);
-    return html`<section class="feed family-surface" data-feed=${options.key} aria-label=${options.title}>
+    return html`<section class="feed family-surface family-group" data-feed=${options.key} aria-label=${options.title}>
       <div class="feed-head">
-        ${rowDisc(options.icon)}
+        ${rowDisc({ icon: options.icon })}
         <div class="feed-title"><h3>${options.title}</h3>${about ? html`<small>${about}</small>` : nothing}</div>
         ${options.chip ?? nothing}
       </div>
-      ${problems.map((problem) => html`<p class="control-hint">${problem}</p>`)}
+      ${problems.map((problem) => html`<p class="family-hint">${problem}</p>`)}
       ${units.map((unit) => html`
         ${single ? nothing : html`<small class="feed-unit">${[unit.label, ...this.climate(unit)].join(" · ")}</small>`}
         <div class="spool-list">${unit.trays.map((tray) => this.spoolRow(printer, tray, `${unit.label} tray ${tray.slot}`))}</div>
@@ -342,7 +336,8 @@ export class FilamentPanel {
     return controlRow({
       label: unit.drying ? "Drying" : "Not drying",
       icon: ICONS.drying,
-      tone: unit.drying ? "warning" : undefined,
+      on: unit.drying,
+      activeTone: "heat",
       secondary: note,
       className: "drying-row",
       control: !dries ? nothing : unit.drying
@@ -454,10 +449,10 @@ export class FilamentPanel {
         : spool.loaded ? unloadProblem(printer, spool) : loadProblem(printer, spool));
     return {
       title: label,
-      content: html`<div class="modal-content">
+      content: html`<div class="modal-content family-tile-group">
         <section class="spool-hero family-surface" aria-label=${label}>
           <div class="spool-head">
-            ${swatch(spool)}
+            ${swatch({ colors: spool.colors, empty: spool.empty, className: "family-device-disc large" })}
             <span class="tray-copy"><strong>${spool.empty ? "No filament" : spool.name}</strong>
               ${remain !== null ? html`<small>${formatNumber(remain, 0, format)}% left</small>` : nothing}</span>
             ${spool.active ? stateChip({ label: "Active", tone: "accent" }) : spool.loaded ? stateChip({ label: "In nozzle", tone: "neutral" }) : nothing}
@@ -470,9 +465,9 @@ export class FilamentPanel {
           ${ready ? html`<div class="spool-actions">${this.spoolActions(printer, spool, label)}</div>` : nothing}
         </section>
         ${facts.length ? html`<div class="family-tile-grid">${facts}</div>` : nothing}
-        ${hint ? html`<p class="hint">${hint}</p>` : nothing}
+        ${hint ? html`<p class="family-hint">${hint}</p>` : nothing}
         ${ready && !spool.empty && !spool.loaded && !hint
-          ? html`<p class="hint">Loading heats the nozzle${nozzleFedBy(printer, spool)?.loaded ? " and swaps out the filament that is in it now" : ""}. It takes a few minutes.</p>` : nothing}
+          ? html`<p class="family-hint">Loading heats the nozzle${nozzleFedBy(printer, spool)?.loaded ? " and swaps out the filament that is in it now" : ""}. It takes a few minutes.</p>` : nothing}
         ${this.context.feedback("filament")}
       </div>`,
     };
@@ -553,28 +548,29 @@ export class FilamentPanel {
     return {
       title: `Set filament · ${label}`,
       equalFooter: true,
-      content: html`<div class="modal-content">
+      content: html`<div class="modal-content family-tile-group">
         ${allowed ? nothing : notice({ message: "Filament can be set when no print or filament change is running.", tone: "warning" })}
         ${this.filamentsError
           ? asyncState({ state: "error", message: this.filamentsError, onRetry: () => void this.loadFilaments() })
           : !this.filaments
             ? asyncState({ state: "loading", message: "Loading filaments…" })
-            : html`<div class="form-field">
-                <label for="filament-choice">Filament</label>
-                <select id="filament-choice" @change=${(event: Event) => change({ id: (event.target as HTMLSelectElement).value })}>
-                  ${choice ? nothing : html`<option value="" selected disabled>Choose a filament</option>`}
-                  ${types.map((type) => html`<optgroup label=${type}>
-                    ${this.filaments!.filter((item) => item.type === type).map((item) =>
-                      html`<option value=${item.id} ?selected=${item.id === draft.id}>${item.name}</option>`)}
-                  </optgroup>`)}
-                </select>
-              </div>
-              <div class="form-field">
-                <label for="filament-color">Colour</label>
-                <input id="filament-color" type="color" .value=${draft.color}
-                  @input=${(event: Event) => change({ color: (event.target as HTMLInputElement).value })} />
-              </div>
-              ${choice ? html`<p class="hint">${choice.type} · nozzle ${choice.min}–${choice.max} °C</p>` : nothing}`}
+            : html`<section class="family-surface family-group" aria-label="Filament in the tray">
+                <label class="family-field">Filament
+                  <select id="filament-choice" class="family-input"
+                    @change=${(event: Event) => change({ id: (event.target as HTMLSelectElement).value })}>
+                    ${choice ? nothing : html`<option value="" selected disabled>Choose a filament</option>`}
+                    ${types.map((type) => html`<optgroup label=${type}>
+                      ${this.filaments!.filter((item) => item.type === type).map((item) =>
+                        html`<option value=${item.id} ?selected=${item.id === draft.id}>${item.name}</option>`)}
+                    </optgroup>`)}
+                  </select>
+                </label>
+                <label class="family-field">Colour
+                  <input id="filament-color" class="family-input" type="color" .value=${draft.color}
+                    @input=${(event: Event) => change({ color: (event.target as HTMLInputElement).value })} />
+                </label>
+              </section>
+              ${choice ? html`<p class="family-hint">${choice.type} · nozzle ${choice.min}–${choice.max} °C</p>` : nothing}`}
       </div>`,
       footer: html`${actionPill({ label: "Cancel", onClick: () => this.context.leave() })}
         ${actionPill({
@@ -620,9 +616,9 @@ export class FilamentPanel {
     return {
       title: `Dry filament · ${unit.label}`,
       equalFooter: true,
-      content: html`<div class="modal-content">
+      content: html`<div class="modal-content family-tile-group">
         ${fire ? notice({ message: fire, tone: "warning" }) : unit.drying
-          ? notice({ message: `${unit.label} is already drying.`, tone: "neutral" })
+          ? notice({ message: `${unit.label} is already drying.`, tone: "neutral", icon: ICONS.drying })
           : reasons.length
             ? notice({
                 title: "Drying cannot start",
@@ -630,9 +626,9 @@ export class FilamentPanel {
                 tone: "warning",
               })
             : nothing}
-        <section class="group family-surface control-group">
+        <section class="family-surface family-group" aria-label="Drying">
           ${controlRow({
-            label: "Temperature", className: "stepper-row", icon: "mdi:thermometer", secondary: `${MIN_DRY_TEMPERATURE}–${max} °C for this unit`,
+            label: "Temperature", icon: "mdi:thermometer", secondary: `${MIN_DRY_TEMPERATURE}–${max} °C for this unit`,
             control: valueStepper({
               label: "Drying temperature", value: String(plan.temperature), unit: "°C",
               canDecrease: plan.temperature > MIN_DRY_TEMPERATURE, canIncrease: plan.temperature < max,
@@ -642,7 +638,7 @@ export class FilamentPanel {
             }),
           })}
           ${controlRow({
-            label: "Time", className: "stepper-row", icon: "mdi:timer-outline", secondary: `Up to ${MAX_DRY_HOURS} hours`,
+            label: "Time", icon: "mdi:timer-outline", secondary: `Up to ${MAX_DRY_HOURS} hours`,
             control: valueStepper({
               label: "Drying time", value: String(plan.hours), unit: "h",
               canDecrease: plan.hours > 1, canIncrease: plan.hours < MAX_DRY_HOURS,
@@ -662,9 +658,9 @@ export class FilamentPanel {
             })
           : nothing}
         ${unadvised.length
-          ? html`<p class="hint">No drying advice for ${unadvised.map((tray) => `${tray.name} in tray ${tray.slot}`).join(", ")}, so this starts at the lowest temperature. Check the spool label before raising it.</p>`
+          ? html`<p class="family-hint">No drying advice for ${unadvised.map((tray) => `${tray.name} in tray ${tray.slot}`).join(", ")}, so this starts at the lowest temperature. Check the spool label before raising it.</p>`
           : limit && !tooHot
-            ? html`<p class="hint">Starts from the loaded spools: ${limit.name} in tray ${limit.slot} sets the ${limit.dryTemperature} °C limit.</p>`
+            ? html`<p class="family-hint">Starts from the loaded spools: ${limit.name} in tray ${limit.slot} sets the ${limit.dryTemperature} °C limit.</p>`
             : nothing}
       </div>`,
       footer: html`${actionPill({ label: "Cancel", onClick: () => this.context.leave() })}

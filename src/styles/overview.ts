@@ -27,10 +27,6 @@ export const overviewSheet = css`
     height: 100%;
     padding: 12px;
   }
-  .hero.on {
-    --secondary-text-color: var(--family-muted-active);
-    background: var(--tile-face-active);
-  }
   .hero-top {
     display: flex;
     align-items: center;
@@ -75,15 +71,16 @@ export const overviewSheet = css`
     gap: 0 8px;
   }
   .hero-percent {
-    font-size: 30px;
-    font-weight: 650;
-    line-height: 1.15;
+    font-size: 38px;
+    font-weight: 600;
+    line-height: 1.1;
     font-variant-numeric: tabular-nums;
     color: color-mix(in srgb, var(--hero-accent, var(--family-active)) 65%, var(--primary-text-color));
   }
   .hero-percent small {
-    font-size: 13px;
-    font-weight: 500;
+    margin-inline-start: 3px;
+    font-size: 12px;
+    font-weight: 400;
     color: color-mix(in srgb, var(--hero-accent, var(--family-active)) 30%, var(--primary-text-color));
   }
   .progress-meter {

@@ -1,5 +1,5 @@
-import { html, nothing, type TemplateResult } from "lit";
-import { UI_ICONS, UNAVAILABLE_TEXT, metricTile, navigationRow } from "@bitosome/ha-card-ui";
+import { html, nothing, type ReactiveControllerHost, type TemplateResult } from "lit";
+import { UI_ICONS, UNAVAILABLE_TEXT, disclosure, factRow, navigationRow, rowDisc } from "@bitosome/ha-card-ui";
 import { helperReason } from "./bambu-control";
 import { ICONS } from "./icons";
 import {
@@ -20,6 +20,8 @@ import {
   formatRelative,
   formatTemperature,
   formatVoltage,
+  heatGoal,
+  heatingWords,
   hmsErrors,
   humanize,
   isActiveStatus,
@@ -37,7 +39,7 @@ import {
 import { noPrinter, type PanelContext, type PanelView } from "./panels";
 import type { PrintRecords } from "./print-records";
 import { isCalibrating } from "./prints";
-import { measured, rowDisc } from "./tiles";
+import { litTile, measured } from "./tiles";
 import type { HassEntity, PrinterEntities, Quote } from "./types";
 
 export interface DetailsContext extends PanelContext {
@@ -48,7 +50,18 @@ export interface DetailsContext extends PanelContext {
 
 /** The details page: every reading of the printer, grouped, current problems first. */
 export class DetailsPanel {
-  constructor(private context: DetailsContext) {}
+  /** The long lists that are open. */
+  private unfolded = new Set<string>();
+
+  constructor(
+    private host: Pick<ReactiveControllerHost, "requestUpdate">,
+    private context: DetailsContext,
+  ) {}
+
+  /** The dialog has closed. */
+  closed(): void {
+    this.unfolded.clear();
+  }
 
   view(): PanelView {
     return { title: "Printer details", content: this.context.printer() ? this.content() : noPrinter(), wide: true };
@@ -58,18 +71,16 @@ export class DetailsPanel {
     // Missing readings say Unavailable rather than a bare dash.
     const missing = value === "—";
     if (missing) value = UNAVAILABLE_TEXT;
-    const content = html`<span>${label}</span><b class=${missing ? "family-unavailable" : ""}>${value}</b>`;
-    return entityId && this.context.hass()?.states[entityId]
-      ? html`<button
-          class="data-row"
-          type="button"
-          aria-haspopup="dialog"
-          aria-label=${`${label}: ${value}. Open entity details`}
-          @click=${() => this.context.moreInfo(entityId)}
-        >
-          ${content}<ha-icon .icon=${UI_ICONS.next} aria-hidden="true"></ha-icon>
-        </button>`
-      : html`<div class="data-row">${content}</div>`;
+    return factRow({
+      label, value, missing,
+      ...(entityId && this.context.hass()?.states[entityId]
+        ? {
+            hasPopup: "dialog" as const,
+            ariaLabel: `${label}: ${value}. Open entity details`,
+            onClick: () => this.context.moreInfo(entityId),
+          }
+        : {}),
+    });
   }
 
   /** What the printer complains about, with a link to Bambu Lab's help or to the sensor. */
@@ -78,9 +89,9 @@ export class DetailsPanel {
   }): TemplateResult {
     const { label, message, code, tone, url } = options;
     const text = [message, code].filter(Boolean).join(" · ") || "No text";
-    const content = html`${rowDisc(
-        tone === "error" ? "mdi:alert-octagon-outline" : tone === "warning" ? "mdi:alert-outline" : ICONS.reminder, tone,
-      )}
+    const content = html`${rowDisc({
+        icon: tone === "error" ? "mdi:alert-octagon-outline" : tone === "warning" ? "mdi:alert-outline" : ICONS.reminder, tone,
+      })}
       <span class="problem-copy"><small>${label}</small><span>${message || code || "No text"}</span>${message && code
         ? html`<small>${code}</small>` : nothing}</span>`;
     if (url) {
@@ -123,9 +134,9 @@ export class DetailsPanel {
   }): TemplateResult {
     const { text, entity, label, icon, shortLabel, note, on, activeTone } = options;
     const spoken = [text === "—" ? UNAVAILABLE_TEXT.toLowerCase() : text, options.spokenNote ?? note].filter(Boolean).join(", ");
-    return metricTile({
-      label, shortLabel, icon, note, on, activeTone,
-      ...measured(text),
+    return litTile({
+      label, shortLabel, icon, on, activeTone,
+      ...measured(text, note),
       ...(entity
         ? {
             hasPopup: "dialog" as const,
@@ -142,13 +153,14 @@ export class DetailsPanel {
   ): TemplateResult | typeof nothing {
     if (!entity) return nothing;
     const format = this.context.format();
-    const goal = entityNumber(target) ?? 0;
-    const wanted = goal > 0 ? formatTemperature(goal, format) : "";
+    const goal = heatGoal(target);
+    const wanted = goal ? formatTemperature(goal, format) : "";
+    const known = available(entity);
     return this.readingTile({
       label, shortLabel, icon, entity,
       text: formatTemperature(entityNumber(entity), format),
-      note: wanted ? `of ${wanted}` : undefined, spokenNote: wanted ? `target ${wanted}` : "heating off",
-      on: !!wanted && available(entity), activeTone: "heat",
+      note: wanted ? `${known ? "of" : "target"} ${wanted}` : undefined, spokenNote: wanted ? `target ${wanted}` : heatingWords(target),
+      on: !!wanted && known, activeTone: "heat",
     });
   }
 
@@ -160,7 +172,10 @@ export class DetailsPanel {
     });
   }
 
-  /** Only what is set in the card editor; a meter that is set but silent says so. */
+  /**
+   * Only what is set in the card editor; a meter that is set but silent says so. The tariffs come
+   * last, in halves: their value and unit are too long for a third of a phone.
+   */
   private powerTiles(printer: PrinterEntities, quote: Quote | null): (TemplateResult | typeof nothing)[] {
     const { records } = this.context;
     const config = this.context.config();
@@ -176,10 +191,6 @@ export class DetailsPanel {
       tile(config?.power_entity || config?.energy_entity, {
         label: "Energy", icon: ICONS.power, text: quote ? formatEnergy(quote.energy, format) : "—",
       }),
-      tile(records.costConfigured, { label: "Average tariff", icon: ICONS.price, text: price(quote?.averagePrice) }),
-      tile(config?.price_entity, {
-        label: "Tariff now", icon: ICONS.price, entity: printer.price, text: price(printer.price && pricePerKwh(printer.price)),
-      }),
       tile(config?.power_entity, {
         label: "Power", icon: ICONS.power, entity: printer.power, text: formatPower(powerWatts(printer.power), format),
       }),
@@ -191,19 +202,34 @@ export class DetailsPanel {
       }),
       tile(config?.energy_entity, {
         label: "Plug energy total", shortLabel: "Plug total", icon: ICONS.energy, entity: printer.energy,
-        text: printer.energy ? formatEnergy(energyKwh(printer.energy), format) : "—",
+        text: this.meterText(printer.energy),
+      }),
+      tile(records.costConfigured, {
+        label: "Average tariff", shortLabel: "Avg tariff", icon: ICONS.price, text: price(quote?.averagePrice),
+      }),
+      tile(config?.price_entity, {
+        label: "Tariff now", icon: ICONS.price, entity: printer.price, text: price(printer.price && pricePerKwh(printer.price)),
       }),
     ];
   }
 
-  private tiles(title: string, tiles: (TemplateResult | typeof nothing)[]): TemplateResult | typeof nothing {
+  /** The whole count of the plug. From 100 kWh its decimals say little and break the line in a narrow tile. */
+  private meterText(energy: HassEntity | null): string {
+    const total = energyKwh(energy);
+    const format = this.context.format();
+    if (total !== null && total >= 100) return `${formatNumber(total, 0, format)} kWh`;
+    return energy ? formatEnergy(total, format) : "—";
+  }
+
+  /** `pair`: the last two stand in halves, however many there are. */
+  private tiles(title: string, tiles: (TemplateResult | typeof nothing)[], pair = false): TemplateResult | typeof nothing {
     const shown = tiles.filter((tile) => tile !== nothing);
-    return shown.length
-      ? html`<section class="tile-section" aria-label=${title}>
-          <div class="section-title"><h3>${title}</h3></div>
-          <div class="family-tile-grid">${shown}</div>
-        </section>`
-      : nothing;
+    if (!shown.length) return nothing;
+    const grids = pair && shown.length % 3 === 0 ? [shown.slice(0, -2), shown.slice(-2)] : [shown];
+    return html`<section class="tile-section" aria-label=${title}>
+      <h3>${title}</h3>
+      ${grids.map((grid) => html`<div class="family-tile-grid">${grid}</div>`)}
+    </section>`;
   }
 
   /** A row for a sensor that many printers lack; absent or silent sensors leave no row. */
@@ -234,23 +260,22 @@ export class DetailsPanel {
     rows: (TemplateResult | typeof nothing)[],
     folded?: { icon: string; note?: string },
   ): TemplateResult | typeof nothing {
-    const content = rows.filter((row) => row !== nothing);
-    if (!content.length) return nothing;
-    // A long list to look something up in.
+    if (rows.every((row) => row === nothing)) return nothing;
+    // A long list to look something up in. An absent row keeps its place, so the focus never moves to another one.
     if (folded) {
-      return html`<details class="group family-surface collapsible">
-        <summary>
-          ${rowDisc(folded.icon)}
-          <div class="fold-copy"><h3>${title}</h3>${folded.note ? html`<small>${folded.note}</small>` : nothing}</div>
-          <ha-icon .icon=${UI_ICONS.expand} aria-hidden="true"></ha-icon>
-        </summary>
-        <div class="rows">${content}</div>
-      </details>`;
+      return disclosure({
+        label: title,
+        secondary: folded.note,
+        icon: folded.icon,
+        expanded: this.unfolded.has(title),
+        onToggle: () => {
+          if (!this.unfolded.delete(title)) this.unfolded.add(title);
+          this.host.requestUpdate();
+        },
+        content: html`<div class="family-facts">${rows}</div>`,
+      });
     }
-    return html`<section class="group family-surface">
-      <h3>${title}</h3>
-      <div class="rows">${content}</div>
-    </section>`;
+    return html`<section class="family-surface family-group"><h3>${title}</h3>${rows}</section>`;
   }
 
   private content(): TemplateResult {
@@ -282,7 +307,7 @@ export class DetailsPanel {
     const objects = objectNames.length
       ? objectNames.join(", ")
       : printer.printableObjects?.state ?? "—";
-    return html`<div class="modal-content">
+    return html`<div class="modal-content family-tile-group">
       ${error
         ? this.group("Print error", [this.problemRow({
             label: error.cancelled ? "Cancelled" : "Error", message: error.message, code: error.code,
@@ -359,7 +384,7 @@ export class DetailsPanel {
         this.fanTile("Chamber", printer.chamberFan),
         this.fanTile("Heatbreak", printer.heatbreakFan),
       ])}
-      ${this.tiles("Power & cost", this.powerTiles(printer, quote))}
+      ${this.tiles("Power & cost", this.powerTiles(printer, quote), records.costConfigured)}
       ${this.context.powerChart()}
       ${navigationRow({
         label: "Print history",
@@ -429,7 +454,7 @@ export class DetailsPanel {
           ),
         ),
       ], { icon: ICONS.filament })}
-      <p class="hint">
+      <p class="family-hint">
         Readings are reported by the Bambu Lab integration. HMS, fan and
         temperature values can lag the printer display. Cost is an estimate from
         recorded power and tariff history, not a billing meter.

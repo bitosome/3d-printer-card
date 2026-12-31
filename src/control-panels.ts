@@ -1,7 +1,9 @@
 import { html, nothing, type TemplateResult } from "lit";
 import {
   FamilyFlowController,
+  UI_ICONS,
   actionPill,
+  actionTile,
   controlRow,
   navigationTiles,
   notice,
@@ -86,7 +88,7 @@ import {
   type PanelView,
 } from "./panels";
 import { isCalibrating } from "./prints";
-import { actionTile, checkRow, rowDisc } from "./tiles";
+import { checkRow } from "./tiles";
 import type { HassEntity, NamedEntity, PrinterEntities } from "./types";
 
 const SPEEDS: Record<string, [note: string, icon: string]> = {
@@ -213,7 +215,7 @@ export class PrinterControlPanels {
     const printer = this.context.printer();
     if (!printer || (!awaitingFilamentAnswer(printer) && !this.commands.pending("answer"))) return nothing;
     if (this.commands.pending("answer")) {
-      return notice({ title: "Loading filament", message: "Waiting for the printer…", tone: "neutral" });
+      return notice({ title: "Loading filament", message: "Waiting for the printer…", tone: "neutral", icon: ICONS.load });
     }
     return notice({
       title: "Is filament coming out of the nozzle?",
@@ -415,6 +417,7 @@ export class PrinterControlPanels {
       ${outcomes.map(([id, outcome]) => notice({
         message: outcome.message,
         tone: outcome.tone,
+        icon: outcome.tone === "neutral" ? UI_ICONS.details : undefined,
         action: { label: "Dismiss", onClick: () => this.commands.dismiss(id) },
       }))}
     </div>`;
@@ -423,11 +426,11 @@ export class PrinterControlPanels {
   private section(title: string, content: unknown[]): TemplateResult | typeof nothing {
     const visible = content.filter((item) => item !== nothing);
     return visible.length
-      ? html`<section class="group family-surface control-group"><h3>${title}</h3>${visible}</section>`
+      ? html`<section class="family-surface family-group"><h3>${title}</h3>${visible}</section>`
       : nothing;
   }
 
-  /** One of the printer's own few options. */
+  /** One of the printer's own few options. A press sends it at once, so an arrow key only moves the focus. */
   private choiceRow(
     label: string,
     icon: string,
@@ -443,6 +446,7 @@ export class PrinterControlPanels {
       control: segmentedControl({
         label: name,
         value: entity.state,
+        activation: "manual",
         className: "pill-choice",
         pending: this.commands.pending(id) && this.pressed,
         disabled: !usable(entity),
@@ -476,7 +480,7 @@ export class PrinterControlPanels {
         : []),
     ];
     const reason = ready && printer.helper ? helperReason(printer.helper) : null;
-    return html`<div class="modal-content">
+    return html`<div class="modal-content family-tile-group">
       ${offNotice(printer)}
       ${reason ? notice({ title: "Some commands are off", message: reason, tone: "warning" }) : nothing}
       ${this.filamentQuestion()}
@@ -498,13 +502,13 @@ export class PrinterControlPanels {
     const { speed } = printer.controls;
     return {
       title: "Print speed",
-      content: html`<div class="modal-content">
+      content: html`<div class="modal-content family-tile-group">
         ${usable(speed) && controlState(printer) === "ready"
           ? html`<div class="family-tile-grid" role="group" aria-label="Print speed">
                 ${options(speed).map((option) => this.speedTile(printer, speed, option))}
               </div>
-              <p class="hint">100% is the speed the print was sliced for. Faster is louder and can look rougher.</p>`
-          : notice({ message: "Speed can be changed while the printer is printing.", tone: "neutral" })}
+              <p class="family-hint">100% is the speed the print was sliced for. Faster is louder and can look rougher.</p>`
+          : notice({ message: "Speed can be changed while the printer is printing.", tone: "neutral", icon: "mdi:speedometer" })}
         ${this.feedback("job")}
       </div>`,
     };
@@ -550,7 +554,7 @@ export class PrinterControlPanels {
     const nozzle = rows.find(({ key, selected }) => key === "nozzleTarget" && selected);
     const shown = ({ zone, target }: Heater) => this.heat.get(zone) ?? target;
     const fire = rows.some(({ zone, off }) => (changes.get(zone) ?? off) > off) ? fireReason(printer) : null;
-    return html`<section class="group family-surface control-group" aria-labelledby="heat-heading">
+    return html`<section class="family-surface family-group" aria-labelledby="heat-heading">
       <div class="group-head">
         <h3 id="heat-heading">Heat</h3>
         ${on.size
@@ -580,11 +584,11 @@ export class PrinterControlPanels {
         : nothing}
       ${rows.map((row) => this.heatRow(row, sending))}
       ${nozzle && nozzle.zone !== "nozzle" && !nozzle.feature
-        ? html`<p class="control-hint">Only the active nozzle can be set, now the ${nozzle.label.toLowerCase()}.</p>`
+        ? html`<p class="family-hint">Only the active nozzle can be set, now the ${nozzle.label.toLowerCase()}.</p>`
         : nothing}
       ${changes.size
         ? html`<div class="heat-set">
-            <p class="control-hint">${fire ?? "Not sent to the printer yet."}</p>
+            <p class="family-hint">${fire ?? "Not sent to the printer yet."}</p>
             ${actionPill({
               label: "Set", primary: true, pending: sending, pendingLabel: "Setting…", disabled: !!fire,
               ariaLabel: `Set ${rows.filter(({ zone }) => changes.has(zone)).map((row) =>
@@ -619,9 +623,10 @@ export class PrinterControlPanels {
     return controlRow({
       label,
       icon: HEAT_ICONS[row.key],
-      tone: heating ? "warning" : undefined,
+      on: heating,
+      activeTone: "heat",
       secondary: `${now === null ? "Temperature unavailable" : `Now ${this.degrees(now, unitOf(current) || "°C")}`}${state ? `, ${state}` : ""}`,
-      className: "heat-row stepper-row",
+      className: "heat-row",
       control: valueStepper({
         label: `${label} target`,
         value: String(value),
@@ -690,11 +695,11 @@ export class PrinterControlPanels {
       ...devices.filter((device) => !silent(device)).map(({ kind, item }) => this.deviceTile(kind, item)),
       ...(ready ? this.machineTiles(printer) : []),
     ];
-    return html`<div class="modal-content">
+    return html`<div class="modal-content family-tile-group">
       ${offNotice(printer)}
       ${tiles.length ? html`<div class="family-tile-grid">${tiles}</div>` : nothing}
       ${devices.some(silent)
-        ? html`<section class="group family-surface control-group" aria-label="Without a reported state">
+        ? html`<section class="family-surface family-group" aria-label="Without a reported state">
             ${devices.filter(silent).map(({ kind, item }) => this.silentRow(kind, item))}
           </section>`
         : nothing}
@@ -732,27 +737,30 @@ export class PrinterControlPanels {
         this.host.requestUpdate();
       }, 100);
     };
-    return html`<div class="fan-row" @pointerup=${release} @pointercancel=${release} @focusout=${release}>
-      ${rowDisc(ICONS.fan, value && usable(fan.entity) ? "accent" : "neutral")}${rangeControl({
-      label: fan.label,
-      value,
-      step: 10,
-      valueText: usable(fan.entity) ? (value ? `${value}%` : "Off") : "Unavailable",
-      disabled: !usable(fan.entity),
-      pending: this.commands.pending(id),
-      onInput: (next) => {
-        if (next === actual) this.fans.delete(fan.key);
-        else this.fans.set(fan.key, next);
-        this.host.requestUpdate();
-      },
-      onChange: (next) => {
-        // Once released, the chosen speed shows only while the command runs; then the fan's own.
-        this.fans.delete(fan.key);
-        this.fansSent.set(fan.key, next);
-        void this.commands.send(fanCommand(fan, next));
-        this.host.requestUpdate();
-      },
-    })}
+    return html`<div @pointerup=${release} @pointercancel=${release} @focusout=${release}>
+      ${rangeControl({
+        label: fan.label,
+        icon: ICONS.fan,
+        on: !!value && usable(fan.entity),
+        activeTone: "active",
+        value,
+        step: 10,
+        valueText: usable(fan.entity) ? (value ? `${value}%` : "Off") : "Unavailable",
+        disabled: !usable(fan.entity),
+        pending: this.commands.pending(id),
+        onInput: (next) => {
+          if (next === actual) this.fans.delete(fan.key);
+          else this.fans.set(fan.key, next);
+          this.host.requestUpdate();
+        },
+        onChange: (next) => {
+          // Once released, the chosen speed shows only while the command runs; then the fan's own.
+          this.fans.delete(fan.key);
+          this.fansSent.set(fan.key, next);
+          void this.commands.send(fanCommand(fan, next));
+          this.host.requestUpdate();
+        },
+      })}
     </div>`;
   }
 
@@ -861,7 +869,7 @@ export class PrinterControlPanels {
     const extrude = canExtrude(printer);
     const side = printer.activeNozzle?.state;
     const active = side === "left" || side === "right" ? `the ${side} nozzle` : "the nozzle";
-    return html`<section class="group family-surface control-group" aria-labelledby="move-heading">
+    return html`<section class="family-surface family-group" aria-labelledby="move-heading">
       <div class="group-head">
         <h3 id="move-heading">Move</h3>
         ${segmentedControl({
@@ -875,7 +883,7 @@ export class PrinterControlPanels {
           },
         })}
       </div>
-      ${reason ? html`<p class="control-hint">${reason}</p>` : nothing}
+      ${reason ? html`<p class="family-hint">${reason}</p>` : nothing}
       <div class="jog">
         <div class="jog-pad">
           ${jog("Y", 1, "Move back", "mdi:chevron-up", "back")}
@@ -894,7 +902,7 @@ export class PrinterControlPanels {
           ${jog("Z", 1, `Move ${vertical} down`, "mdi:chevron-down", "down")}
         </div>
       </div>
-      ${allowed ? html`<p class="control-hint">Home first if the printer was switched off.</p>` : nothing}
+      ${allowed ? html`<p class="family-hint">Home first if the printer was switched off.</p>` : nothing}
       <div class="control-part">
         ${this.nozzleChoice(printer, side)}
         <div class="equal-actions">
@@ -905,7 +913,7 @@ export class PrinterControlPanels {
             onClick: () => void this.commands.send(extrudeCommand(printer, type)),
           }))}
         </div>
-        <p class="control-hint">${extrude || !allowed ? `10 mm through ${active}.`
+        <p class="family-hint">${extrude || !allowed ? `10 mm through ${active}.`
           : `Heat ${active} to ${MIN_EXTRUDE_TEMPERATURE} °C or more to move filament.`}</p>
       </div>
       ${this.feedback("move")}
@@ -920,7 +928,7 @@ export class PrinterControlPanels {
       label: "Nozzle in use",
       icon: ICONS.print,
       control: segmentedControl({
-        label: "Nozzle in use", value: side as Side, pending, className: "pill-choice",
+        label: "Nozzle in use", value: side as Side, pending, activation: "manual", className: "pill-choice",
         disabled: !canSelectNozzle(printer) || (!pending && this.commands.pending("move")),
         options: [{ value: "left", label: "Left" }, { value: "right", label: "Right" }],
         onChange: (next) => void this.commands.send(selectNozzleCommand(printer, next)),
@@ -943,7 +951,7 @@ export class PrinterControlPanels {
     const tile = (action: "beep" | "silence" | "alarm" | "refresh", label: string, icon: string, entity: HassEntity | null, ask?: () => void) =>
       entity
         ? [actionTile({
-            label, icon, hasPopup: ask && "dialog", disabled: !usable(entity),
+            label, icon, title: label, hasPopup: ask && "dialog", disabled: !usable(entity),
             pending: this.commands.pending(`machine.${action}`), pendingLabel: "Sending…",
             onClick: ask ?? (() => void this.commands.send(machineCommand(printer, action))),
           })]
@@ -982,9 +990,9 @@ export class PrinterControlPanels {
     return {
       title: "Calibrate",
       equalFooter: true,
-      content: html`<div class="modal-content">
+      content: html`<div class="modal-content family-tile-group">
         ${waiting ? notice({ message: waiting, tone: "warning" }) : nothing}
-        <section class="group family-surface check-list" role="group" aria-label="What to calibrate">
+        <section class="family-surface family-group" role="group" aria-label="What to calibrate">
           ${offered.map((name) => {
             const [label, purpose, icon] = CALIBRATION_TEXTS[name];
             return checkRow({
@@ -998,7 +1006,7 @@ export class PrinterControlPanels {
             });
           })}
         </section>
-        <section class="group family-surface check-list">
+        <section class="family-surface family-group">
           ${checkRow({
             label: "The build plate is in place and empty", icon: ICONS.plate, checked: this.plateIsEmpty, disabled: !!waiting,
             note: "The printer does not look. Anything left on the plate can damage it.",
@@ -1008,8 +1016,8 @@ export class PrinterControlPanels {
             },
           })}
         </section>
-        <p class="hint">The printer runs this as a job: it moves and heats, and cannot print until it is done. Stop is on the main view.</p>
-        ${missing && !waiting ? html`<p class="hint" role="status">${missing}</p>` : nothing}
+        <p class="family-hint">The printer runs this as a job: it moves and heats, and cannot print until it is done. Stop is on the main view.</p>
+        ${missing && !waiting ? html`<p class="family-hint" role="status">${missing}</p>` : nothing}
       </div>`,
       footer: html`${actionPill({ label: "Cancel", onClick: () => this.leave() })}
         ${actionPill({
@@ -1034,10 +1042,9 @@ export class PrinterControlPanels {
     return {
       title: "Skip objects",
       equalFooter: true,
-      content: html`<div class="modal-content">
+      content: html`<div class="modal-content family-tile-group">
         ${allowed ? nothing : notice({ message: "Objects can be skipped while a print with several objects is running.", tone: "warning" })}
-        <p class="hint">Choose the objects to leave unfinished. At least one must remain; to give up all of them, stop the print.</p>
-        <section class="group family-surface check-list" role="group" aria-label="Objects">
+        <section class="family-surface family-group" role="group" aria-label="Objects">
           ${objects.map((object) => {
             const checked = object.skipped || this.skipIds.has(object.id);
             return checkRow({
@@ -1051,6 +1058,7 @@ export class PrinterControlPanels {
             });
           })}
         </section>
+        <p class="family-hint">Choose the objects to leave unfinished. At least one must remain; to give up all of them, stop the print.</p>
       </div>`,
       footer: html`${actionPill({ label: "Cancel", onClick: () => this.leave() })}
         ${actionPill({

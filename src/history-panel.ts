@@ -1,15 +1,17 @@
-import { html, nothing, type TemplateResult } from "lit";
+import { html, nothing, type ReactiveControllerHost, type TemplateResult } from "lit";
 import { repeat } from "lit/directives/repeat.js";
 import {
   NOT_CONFIGURED_TEXT,
-  UI_ICONS,
   actionPill,
   asyncState,
   chartFrame,
   chartLegend,
   chartSkeleton,
   chartState,
+  disclosure,
+  factRow,
   metricTile,
+  rowDisc,
   type FamilyChartController,
 } from "@bitosome/ha-card-ui";
 import { ICONS } from "./icons";
@@ -37,7 +39,7 @@ import {
 import { noPrinter, type PanelContext, type PanelView } from "./panels";
 import { powerChartHeight, powerChartOptions, type PowerChartVariant } from "./power-chart";
 import type { PrintRecords } from "./print-records";
-import { measured, rowDisc } from "./tiles";
+import { measured } from "./tiles";
 import type { OverviewData, PrintSession, PrinterEntities, Quote } from "./types";
 
 export interface HistoryContext extends PanelContext {
@@ -53,7 +55,18 @@ const RECORD_ICONS: Partial<Record<Tone, string>> = {
 
 /** The print history page, and the 24 h power chart that opens it. */
 export class HistoryPanel {
-  constructor(private context: HistoryContext) {}
+  /** The prints that are open, by their start. */
+  private unfolded = new Set<number>();
+
+  constructor(
+    private host: Pick<ReactiveControllerHost, "requestUpdate">,
+    private context: HistoryContext,
+  ) {}
+
+  /** The dialog has closed. */
+  closed(): void {
+    this.unfolded.clear();
+  }
 
   view(): PanelView {
     return {
@@ -91,12 +104,11 @@ export class HistoryPanel {
       @click=${(event: MouseEvent) =>
         this.context.open("history", event.currentTarget as HTMLElement)}
     >
-      ${rowDisc(ICONS.power)}
+      ${rowDisc({ icon: ICONS.power })}
       <span class="chart-head-copy">
         <span class="chart-title">Power · 24 h</span>
         <span class="chart-sub">${sub || "Recorded printer load"}</span>
       </span>
-      <ha-icon .icon=${UI_ICONS.next} aria-hidden="true"></ha-icon>
     </button>`;
     if (!records.overview) {
       // Loading, error and empty bodies keep the chart's height, so the panel never jumps.
@@ -124,7 +136,7 @@ export class HistoryPanel {
     const { records } = this.context;
     const height = powerChartHeight("history");
     return chartFrame({
-      className: "history-chart",
+      className: "chart-panel history-chart",
       title,
       body: records.historyLoading || records.overviewLoading
         ? chartSkeleton({ height, label: "Loading power history" })
@@ -143,7 +155,7 @@ export class HistoryPanel {
     const options = powerChartOptions(data, this.context.hass(), variant);
     const view = this.context.charts.render(options);
     return chartFrame({
-      className: variant === "overview" ? "chart-panel" : "history-chart",
+      className: variant === "overview" ? "chart-panel" : "chart-panel history-chart",
       title,
       readout: view.readout,
       legend: view.model.empty
@@ -160,21 +172,13 @@ export class HistoryPanel {
 
   private footer(): TemplateResult {
     const { records } = this.context;
-    const updated = records.history
-      ? `Updated ${formatRelative(records.history.loadedAt)}`
-      : records.historyLoading
-        ? "Reading recorder history…"
-        : "Recorder history";
-    return html`<div class="dialog-footer">
-      <small>${updated}</small>
-      ${actionPill({
-        label: records.historyLoading ? "Refreshing…" : "Refresh",
-        icon: "mdi:refresh",
-        onClick: () => void records.loadHistory(true),
-        pending: records.historyLoading,
-        pendingLabel: "Refreshing…",
-      })}
-    </div>`;
+    return actionPill({
+      label: records.historyLoading ? "Refreshing…" : "Refresh",
+      icon: "mdi:refresh",
+      onClick: () => void records.loadHistory(true),
+      pending: records.historyLoading,
+      pendingLabel: "Refreshing…",
+    });
   }
 
   private content(): TemplateResult {
@@ -218,31 +222,35 @@ export class HistoryPanel {
     const days = data?.days ?? this.context.config()?.history_days ?? 7;
     const chart = data ?? fallback;
     const loading = records.historyLoading && !data;
-    return html`<div class="modal-content">
+    const window = `${sessions.length} print${sessions.length === 1 ? "" : "s"} in ${days} day${days === 1 ? "" : "s"}`;
+    const updated = data ? `Updated ${formatRelative(data.loadedAt)}. ` : "";
+    return html`<div class="modal-content family-tile-group">
       <div class="family-tile-grid">
         ${metricTile({
           label: "Total cost", icon: ICONS.cost,
           ...(records.costConfigured
-            ? { value: formatCurrency(totalCost, format) } : { value: NOT_CONFIGURED_TEXT, className: "in-words" }),
-          note: `${sessions.length} print${sessions.length === 1 ? "" : "s"} in ${days} day${days === 1 ? "" : "s"}`,
+            ? { value: formatCurrency(totalCost, format), note: window } : { note: NOT_CONFIGURED_TEXT }),
         })}
         ${metricTile({
-          label: "Electricity used", icon: ICONS.power, ...measured(formatEnergy(totalEnergy, format)), note: `${days} day recorder window`,
+          label: "Electricity used", icon: ICONS.power,
+          ...measured(formatEnergy(totalEnergy, format), records.costConfigured ? `${days} day recorder window` : window),
         })}
         ${metricTile({
-          label: "Average per print", icon: "mdi:chart-line-variant", ...measured(formatCurrency(average, format)),
-          note: `${priced.length} priced print${priced.length === 1 ? "" : "s"}`,
+          label: "Average per print", icon: "mdi:chart-line-variant",
+          ...measured(formatCurrency(average, format), `${priced.length} priced print${priced.length === 1 ? "" : "s"}`),
         })}
         ${metricTile({
           label: "Priced energy", icon: ICONS.price,
-          ...measured(formatEnergy(quoted.reduce((total, item) => total + (item.quote?.pricedEnergy ?? 0), 0), format)),
-          note: quoted.some((item) => item.quote?.gaps) ? "Some periods were not observed" : "Recorder samples",
+          ...measured(
+            formatEnergy(quoted.reduce((total, item) => total + (item.quote?.pricedEnergy ?? 0), 0), format),
+            quoted.some((item) => item.quote?.gaps) ? "Some periods were not observed" : "Recorder samples",
+          ),
         })}
       </div>
       ${chart
         ? this.powerChart(chart, "history", "Power and current · 24 h")
         : this.chartPlaceholder("Power and current · 24 h")}
-      <div class="section-title"><h3>Print sessions</h3></div>
+      <h3 class="section-title">Print sessions</h3>
       ${records.historyError
         ? asyncState({
             state: "error",
@@ -259,20 +267,20 @@ export class HistoryPanel {
                 )}
               </div>`
             : html`${asyncState({ state: "empty", message: "No print sessions in this window" })}
-                <p class="hint">
+                <p class="family-hint">
                   A session is recorded when the Bambu status moves to prepare
                   or running and ends at finish, failed or idle. The card uses
                   Home Assistant Recorder history only; prints older than the
                   recorder retention are not reconstructed.
                 </p>`}
-      <p class="hint">
-        Estimated from printer power recorded by Home Assistant and the
+      <p class="family-hint">
+        ${updated}Estimated from printer power recorded by Home Assistant and the
         electricity price at the time of each print.
         ${this.context.config()?.price_entity
           ? "The tariff sensor is used as recorded; this card adds no fees or VAT."
           : "No electricity price sensor is configured, so cost cannot be estimated; energy is still shown."}
       </p>
-      <p class="hint">
+      <p class="family-hint">
         Sessions that started before the recorder window are marked partial.
         Long telemetry gaps are skipped instead of being filled with stale
         power. Home Assistant Recorder retention (10 days by default) determines
@@ -301,61 +309,34 @@ export class HistoryPanel {
         : records.costConfigured && quote && quote.energy > 0
           ? "Unpriced"
           : "—";
-    return html`<details class="print-record family-surface" data-tone=${tone}>
-      <summary>
-        ${rowDisc(session.open && paused ? "mdi:pause" : RECORD_ICONS[tone] ?? ICONS.print, tone)}
-        <span class="record-copy">
-          <strong>${task}</strong>
-          <small>${statusText} · ${formatDuration(session.end - session.start)}${session.partialStart || session.partialEnd ? " · partial" : ""}</small>
-          <small>${formatDay(session.start, format)} · ${formatClockSpan(session.start, session.end, format)}</small>
-        </span>
-        <span class="record-value">
-          <strong>${cost}</strong>
-          <small>${quote ? formatEnergy(quote.energy, format) : "No energy sensor"}</small>
-        </span>
-        <ha-icon class="record-chevron" .icon=${UI_ICONS.expand} aria-hidden="true"></ha-icon>
-      </summary>
-      <div class="record-details">
-        <p>
-          Started ${formatDateTime(session.start, format)}${session.open
-            ? " · still in progress"
-            : ` · ended ${formatDateTime(session.end, format)}`}
-        </p>
-        ${quote?.averagePrice !== null && quote
-          ? html`<p>
-              Average tariff
-              ${formatPrice(quote.averagePrice, format)}
-              ${records.priceUnit}
-            </p>`
-          : nothing}
-        ${quote && quote.unpricedEnergy > 0
-          ? html`<p>
-              ${formatEnergy(quote.unpricedEnergy, format)} had no recorded tariff.
-            </p>`
-          : nothing}
-        ${quote?.gaps
-          ? html`<p class="warn">
-              Some time was not observed. This estimate is partial.
-            </p>`
-          : nothing}
-        ${session.partialStart
-          ? html`<p class="warn">
-              The print started before the recorder window.
-            </p>`
-          : nothing}
-        ${session.partialEnd
-          ? html`<p class="warn">
-              The printer stopped reporting before this session ended.
-            </p>`
-          : nothing}
-        ${!records.costConfigured
-          ? html`<p>
-              Select a power (or energy) sensor and a price sensor in the card
-              editor to estimate cost.
-            </p>`
-          : nothing}
-      </div>
-    </details>`;
+    const day = `${formatDay(session.start, format)} · ${formatClockSpan(session.start, session.end, format)}`;
+    const notes = [
+      quote && quote.unpricedEnergy > 0 ? `${formatEnergy(quote.unpricedEnergy, format)} had no recorded tariff.` : "",
+      quote?.gaps ? "Some time was not observed. This estimate is partial." : "",
+      session.partialStart ? "The print started before the recorder window." : "",
+      session.partialEnd ? "The printer stopped reporting before this session ended." : "",
+      records.costConfigured ? "" : "Select a power (or energy) sensor and a price sensor in the card editor to estimate cost.",
+    ].filter(Boolean);
+    return disclosure({
+      label: task,
+      secondary: html`${statusText} · ${formatDuration(session.end - session.start)}${session.partialStart || session.partialEnd ? " · partial" : ""}<br />${day}`,
+      icon: session.open && paused ? "mdi:pause" : RECORD_ICONS[tone] ?? ICONS.print,
+      tone,
+      className: "print-record",
+      summary: html`<strong>${cost}</strong><small>${quote ? formatEnergy(quote.energy, format) : "No energy sensor"}</small>`,
+      expanded: this.unfolded.has(session.start),
+      onToggle: () => {
+        if (!this.unfolded.delete(session.start)) this.unfolded.add(session.start);
+        this.host.requestUpdate();
+      },
+      content: html`<div class="family-facts">
+          ${factRow({ label: "Started", value: formatDateTime(session.start, format) })}
+          ${factRow({ label: "Ended", value: session.open ? "Still in progress" : formatDateTime(session.end, format) })}
+          ${quote && quote.averagePrice !== null
+            ? factRow({ label: "Average tariff", value: formatPrice(quote.averagePrice, format), unit: records.priceUnit }) : nothing}
+        </div>
+        ${notes.map((note) => html`<p class="family-hint">${note}</p>`)}`,
+    });
   }
 }
 

@@ -10,14 +10,6 @@ export const controlSheet = css`
   .job-controls > * { flex: 1 1 120px; }
   .feedback { display: grid; gap: 8px; }
   .feedback .family-notice { margin: 0; }
-  .control-group { display: grid; gap: 12px; padding: 12px; }
-  .control-group h3 { margin: 0; }
-  .control-hint {
-    margin: 0;
-    color: var(--secondary-text-color);
-    font-size: 12px;
-    line-height: 1.5;
-  }
   .control-tiles { display: grid; gap: var(--tile-gap); min-width: 0; }
   .group-head {
     display: flex;
@@ -26,24 +18,13 @@ export const controlSheet = css`
     gap: 12px;
     min-height: 32px;
   }
+  .group-head h3 { margin: 0; font-size: 13px; font-weight: 600; line-height: 1.4; }
   /* The button keeps its size without making the heading line taller. */
   .group-head > .family-action { margin-block: -6px; }
 
-  /* Rows with a disc that the library has no row for: a slider, a check box. */
-  .fan-row,
-  .check-row { display: flex; align-items: center; gap: 12px; min-width: 0; }
-  .fan-row + .fan-row { margin-top: -8px; }
-  .fan-row > :last-child,
-  .check-row > .check-copy { flex: 1; min-width: 0; }
-  .check-row > input { width: 22px; height: 22px; }
-  .check-copy { font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
-  .check-copy small {
-    margin-top: 2px;
-    color: var(--secondary-text-color);
-    font-size: 12px;
-    font-weight: 400;
-    line-height: 1.4;
-  }
+  /* A tick row has the disc and the bold name of the rows around it. */
+  .check-copy { flex: 1; min-width: 0; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+  .check-row:has(input:disabled) .check-copy { color: var(--secondary-text-color); }
 
   /* Heat ---------------------------------------------------------------- */
   .heat-presets,
@@ -55,10 +36,8 @@ export const controlSheet = css`
   }
   .heat-presets .family-action,
   .equal-actions .family-action { justify-content: center; padding-inline: 8px; }
-  /* The disc, the name and the stepper share one line, also on a phone. */
-  .stepper-row { column-gap: 8px; }
-  .stepper-row .family-control-copy { flex-basis: 76px; }
-  .heat-row .family-stepper-field { min-width: 64px; }
+  /* Disc, name and stepper share one line, also on a phone. */
+  .heat-row .family-stepper-field { min-width: 56px; }
   .heat-row .family-stepper-field input { width: 3.2ch; min-width: 0; }
   /* As wide as the number, so that number and unit are centred together. */
   @supports (field-sizing: content) {
@@ -81,8 +60,6 @@ export const controlSheet = css`
   }
   .heat-set .family-action { flex: none; min-width: 96px; justify-content: center; }
 
-  .choice-row .family-control-copy { flex-basis: 64px; }
-
   /* Move ---------------------------------------------------------------- */
   .pill-choice { --family-segmented-radius: 999px; }
   .jog-step { flex: 0 1 200px; }
@@ -93,6 +70,8 @@ export const controlSheet = css`
     padding-top: 14px;
     border-top: 1px solid var(--divider-color);
   }
+  /* The group already has the inset. */
+  :is(.control-part, .heat-set) > .family-hint { padding: 0; }
   .confirm-copy { display: grid; gap: 12px; }
   .confirm-copy p { margin: 0; font-size: 14px; line-height: 1.5; }
   .confirm-copy .family-notice { margin: 0; }
@@ -143,31 +122,11 @@ export const controlSheet = css`
   .jog-button.home { background: color-mix(in srgb, var(--primary-text-color) 4%, transparent); }
   .jog-button[aria-disabled="true"], .jog-button:disabled { cursor: default; opacity: 0.45; }
   .snapshot-row .family-control-end { justify-content: flex-end; }
-  .jog-button:focus-visible,
-  .form-field select:focus-visible,
-  .form-field input:focus-visible {
+  .jog-button:focus-visible {
     outline: 3px solid var(--primary-color);
     outline-offset: 2px;
   }
-  .check-list { display: grid; gap: 4px; padding: 8px 12px; }
-  .check-list .family-check { padding-block: 4px; }
-  .check-list .family-check:has(input:disabled) .check-copy { color: var(--secondary-text-color); }
-  .form-field { display: grid; gap: 6px; }
-  .form-field label { font-size: 13px; font-weight: 600; }
-  .form-field select,
-  .form-field input {
-    box-sizing: border-box;
-    width: 100%;
-    min-height: 44px;
-    padding: 0 12px;
-    border: 1px solid var(--divider-color);
-    border-radius: 12px;
-    color: var(--primary-text-color);
-    background: var(--family-surface);
-    font: inherit;
-    font-size: 16px;
-  }
-  .form-field input[type="color"] { width: 72px; padding: 4px; cursor: pointer; }
+  .family-input[type="color"] { width: 72px; padding: 4px; cursor: pointer; }
   @container (min-width: 600px) {
     .control-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
   }
