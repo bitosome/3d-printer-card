@@ -2,8 +2,7 @@ import { css } from "lit";
 
 /** Pages and rows that command the printer: choices, confirmations, movement, form fields, skip list. */
 export const controlSheet = css`
-  .job-controls,
-  .choice {
+  .job-controls {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
@@ -11,10 +10,8 @@ export const controlSheet = css`
   .job-controls > * { flex: 1 1 120px; }
   .feedback { display: grid; gap: 8px; }
   .feedback .family-notice { margin: 0; }
-  .control-group { display: grid; gap: 14px; }
+  .control-group { display: grid; gap: 12px; padding: 12px; }
   .control-group h3 { margin: 0; }
-  .control-block { display: grid; gap: 8px; min-width: 0; }
-  .control-label { font-size: 14px; font-weight: 600; line-height: 1.35; }
   .control-hint {
     margin: 0;
     color: var(--secondary-text-color);
@@ -31,9 +28,22 @@ export const controlSheet = css`
   }
   /* The button keeps its size without making the heading line taller. */
   .group-head > .family-action { margin-block: -6px; }
-  .control-tiles .group { padding: 12px; }
-  .group-head h3,
-  .modal-content .family-navigation-row strong { font-size: 16px; font-weight: 600; }
+
+  /* Rows with a disc that the library has no row for: a slider, a check box. */
+  .fan-row,
+  .check-row { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .fan-row + .fan-row { margin-top: -8px; }
+  .fan-row > :last-child,
+  .check-row > .check-copy { flex: 1; min-width: 0; }
+  .check-row > input { width: 22px; height: 22px; }
+  .check-copy { font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+  .check-copy small {
+    margin-top: 2px;
+    color: var(--secondary-text-color);
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.4;
+  }
 
   /* Heat ---------------------------------------------------------------- */
   .heat-presets,
@@ -45,7 +55,9 @@ export const controlSheet = css`
   }
   .heat-presets .family-action,
   .equal-actions .family-action { justify-content: center; padding-inline: 8px; }
-  .heat-row .family-control-copy { flex-basis: 100px; }
+  /* The disc, the name and the stepper share one line, also on a phone. */
+  .stepper-row { column-gap: 8px; }
+  .stepper-row .family-control-copy { flex-basis: 76px; }
   .heat-row .family-stepper-field { min-width: 64px; }
   .heat-row .family-stepper-field input { width: 3.2ch; min-width: 0; }
   /* As wide as the number, so that number and unit are centred together. */
@@ -68,6 +80,8 @@ export const controlSheet = css`
     gap: 12px;
   }
   .heat-set .family-action { flex: none; min-width: 96px; justify-content: center; }
+
+  .choice-row .family-control-copy { flex-basis: 64px; }
 
   /* Move ---------------------------------------------------------------- */
   .pill-choice { --family-segmented-radius: 999px; }
@@ -131,12 +145,11 @@ export const controlSheet = css`
   .snapshot-row .family-control-end { justify-content: flex-end; }
   .jog-button:focus-visible,
   .form-field select:focus-visible,
-  .form-field input:focus-visible,
-  .skip-item input:focus-visible {
+  .form-field input:focus-visible {
     outline: 3px solid var(--primary-color);
     outline-offset: 2px;
   }
-  .check-list { display: grid; gap: 4px; padding-block: 8px; }
+  .check-list { display: grid; gap: 4px; padding: 8px 12px; }
   .check-list .family-check { padding-block: 4px; }
   .check-list .family-check:has(input:disabled) .check-copy { color: var(--secondary-text-color); }
   .form-field { display: grid; gap: 6px; }
@@ -155,20 +168,6 @@ export const controlSheet = css`
     font-size: 16px;
   }
   .form-field input[type="color"] { width: 72px; padding: 4px; cursor: pointer; }
-  .skip-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
-  .skip-item {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    min-height: 48px;
-    padding: 4px 8px;
-    cursor: pointer;
-  }
-  .skip-item:has(input:disabled) { cursor: default; }
-  .skip-item input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--primary-color); }
-  .skip-item span { display: grid; min-width: 0; font-size: 14px; overflow-wrap: anywhere; }
-  .skip-item small { color: var(--secondary-text-color); font-size: 12px; }
-
   @container (min-width: 600px) {
     .control-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
   }

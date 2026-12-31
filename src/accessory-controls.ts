@@ -33,9 +33,6 @@ export class PrinterAccessoryControls extends LitElement {
   static styles = [familyStyles, componentStyles, dialogStyles, glowStyles, tileStyles, css`
     :host { display: block; color: var(--primary-text-color); }
     :host([hidden]), :host(:not([configured])) { display: none; }
-    .controls { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--family-grid-gap); }
-    /* No z-index here: a stacking context would lift this tile's glow over the next one. */
-    .family-tile-wrap { min-width: 0; }
     .errors { display: grid; gap: 8px; }
     .errors:not(:empty) { margin-top: 8px; }
     .family-notice { margin: 0; }
@@ -220,7 +217,7 @@ export class PrinterAccessoryControls extends LitElement {
     if (!ACCESSORIES.some((kind) => this.entityId(kind))) return nothing;
     const activeJob = ["printing", "preparing", "paused"].includes(this.printerStatus || "");
     return html`
-      <div class="controls">${ACCESSORIES.map((kind) => this.renderControl(kind))}</div>
+      <div class="family-tile-grid">${ACCESSORIES.map((kind) => this.renderControl(kind))}</div>
       <div class="errors">${ACCESSORIES.map((kind) => this.errors[kind]
         ? notice({ message: this.errors[kind]!, tone: "error", action: {
           label: "Dismiss", onClick: () => { this.errors = { ...this.errors, [kind]: undefined }; },

@@ -16,11 +16,10 @@ export const historySheet = css`
   .chart-head {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 10px;
+    gap: 12px;
     width: 100%;
     min-height: 44px;
-    padding: 2px 4px 4px;
+    padding: 2px 4px 4px 0;
     border-radius: 8px;
     background: transparent;
     text-align: start;
@@ -29,6 +28,7 @@ export const historySheet = css`
     outline-offset: -3px;
   }
   .chart-head-copy {
+    flex: 1;
     display: grid;
     gap: 2px;
     min-width: 0;
@@ -41,7 +41,7 @@ export const historySheet = css`
     font-variant-numeric: tabular-nums;
     overflow-wrap: anywhere;
   }
-  .chart-head ha-icon {
+  .chart-head > ha-icon {
     color: var(--secondary-text-color);
     width: 20px;
     height: 20px;
@@ -50,29 +50,6 @@ export const historySheet = css`
   }
 
   /* Print history page -------------------------------------------------- */
-  .stat-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-  }
-  /* History totals reuse the shared metric tile with one extra note line. */
-  .stat {
-    grid-template-rows: auto 1fr auto;
-    align-items: end;
-    --family-metric-height: 82px;
-  }
-  /* The shared label sits in row 2 of .family-metric-top; these tiles have
-     no top row, so pin it first to keep label, value, note order. */
-  .stat .family-metric-label {
-    grid-row: 1;
-    align-self: start;
-    color: var(--secondary-text-color);
-  }
-  .stat-sub {
-    font-size: 11px;
-    line-height: 1.3;
-    color: var(--secondary-text-color);
-  }
   .history-list {
     display: grid;
     gap: 8px;
@@ -80,34 +57,16 @@ export const historySheet = css`
   }
   .print-record {
     border-radius: var(--tile-border-radius, 12px);
-    border: 1px solid
-      color-mix(in srgb, var(--primary-text-color) 7%, transparent);
-    background: color-mix(
-      in srgb,
-      var(--primary-text-color) 2.5%,
-      transparent
-    );
     overflow: hidden;
   }
-  .print-record[data-tone="accent"] {
-    --record-tone: var(--family-active);
-  }
-  .print-record[data-tone="success"] {
-    --record-tone: var(--family-success);
-  }
-  .print-record[data-tone="warning"] {
-    --record-tone: var(--family-warning);
-  }
-  .print-record[data-tone="error"] {
-    --record-tone: var(--family-error);
-  }
+  /* In progress is blue, as on the main view. */
+  .print-record [data-tone="accent"] { --family-tone: var(--family-active); }
   .print-record summary {
     display: flex;
     align-items: center;
-    justify-content: space-between;
     gap: 12px;
     min-height: 60px;
-    padding: 10px 12px;
+    padding: 8px 12px;
     cursor: pointer;
     list-style: none;
   }
@@ -135,19 +94,10 @@ export const historySheet = css`
     flex: 1;
   }
   .record-copy strong {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 12.5px;
-    font-weight: 650;
+    font-size: 14px;
+    font-weight: 600;
     line-height: 1.35;
     overflow-wrap: anywhere;
-  }
-  .record-copy strong .status-dot {
-    width: 6px;
-    height: 6px;
-    flex: 0 0 6px;
-    background: var(--record-tone, var(--secondary-text-color));
   }
   .record-copy small,
   .record-value small {
@@ -158,13 +108,13 @@ export const historySheet = css`
     overflow-wrap: anywhere;
   }
   .record-value {
-    text-align: right;
+    text-align: end;
     flex: 0 0 auto;
   }
   .record-value strong {
     font-size: 14px;
-    font-weight: 650;
-    line-height: 1.3;
+    font-weight: 600;
+    line-height: 1.35;
     font-variant-numeric: tabular-nums;
   }
   .record-details {
@@ -182,14 +132,5 @@ export const historySheet = css`
   }
   .record-details .warn {
     color: var(--family-warning-text);
-  }
-  .record-details .error {
-    color: var(--family-error-text);
-  }
-
-  @container (max-width: 340px) {
-    .stat-grid {
-      grid-template-columns: minmax(0, 1fr);
-    }
   }
 `;

@@ -23,6 +23,7 @@ import {
 } from "./bambu-control";
 import { answerErrorCommand, changingFilament, filamentBusy, showsJobControls, usable } from "./commands";
 import type { PrinterControlPanels } from "./control-panels";
+import { ICONS } from "./icons";
 import {
   available,
   colorName,
@@ -571,7 +572,7 @@ export class OverviewPanel {
     const url = this.context.library.usable(saved, cover);
     if (!url) {
       return html`<div class="hero-art" aria-hidden="true">
-        <ha-icon icon="mdi:printer-3d-nozzle-outline"></ha-icon>
+        <ha-icon .icon=${ICONS.print}></ha-icon>
       </div>`;
     }
     return html`<button
@@ -623,16 +624,16 @@ export class OverviewPanel {
       ...layout.nozzles.map((nozzle) => this.heatTile({
         name: nozzle.label,
         shortName: nozzle.side ? `Nozzle ${nozzle.side === "left" ? "L" : "R"}` : undefined,
-        icon: "mdi:printer-3d-nozzle-heat-outline",
+        icon: ICONS.nozzle,
         reading: nozzle.side ? `${nozzle.side}-nozzle` : "nozzle",
         entity: nozzle.temperature,
         target: nozzle.target,
         heated: nozzle.heated,
         unused: isActiveStatus(printerStatus(printer)) && nozzle.side !== null && !nozzle.selected,
       })),
-      this.heatTile({ name: "Bed", icon: "mdi:radiator", reading: "bed", entity: printer.bed, target: printer.bedTarget }),
+      this.heatTile({ name: "Bed", icon: ICONS.bed, reading: "bed", entity: printer.bed, target: printer.bedTarget }),
       this.heatTile({
-        name: "Chamber", icon: "mdi:thermometer-lines", reading: "chamber", entity: printer.chamber, target: printer.chamberTarget,
+        name: "Chamber", icon: ICONS.chamber, reading: "chamber", entity: printer.chamber, target: printer.chamberTarget,
       }),
     ];
     const tiles = [...heat, ...(this.context.config()?.show_ams === false ? [] : this.sourceTiles(layout, printer))]
@@ -772,7 +773,7 @@ export class OverviewPanel {
       >
         ${deviceTile({
           name: options.name,
-          icon: "mdi:palette-swatch-outline",
+          icon: ICONS.filament,
           on,
           tone,
           state: options.state,
@@ -796,7 +797,7 @@ export class OverviewPanel {
     return navigationRow({
       label: messages.length === 1 ? "1 maintenance reminder" : `${messages.length} maintenance reminders`,
       secondary: messages[0].message,
-      icon: "mdi:wrench-outline",
+      icon: ICONS.reminder,
       tone: "warning",
       className: "maintenance",
       onClick: (event) => this.context.open("details", opener(event)),
@@ -807,7 +808,7 @@ export class OverviewPanel {
     const items: { page: DialogPage; label: string; icon: string; show: boolean }[] = [
       { page: "prints", label: "Prints", icon: "mdi:view-grid-outline", show: !!this.printer.helper },
       { page: "control", label: "Control", icon: "mdi:tune", show: this.showControls },
-      { page: "ams", label: "Filament", icon: "mdi:palette-swatch-outline", show: this.context.config()?.show_ams !== false },
+      { page: "ams", label: "Filament", icon: ICONS.filament, show: this.context.config()?.show_ams !== false },
     ];
     return navigationTiles({
       label: "Printer sections",

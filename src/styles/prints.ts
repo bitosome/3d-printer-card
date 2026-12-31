@@ -150,76 +150,37 @@ export const printsSheet = css`
   .filament-list { display: grid; gap: 8px; }
   .filament-line {
     display: flex;
-    align-items: baseline;
-    gap: 4px;
+    align-items: center;
+    gap: 12px;
     min-width: 0;
     font-size: 14px;
     line-height: 1.4;
   }
   .filament-line small { margin-inline-start: auto; }
-  .start-filament-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 4px 8px;
-    min-width: 0;
-  }
-  .start-filament h3 {
-    margin: 0;
-    font-size: 16px;
-    font-weight: 600;
-    line-height: 1.3;
-  }
-  .start-filament .control-hint { margin-top: -6px; }
   .source-title { margin-bottom: -6px; }
-  .tray-choices {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 8px;
-    min-width: 0;
-  }
+  /* The library's tile with the colour of the spool as its disc. */
   .tray-choice {
-    position: relative;
-    display: grid;
-    align-content: start;
-    justify-items: center;
-    gap: 2px;
-    min-width: 0;
-    min-height: 92px;
-    padding: 10px 4px 8px;
-    border: 2px solid transparent;
-    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 10px;
     background: color-mix(in srgb, var(--primary-text-color) 5%, transparent);
-    text-align: center;
-  }
-  .tray-choice .tray-swatch { margin-bottom: 4px; }
-  .tray-choice strong {
-    max-width: 100%;
-    font-size: 13px;
-    font-weight: 600;
-    line-height: 1.3;
-    overflow-wrap: anywhere;
-  }
-  .tray-choice small {
-    color: var(--secondary-text-color);
-    font-size: 12px;
-    line-height: 1.3;
-    font-variant-numeric: tabular-nums;
+    text-align: start;
   }
   .tray-choice[aria-pressed="true"] {
-    border-color: var(--family-accent-text);
     background: color-mix(in srgb, var(--primary-color) 14%, transparent);
+    box-shadow: inset 0 0 0 2px var(--family-accent-text);
   }
   .tray-choice[aria-pressed="true"] small { color: var(--primary-text-color); }
+  /* The mark sits on the swatch, so it takes no room from the words. */
   .tray-check {
-    position: absolute;
-    top: 4px;
-    inset-inline-end: 4px;
     display: grid;
     place-items: center;
+    flex: none;
     width: 18px;
     height: 18px;
+    margin-inline-start: -24px;
+    transform: translateY(10px);
     --mdc-icon-size: 14px;
     border-radius: 50%;
     color: var(--card-background-color);
@@ -227,27 +188,20 @@ export const printsSheet = css`
   }
   /* The reason stays readable; the rest fades. */
   .tray-choice:disabled { opacity: 1; }
-  .tray-choice:disabled > :not(.why) { opacity: 0.45; }
+  .tray-choice:disabled > .tray-swatch,
+  .tray-choice:disabled .tray-copy > :not(.why) { opacity: 0.45; }
   .start-line {
     display: flex;
-    align-items: flex-start;
-    gap: 8px;
+    align-items: center;
+    gap: 12px;
     margin: 0;
     font-size: 13px;
     line-height: 1.45;
   }
-  .start-line ha-icon {
-    flex: none;
-    width: 18px;
-    height: 18px;
-    --mdc-icon-size: 18px;
-  }
   .start-line.warning { color: var(--family-warning-text); }
-  .start-line.success ha-icon { color: var(--family-success-text); }
   .start-ready { display: grid; gap: 8px; }
   .modal-content > .start-ready,
   .modal-content > .start-options { padding: 12px; }
-  .start-options .family-control-copy { flex-basis: 90px; }
   .start-options .start-switch { width: auto; min-width: 146px; }
   .reasons {
     display: grid;
@@ -259,8 +213,7 @@ export const printsSheet = css`
   @media (hover: hover) {
     .print-tile:hover .print-art img { transform: scale(1.03); }
     .print-tile .print-art img { transition: transform 0.2s ease; }
-    .tray-choice:enabled:hover { border-color: color-mix(in srgb, var(--primary-text-color) 24%, transparent); }
-    .tray-choice[aria-pressed="true"]:hover { border-color: var(--family-accent-text); }
+    .tray-choice[aria-pressed="false"]:enabled:hover { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--primary-text-color) 24%, transparent); }
   }
   @media (prefers-reduced-motion: reduce) {
     .print-tile .print-art img { transition: none; }

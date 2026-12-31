@@ -222,6 +222,19 @@ export const overviewSheet = css`
       height: 12px;
     }
   }
+  /* Four trays stay on one line, also on the narrowest phone. */
+  @container family-device-tile (max-width: 104px) {
+    .spool-dots {
+      gap: 3px;
+    }
+    .spool-dot {
+      width: 10px;
+      height: 10px;
+    }
+    .spool-dot.active {
+      outline-offset: 0;
+    }
+  }
   @media (hover: hover) {
     .readings button.family-device-face:hover {
       background: color-mix(in srgb, var(--primary-text-color) 4%, var(--family-tile));

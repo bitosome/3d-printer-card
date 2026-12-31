@@ -3,16 +3,16 @@ import { repeat } from "lit/directives/repeat.js";
 import {
   NOT_CONFIGURED_TEXT,
   UI_ICONS,
-  UNAVAILABLE_TEXT,
   actionPill,
   asyncState,
   chartFrame,
   chartLegend,
   chartSkeleton,
   chartState,
-  stateChip,
+  metricTile,
   type FamilyChartController,
 } from "@bitosome/ha-card-ui";
+import { ICONS } from "./icons";
 import {
   MAX_HISTORY_DAYS,
   currentAmps,
@@ -32,16 +32,24 @@ import {
   statusLabel,
   statusTone,
   type FormatContext,
+  type Tone,
 } from "./model";
 import { noPrinter, type PanelContext, type PanelView } from "./panels";
 import { powerChartHeight, powerChartOptions, type PowerChartVariant } from "./power-chart";
 import type { PrintRecords } from "./print-records";
+import { measured, rowDisc } from "./tiles";
 import type { OverviewData, PrintSession, PrinterEntities, Quote } from "./types";
 
 export interface HistoryContext extends PanelContext {
   records: PrintRecords;
   charts: FamilyChartController;
 }
+
+const RECORD_ICONS: Partial<Record<Tone, string>> = {
+  success: "mdi:check",
+  warning: "mdi:close",
+  error: "mdi:close",
+};
 
 /** The print history page, and the 24 h power chart that opens it. */
 export class HistoryPanel {
@@ -83,11 +91,12 @@ export class HistoryPanel {
       @click=${(event: MouseEvent) =>
         this.context.open("history", event.currentTarget as HTMLElement)}
     >
+      ${rowDisc(ICONS.power)}
       <span class="chart-head-copy">
         <span class="chart-title">Power · 24 h</span>
         <span class="chart-sub">${sub || "Recorded printer load"}</span>
       </span>
-      <ha-icon .icon=${UI_ICONS.history} aria-hidden="true"></ha-icon>
+      <ha-icon .icon=${UI_ICONS.next} aria-hidden="true"></ha-icon>
     </button>`;
     if (!records.overview) {
       // Loading, error and empty bodies keep the chart's height, so the panel never jumps.
@@ -210,54 +219,30 @@ export class HistoryPanel {
     const chart = data ?? fallback;
     const loading = records.historyLoading && !data;
     return html`<div class="modal-content">
-      <div class="dialog-intro">
-        <p>
-          Estimated from printer power recorded by Home Assistant and the
-          electricity price at the time of each print.
-          ${this.context.config()?.price_entity
-            ? "The tariff sensor is used as recorded; this card adds no fees or VAT."
-            : "No electricity price sensor is configured, so cost cannot be estimated; energy is still shown."}
-        </p>
-      </div>
-      <div class="stat-grid">
-        ${this.stat(
-          "Total cost",
-          records.costConfigured ? formatCurrency(totalCost, format) : NOT_CONFIGURED_TEXT,
-          `${sessions.length} print${sessions.length === 1 ? "" : "s"} in ${days} day${days === 1 ? "" : "s"}`,
-          !records.costConfigured,
-        )}
-        ${this.stat(
-          "Electricity used",
-          formatEnergy(totalEnergy, format),
-          `${days} day recorder window`,
-        )}
-        ${this.stat(
-          "Average per print",
-          average !== null ? formatCurrency(average, format) : UNAVAILABLE_TEXT,
-          `${priced.length} priced print${priced.length === 1 ? "" : "s"}`,
-          average === null,
-        )}
-        ${this.stat(
-          "Priced energy",
-          formatEnergy(
-            quoted.reduce((total, item) => total + (item.quote?.pricedEnergy ?? 0), 0),
-            format,
-          ),
-          quoted.some((item) => (item.quote?.gaps ?? false))
-            ? "Some periods were not observed"
-            : "Recorder samples",
-        )}
+      <div class="family-tile-grid">
+        ${metricTile({
+          label: "Total cost", icon: ICONS.cost,
+          ...(records.costConfigured
+            ? { value: formatCurrency(totalCost, format) } : { value: NOT_CONFIGURED_TEXT, className: "in-words" }),
+          note: `${sessions.length} print${sessions.length === 1 ? "" : "s"} in ${days} day${days === 1 ? "" : "s"}`,
+        })}
+        ${metricTile({
+          label: "Electricity used", icon: ICONS.power, ...measured(formatEnergy(totalEnergy, format)), note: `${days} day recorder window`,
+        })}
+        ${metricTile({
+          label: "Average per print", icon: "mdi:chart-line-variant", ...measured(formatCurrency(average, format)),
+          note: `${priced.length} priced print${priced.length === 1 ? "" : "s"}`,
+        })}
+        ${metricTile({
+          label: "Priced energy", icon: ICONS.price,
+          ...measured(formatEnergy(quoted.reduce((total, item) => total + (item.quote?.pricedEnergy ?? 0), 0), format)),
+          note: quoted.some((item) => item.quote?.gaps) ? "Some periods were not observed" : "Recorder samples",
+        })}
       </div>
       ${chart
         ? this.powerChart(chart, "history", "Power and current · 24 h")
         : this.chartPlaceholder("Power and current · 24 h")}
-      <div class="section-title">
-        <h3>Print sessions</h3>
-        ${stateChip({
-          label: loading ? "Loading…" : `${sessions.length} record${sessions.length === 1 ? "" : "s"}`,
-          className: "section-chip",
-        })}
-      </div>
+      <div class="section-title"><h3>Print sessions</h3></div>
       ${records.historyError
         ? asyncState({
             state: "error",
@@ -281,20 +266,19 @@ export class HistoryPanel {
                   recorder retention are not reconstructed.
                 </p>`}
       <p class="hint">
+        Estimated from printer power recorded by Home Assistant and the
+        electricity price at the time of each print.
+        ${this.context.config()?.price_entity
+          ? "The tariff sensor is used as recorded; this card adds no fees or VAT."
+          : "No electricity price sensor is configured, so cost cannot be estimated; energy is still shown."}
+      </p>
+      <p class="hint">
         Sessions that started before the recorder window are marked partial.
         Long telemetry gaps are skipped instead of being filled with stale
         power. Home Assistant Recorder retention (10 days by default) determines
         how far back this list can go; the card can request up to
         ${MAX_HISTORY_DAYS} days.
       </p>
-    </div>`;
-  }
-
-  private stat(label: string, value: string, sub: string, missing = false): TemplateResult {
-    return html`<div class="stat family-metric family-surface">
-      <span class="family-metric-label">${label}</span>
-      <strong class="family-metric-value ${missing ? "missing family-unavailable" : ""}">${value}</strong>
-      <span class="stat-sub">${sub}</span>
     </div>`;
   }
 
@@ -317,24 +301,17 @@ export class HistoryPanel {
         : records.costConfigured && quote && quote.energy > 0
           ? "Unpriced"
           : "—";
-    return html`<details class="print-record" data-tone=${tone}>
+    return html`<details class="print-record family-surface" data-tone=${tone}>
       <summary>
+        ${rowDisc(session.open && paused ? "mdi:pause" : RECORD_ICONS[tone] ?? ICONS.print, tone)}
         <span class="record-copy">
-          <strong><span class="status-dot" aria-hidden="true"></span>${task}</strong>
-          <small
-            >${formatDay(session.start, format)} ·
-            ${formatClockSpan(session.start, session.end, format)} ·
-            ${formatDuration(session.end - session.start)}</small
-          >
+          <strong>${task}</strong>
+          <small>${statusText} · ${formatDuration(session.end - session.start)}${session.partialStart || session.partialEnd ? " · partial" : ""}</small>
+          <small>${formatDay(session.start, format)} · ${formatClockSpan(session.start, session.end, format)}</small>
         </span>
         <span class="record-value">
           <strong>${cost}</strong>
-          <small
-            >${quote ? formatEnergy(quote.energy, format) : "No energy sensor"} ·
-            ${statusText}${session.partialStart || session.partialEnd
-              ? " · partial"
-              : ""}</small
-          >
+          <small>${quote ? formatEnergy(quote.energy, format) : "No energy sensor"}</small>
         </span>
         <ha-icon class="record-chevron" .icon=${UI_ICONS.expand} aria-hidden="true"></ha-icon>
       </summary>

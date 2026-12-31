@@ -1,0 +1,23 @@
+/** One icon for one thing, the same on the main view and on every page. */
+export const ICONS = {
+  print: "mdi:printer-3d-nozzle-outline",
+  nozzle: "mdi:printer-3d-nozzle-heat-outline",
+  bed: "mdi:radiator",
+  chamber: "mdi:thermometer-lines",
+  filament: "mdi:palette-swatch-outline",
+  load: "mdi:arrow-down-bold-outline",
+  unload: "mdi:arrow-up-bold-outline",
+  drying: "mdi:hair-dryer-outline",
+  fan: "mdi:fan",
+  light: "mdi:lightbulb-outline",
+  camera: "mdi:cctv",
+  power: "mdi:lightning-bolt-outline",
+  energy: "mdi:counter",
+  cost: "mdi:cash",
+  price: "mdi:tag-outline",
+  time: "mdi:clock-outline",
+  timelapse: "mdi:movie-open-outline",
+  leveling: "mdi:grid",
+  plate: "mdi:layers-outline",
+  reminder: "mdi:wrench-outline",
+} as const;

@@ -5,9 +5,10 @@ import {
   asyncState,
   controlRow,
   levelMeter,
+  metricTile,
   notice,
   stateChip,
-  togglePill,
+  switchRow,
   valueStepper,
 } from "@bitosome/ha-card-ui";
 import {
@@ -41,6 +42,7 @@ import {
   type Spool,
 } from "./commands";
 import { errorText } from "./error-text";
+import { ICONS } from "./icons";
 import {
   available,
   colorName,
@@ -67,6 +69,7 @@ import {
   type PanelView,
 } from "./panels";
 import { isCalibrating } from "./prints";
+import { rowDisc } from "./tiles";
 import type { AmsUnit, ExternalSpool, PrinterEntities } from "./types";
 
 const DRYING_REASONS: Record<string, string> = {
@@ -177,16 +180,16 @@ export class FilamentPanel {
       ...nozzles.map((nozzle) => {
         const list = visible(nozzle.spools);
         return this.tile(printer, {
-          key: nozzle.side ?? "single", title: nozzle.label, units: nozzle.units, spools: list,
+          key: nozzle.side ?? "single", title: nozzle.label, icon: ICONS.nozzle, units: nozzle.units, spools: list,
           note: this.nozzleNote(nozzle, units.length + others.length > 0),
           chip: nozzle.loaded === null ? stateChip({ label: "Nothing loaded" }) : nothing,
         });
       }),
       ...units.map((unit) => this.tile(printer, {
-        key: `ams-${unit.index}`, title: onTrackSwitch(unit) ? `${unit.label} · Track switch` : unit.label,
+        key: `ams-${unit.index}`, title: onTrackSwitch(unit) ? `${unit.label} · Track switch` : unit.label, icon: ICONS.filament,
         units: [unit], spools: [], note: onTrackSwitch(unit) ? "Feeds both nozzles" : "Nozzle unknown",
       })),
-      ...(others.length ? [this.tile(printer, { key: "external", title: "External spools", units: [], spools: others, note: "Nozzle unknown" })] : []),
+      ...(others.length ? [this.tile(printer, { key: "external", title: "External spools", icon: ICONS.filament, units: [], spools: others, note: "Nozzle unknown" })] : []),
     ];
     return html`<div class="modal-content">
       ${controls ? offNotice(printer) : nothing} ${controls ? this.context.question() : nothing}
@@ -219,6 +222,7 @@ export class FilamentPanel {
   private tile(printer: PrinterEntities, options: {
     key: string;
     title: string;
+    icon: string;
     units: AmsUnit[];
     spools: ExternalSpool[];
     note: string;
@@ -233,15 +237,14 @@ export class FilamentPanel {
     const mine = (id: string) => [...external, ...units.flatMap(({ trays }) => trays)].some((spool) => spool.id === id);
     const problems = this.problems(printer, [...units.flatMap(({ trays }) => trays), ...external]);
     return html`<section class="feed family-surface" data-feed=${options.key} aria-label=${options.title}>
-      <div class="feed-title">
-        <div class="feed-head"><h3>${options.title}</h3>${single?.drying ? this.dryingChip() : options.chip ?? nothing}</div>
-        ${about ? html`<small>${about}</small>` : nothing}
+      <div class="feed-head">
+        ${rowDisc(options.icon)}
+        <div class="feed-title"><h3>${options.title}</h3>${about ? html`<small>${about}</small>` : nothing}</div>
+        ${options.chip ?? nothing}
       </div>
       ${problems.map((problem) => html`<p class="control-hint">${problem}</p>`)}
       ${units.map((unit) => html`
-        ${single ? nothing : html`<div class="feed-head unit">
-          <small>${[unit.label, ...this.climate(unit)].join(" · ")}</small>${unit.drying ? this.dryingChip() : nothing}
-        </div>`}
+        ${single ? nothing : html`<small class="feed-unit">${[unit.label, ...this.climate(unit)].join(" · ")}</small>`}
         <div class="spool-list">${unit.trays.map((tray) => this.spoolRow(printer, tray, `${unit.label} tray ${tray.slot}`))}</div>
         ${this.dryingRow(printer, unit)}`)}
       ${external.length
@@ -262,10 +265,6 @@ export class FilamentPanel {
       humidity === null ? "" : `${formatPercent(humidity, format)} humidity`,
       status,
     ].filter(Boolean);
-  }
-
-  private dryingChip(): TemplateResult {
-    return stateChip({ label: "Drying", icon: "mdi:hair-dryer-outline", tone: "warning" });
   }
 
   /** What keeps these spools from being loaded or unloaded, beyond what the printer is doing. */
@@ -337,12 +336,16 @@ export class FilamentPanel {
     const reasons = dryingBlockedReasons(unit);
     const note = unit.drying
       ? [heat === null ? "" : `${formatNumber(heat, 0, this.context.format())} ${unitOf(unit.dryingTemperature ?? unit.temperature) || "°C"}`, left]
-          .filter(Boolean).join(", ") || "Drying"
-      : reasons.length ? `Cannot dry: ${dryingText(reasons)}` : "Not drying";
+          .filter(Boolean).join(", ")
+      : reasons.length ? `Cannot dry: ${dryingText(reasons)}` : "";
     const mine = this.isDryingUnit(unit);
-    return html`<div class="feed-foot">
-      <span>${note}</span>
-      ${!dries ? nothing : unit.drying
+    return controlRow({
+      label: unit.drying ? "Drying" : "Not drying",
+      icon: ICONS.drying,
+      tone: unit.drying ? "warning" : undefined,
+      secondary: note,
+      className: "drying-row",
+      control: !dries ? nothing : unit.drying
         ? actionPill({
             label: "Stop drying", ariaLabel: `Stop drying ${unit.label}`,
             pending: mine && commands.pending("drying.stop"), pendingLabel: "Stopping…", disabled: commands.pending("drying"),
@@ -356,8 +359,8 @@ export class FilamentPanel {
             pending: mine && commands.pending("drying.start"), pendingLabel: "Starting…",
             disabled: commands.pending("drying") || !canStartDrying(printer, unit),
             onClick: () => this.openDrying(unit),
-          })}
-    </div>`;
+          }),
+    });
   }
 
   // Load and unload -----------------------------------------------------------
@@ -382,7 +385,7 @@ export class FilamentPanel {
           : `${spoolName(now.spool)} comes out first. Someone has to pull it out at the printer.`,
         "slot" in spool ? "" : "Someone has to be at the printer and feed it in.",
       ].filter(Boolean).join(" "),
-      action: "Load", icon: "mdi:arrow-down-bold-outline", command,
+      action: "Load", icon: ICONS.load, command,
       onSend: () => { this.filamentTarget = spool.id; },
     });
   }
@@ -397,7 +400,7 @@ export class FilamentPanel {
       body: `The nozzle heats up, and ${spoolName(spool)} ${"slot" in spool
         ? `goes back to ${label}. It takes a few minutes.`
         : "comes loose. Someone has to be at the printer and pull it out."}`,
-      action: "Unload", icon: "mdi:arrow-up-bold-outline", command,
+      action: "Unload", icon: ICONS.unload, command,
       onSend: () => { this.filamentTarget = spool.id; },
     });
   }
@@ -429,18 +432,20 @@ export class FilamentPanel {
     const format = this.context.format();
     const remain = remaining(spool);
     const ready = controlState(printer) === "ready";
-    const busy = this.context.commands.pending("filament");
-    const mine = (id: string) => this.filamentTarget === spool.id && this.context.commands.pending(id);
     const reason = idleReason(printer);
-    const facts: [string, string][] = [
-      ["Type", spool.empty ? "Empty" : spool.type || "Not set"],
-      ...(spool.nozzleMin !== null && spool.nozzleMax !== null && !spool.empty
-        ? [["Nozzle temperature", `${formatNumber(spool.nozzleMin, 0, format)}–${formatNumber(spool.nozzleMax, 0, format)} °C`] as [string, string]]
-        : []),
-      ...("dryTemperature" in spool && spool.dryTemperature !== null && !spool.empty
-        ? [["Drying advice", `${formatNumber(spool.dryTemperature, 0, format)} °C${spool.dryHours ? ` · ${spool.dryHours} h` : ""}`] as [string, string]]
-        : []),
-      ...(spool.empty ? [] : [["Bambu tag", spool.tagged ? "Yes" : "No"] as [string, string]]),
+    const range = spool.nozzleMin === null || spool.nozzleMax === null ? null
+      : [spool.nozzleMin, spool.nozzleMax].map((value) => formatNumber(value, 0, format));
+    const dry = "dryTemperature" in spool ? spool.dryTemperature : null;
+    const facts = spool.empty ? [] : [
+      metricTile({ label: "Type", icon: ICONS.filament, value: spool.type || "Not set" }),
+      ...(range === null ? [] : [metricTile({
+        label: "Nozzle temperature", shortLabel: "Nozzle", icon: ICONS.nozzle, value: range[0], unit: "°C", note: `to ${range[1]} °C`,
+      })]),
+      ...(dry === null ? [] : [metricTile({
+        label: "Drying advice", icon: ICONS.drying, value: formatNumber(dry, 0, format), unit: "°C",
+        note: "dryHours" in spool && spool.dryHours ? `for ${spool.dryHours} h` : undefined,
+      })]),
+      metricTile({ label: "Bambu tag", icon: "mdi:nfc-variant", value: spool.tagged ? "Yes" : "No" }),
     ];
     const hint = !ready
       ? controlState(printer) === "offline" ? "The printer is offline. Commands return when it reconnects." : offReason(printer)
@@ -450,51 +455,60 @@ export class FilamentPanel {
     return {
       title: label,
       content: html`<div class="modal-content">
-        <div class="spool-head">
-          ${swatch(spool)}
-          <span class="tray-copy"><strong>${spool.empty ? "No filament" : spool.name}</strong>
-            ${remain !== null ? html`<small>${formatNumber(remain, 0, format)}% left</small>` : nothing}</span>
-          ${spool.active ? stateChip({ label: "Active", tone: "accent" }) : spool.loaded ? stateChip({ label: "In nozzle", tone: "neutral" }) : nothing}
-        </div>
-        ${remain !== null ? levelMeter({ value: remain, label: "Filament left", valueText: `${remain}%` }) : nothing}
-        <section class="group family-surface"><h3>Filament</h3><div class="rows">
-          ${facts.map(([name, value]) => html`<div class="data-row"><span>${name}</span><b>${value}</b></div>`)}
-        </div></section>
-        ${ready ? html`<div class="choice">
-          ${spool.loaded
-            ? actionPill({
-                label: "Unload", icon: "mdi:arrow-up-bold-outline", hasPopup: "dialog", pending: mine("filament.unload"),
-                pendingLabel: "Unloading…", disabled: busy || !canUnload(printer, spool),
-                onClick: () => this.askUnload(spool, label),
-              })
-            : actionPill({
-                label: "Load", icon: "mdi:arrow-down-bold-outline", emphasis: "primary", hasPopup: "dialog", pending: mine("filament.load"),
-                pendingLabel: "Loading…", disabled: busy || !canLoad(printer, spool),
-                onClick: () => this.askLoad(spool, label),
-              })}
-          ${"slot" in spool && !spool.empty
-            ? actionPill({
-                label: "Read tag", icon: "mdi:nfc-variant", pending: mine("filament.tag"), pendingLabel: "Sending…",
-                disabled: busy || !canMove(printer) || spool.loaded,
-                onClick: () => this.send(spool, readTagCommand(spool, label)),
-              })
-            : nothing}
-          ${!spool.tagged && printer.deviceId && !("slot" in spool && spool.empty)
-            ? actionPill({
-                label: "Set filament", icon: UI_ICONS.edit, hasPopup: "dialog",
-                pending: mine("filament.set"), pendingLabel: "Saving…",
-                disabled: busy || !canEditFilament(printer, spool),
-                onClick: () => this.openFilament(spool),
-              })
-            : nothing}
-        </div>` : nothing}
+        <section class="spool-hero family-surface" aria-label=${label}>
+          <div class="spool-head">
+            ${swatch(spool)}
+            <span class="tray-copy"><strong>${spool.empty ? "No filament" : spool.name}</strong>
+              ${remain !== null ? html`<small>${formatNumber(remain, 0, format)}% left</small>` : nothing}</span>
+            ${spool.active ? stateChip({ label: "Active", tone: "accent" }) : spool.loaded ? stateChip({ label: "In nozzle", tone: "neutral" }) : nothing}
+            <button
+              class="family-icon-button" type="button" title="Entity details" aria-label="Entity details"
+              @click=${() => this.context.moreInfo(spool.id)}
+            ><ha-icon .icon=${UI_ICONS.details} aria-hidden="true"></ha-icon></button>
+          </div>
+          ${remain !== null ? levelMeter({ value: remain, label: "Filament left", valueText: `${remain}%` }) : nothing}
+          ${ready ? html`<div class="spool-actions">${this.spoolActions(printer, spool, label)}</div>` : nothing}
+        </section>
+        ${facts.length ? html`<div class="family-tile-grid">${facts}</div>` : nothing}
         ${hint ? html`<p class="hint">${hint}</p>` : nothing}
         ${ready && !spool.empty && !spool.loaded && !hint
           ? html`<p class="hint">Loading heats the nozzle${nozzleFedBy(printer, spool)?.loaded ? " and swaps out the filament that is in it now" : ""}. It takes a few minutes.</p>` : nothing}
         ${this.context.feedback("filament")}
-        ${actionPill({ label: "Entity details", icon: UI_ICONS.details, className: "spool-details", onClick: () => this.context.moreInfo(spool.id) })}
       </div>`,
     };
+  }
+
+  private spoolActions(printer: PrinterEntities, spool: Spool, label: string): unknown[] {
+    const busy = this.context.commands.pending("filament");
+    const mine = (id: string) => this.filamentTarget === spool.id && this.context.commands.pending(id);
+    return [
+      spool.loaded
+        ? actionPill({
+            label: "Unload", icon: ICONS.unload, hasPopup: "dialog", pending: mine("filament.unload"),
+            pendingLabel: "Unloading…", disabled: busy || !canUnload(printer, spool),
+            onClick: () => this.askUnload(spool, label),
+          })
+        : actionPill({
+            label: "Load", icon: ICONS.load, emphasis: "primary", hasPopup: "dialog", pending: mine("filament.load"),
+            pendingLabel: "Loading…", disabled: busy || !canLoad(printer, spool),
+            onClick: () => this.askLoad(spool, label),
+          }),
+      "slot" in spool && !spool.empty
+        ? actionPill({
+            label: "Read tag", icon: "mdi:nfc-variant", pending: mine("filament.tag"), pendingLabel: "Sending…",
+            disabled: busy || !canMove(printer) || spool.loaded,
+            onClick: () => this.send(spool, readTagCommand(spool, label)),
+          })
+        : nothing,
+      !spool.tagged && printer.deviceId && !("slot" in spool && spool.empty)
+        ? actionPill({
+            label: "Set filament", icon: UI_ICONS.edit, hasPopup: "dialog",
+            pending: mine("filament.set"), pendingLabel: "Saving…",
+            disabled: busy || !canEditFilament(printer, spool),
+            onClick: () => this.openFilament(spool),
+          })
+        : nothing,
+    ];
   }
 
   private openFilament(spool: Spool): void {
@@ -618,7 +632,7 @@ export class FilamentPanel {
             : nothing}
         <section class="group family-surface control-group">
           ${controlRow({
-            label: "Temperature", secondary: `${MIN_DRY_TEMPERATURE}–${max} °C for this unit`,
+            label: "Temperature", className: "stepper-row", icon: "mdi:thermometer", secondary: `${MIN_DRY_TEMPERATURE}–${max} °C for this unit`,
             control: valueStepper({
               label: "Drying temperature", value: String(plan.temperature), unit: "°C",
               canDecrease: plan.temperature > MIN_DRY_TEMPERATURE, canIncrease: plan.temperature < max,
@@ -628,19 +642,16 @@ export class FilamentPanel {
             }),
           })}
           ${controlRow({
-            label: "Time", secondary: `Up to ${MAX_DRY_HOURS} hours`,
+            label: "Time", className: "stepper-row", icon: "mdi:timer-outline", secondary: `Up to ${MAX_DRY_HOURS} hours`,
             control: valueStepper({
               label: "Drying time", value: String(plan.hours), unit: "h",
               canDecrease: plan.hours > 1, canIncrease: plan.hours < MAX_DRY_HOURS,
               onStep: (direction) => update({ hours: clamp(plan.hours + direction, 1, MAX_DRY_HOURS) }),
             }),
           })}
-          ${controlRow({
-            label: "Turn spools", secondary: "Dries more evenly. Spools must be free to turn.",
-            control: togglePill({
-              label: plan.rotate ? "On" : "Off", ariaLabel: "Turn spools while drying", pressed: plan.rotate,
-              onClick: () => update({ rotate: !plan.rotate }),
-            }),
+          ${switchRow({
+            label: "Turn spools while drying", icon: "mdi:rotate-right", secondary: "Dries more evenly. Spools must be free to turn.",
+            checked: plan.rotate, surface: false, onChange: (rotate) => update({ rotate }),
           })}
         </section>
         ${tooHot
@@ -658,7 +669,7 @@ export class FilamentPanel {
       </div>`,
       footer: html`${actionPill({ label: "Cancel", onClick: () => this.context.leave() })}
         ${actionPill({
-          label: "Start drying", icon: "mdi:hair-dryer-outline", emphasis: "primary",
+          label: "Start drying", icon: ICONS.drying, emphasis: "primary",
           disabled: !canStartDrying(printer, unit) || this.context.commands.pending("drying"),
           onClick: () => {
             const command = startDryingCommand(unit, plan);

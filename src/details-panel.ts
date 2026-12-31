@@ -1,6 +1,7 @@
 import { html, nothing, type TemplateResult } from "lit";
-import { UI_ICONS, UNAVAILABLE_TEXT, navigationRow } from "@bitosome/ha-card-ui";
+import { UI_ICONS, UNAVAILABLE_TEXT, metricTile, navigationRow } from "@bitosome/ha-card-ui";
 import { helperReason } from "./bambu-control";
+import { ICONS } from "./icons";
 import {
   asNumber,
   available,
@@ -28,13 +29,16 @@ import {
   pricePerKwh,
   printerStatus,
   severityLabel,
+  severityTone,
   statusLabel,
   unitOf,
+  type Tone,
 } from "./model";
 import { noPrinter, type PanelContext, type PanelView } from "./panels";
 import type { PrintRecords } from "./print-records";
 import { isCalibrating } from "./prints";
-import type { HassEntity, PrinterEntities } from "./types";
+import { measured, rowDisc } from "./tiles";
+import type { HassEntity, PrinterEntities, Quote } from "./types";
 
 export interface DetailsContext extends PanelContext {
   records: PrintRecords;
@@ -50,27 +54,11 @@ export class DetailsPanel {
     return { title: "Printer details", content: this.context.printer() ? this.content() : noPrinter(), wide: true };
   }
 
-  private dataRow(
-    label: string,
-    value: string,
-    entityId?: string | null,
-    helpUrl?: string | null,
-  ): TemplateResult {
+  private dataRow(label: string, value: string, entityId?: string | null): TemplateResult {
     // Missing readings say Unavailable rather than a bare dash.
     const missing = value === "—";
     if (missing) value = UNAVAILABLE_TEXT;
     const content = html`<span>${label}</span><b class=${missing ? "family-unavailable" : ""}>${value}</b>`;
-    if (helpUrl) {
-      return html`<a
-        class="data-row"
-        href=${helpUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label=${`${label}: ${value}. Open Bambu Lab help in a new tab`}
-      >
-        ${content}<ha-icon .icon=${"mdi:open-in-new"} aria-hidden="true"></ha-icon>
-      </a>`;
-    }
     return entityId && this.context.hass()?.states[entityId]
       ? html`<button
           class="data-row"
@@ -82,6 +70,140 @@ export class DetailsPanel {
           ${content}<ha-icon .icon=${UI_ICONS.next} aria-hidden="true"></ha-icon>
         </button>`
       : html`<div class="data-row">${content}</div>`;
+  }
+
+  /** What the printer complains about, with a link to Bambu Lab's help or to the sensor. */
+  private problemRow(options: {
+    label: string; message: string; code: string; tone: Tone; entityId?: string | null; url?: string | null;
+  }): TemplateResult {
+    const { label, message, code, tone, url } = options;
+    const text = [message, code].filter(Boolean).join(" · ") || "No text";
+    const content = html`${rowDisc(
+        tone === "error" ? "mdi:alert-octagon-outline" : tone === "warning" ? "mdi:alert-outline" : ICONS.reminder, tone,
+      )}
+      <span class="problem-copy"><small>${label}</small><span>${message || code || "No text"}</span>${message && code
+        ? html`<small>${code}</small>` : nothing}</span>`;
+    if (url) {
+      return html`<a
+        class="problem-row"
+        href=${url}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label=${`${label}: ${text}. Open Bambu Lab help in a new tab`}
+      >
+        ${content}<ha-icon .icon=${"mdi:open-in-new"} aria-hidden="true"></ha-icon>
+      </a>`;
+    }
+    const { entityId } = options;
+    return entityId && this.context.hass()?.states[entityId]
+      ? html`<button
+          class="problem-row"
+          type="button"
+          aria-haspopup="dialog"
+          aria-label=${`${label}: ${text}. Open entity details`}
+          @click=${() => this.context.moreInfo(entityId)}
+        >
+          ${content}<ha-icon .icon=${UI_ICONS.next} aria-hidden="true"></ha-icon>
+        </button>`
+      : html`<div class="problem-row">${content}</div>`;
+  }
+
+  /** One reading as a tile; it opens its entity where there is one. */
+  private readingTile(options: {
+    label: string;
+    shortLabel?: string;
+    icon: string;
+    /** Formatted, with its unit; a dash when it is missing. */
+    text: string;
+    note?: string;
+    spokenNote?: string;
+    entity?: HassEntity | null;
+    on?: boolean;
+    activeTone?: "heat" | "active";
+  }): TemplateResult {
+    const { text, entity, label, icon, shortLabel, note, on, activeTone } = options;
+    const spoken = [text === "—" ? UNAVAILABLE_TEXT.toLowerCase() : text, options.spokenNote ?? note].filter(Boolean).join(", ");
+    return metricTile({
+      label, shortLabel, icon, note, on, activeTone,
+      ...measured(text),
+      ...(entity
+        ? {
+            hasPopup: "dialog" as const,
+            ariaLabel: `${label}: ${spoken}. Open entity details`,
+            onClick: () => this.context.moreInfo(entity.entity_id),
+          }
+        : {}),
+    });
+  }
+
+  /** A sensor the printer does not have leaves no tile. */
+  private heatTile(
+    label: string, icon: string, entity: HassEntity | null, target: HassEntity | null, shortLabel?: string,
+  ): TemplateResult | typeof nothing {
+    if (!entity) return nothing;
+    const format = this.context.format();
+    const goal = entityNumber(target) ?? 0;
+    const wanted = goal > 0 ? formatTemperature(goal, format) : "";
+    return this.readingTile({
+      label, shortLabel, icon, entity,
+      text: formatTemperature(entityNumber(entity), format),
+      note: wanted ? `of ${wanted}` : undefined, spokenNote: wanted ? `target ${wanted}` : "heating off",
+      on: !!wanted && available(entity), activeTone: "heat",
+    });
+  }
+
+  private fanTile(label: string, entity: HassEntity | null): TemplateResult | typeof nothing {
+    if (!entity) return nothing;
+    const speed = entityNumber(entity);
+    return this.readingTile({
+      label, icon: ICONS.fan, entity, text: formatPercent(speed, this.context.format()), on: !!speed, activeTone: "active",
+    });
+  }
+
+  /** Only what is set in the card editor; a meter that is set but silent says so. */
+  private powerTiles(printer: PrinterEntities, quote: Quote | null): (TemplateResult | typeof nothing)[] {
+    const { records } = this.context;
+    const config = this.context.config();
+    const format = this.context.format();
+    const price = (value: number | null | undefined) => value === null || value === undefined
+      ? "—" : `${formatPrice(value, format)} ${records.priceUnit}`;
+    const tile = (configured: unknown, options: Parameters<DetailsPanel["readingTile"]>[0]) =>
+      configured ? this.readingTile(options) : nothing;
+    return [
+      tile(records.costConfigured, {
+        label: "Current print cost", shortLabel: "Print cost", icon: ICONS.cost, text: quote ? records.cost(quote.cost) : "—",
+      }),
+      tile(config?.power_entity || config?.energy_entity, {
+        label: "Energy", icon: ICONS.power, text: quote ? formatEnergy(quote.energy, format) : "—",
+      }),
+      tile(records.costConfigured, { label: "Average tariff", icon: ICONS.price, text: price(quote?.averagePrice) }),
+      tile(config?.price_entity, {
+        label: "Tariff now", icon: ICONS.price, entity: printer.price, text: price(printer.price && pricePerKwh(printer.price)),
+      }),
+      tile(config?.power_entity, {
+        label: "Power", icon: ICONS.power, entity: printer.power, text: formatPower(powerWatts(printer.power), format),
+      }),
+      tile(config?.current_entity, {
+        label: "Current", icon: "mdi:current-ac", entity: printer.current, text: formatCurrent(currentAmps(printer.current), format),
+      }),
+      tile(config?.voltage_entity, {
+        label: "Voltage", icon: "mdi:sine-wave", entity: printer.voltage, text: formatVoltage(asNumber(printer.voltage?.state), format),
+      }),
+      tile(config?.energy_entity, {
+        label: "Plug energy total", shortLabel: "Plug total", icon: ICONS.energy, entity: printer.energy,
+        text: printer.energy ? formatEnergy(energyKwh(printer.energy), format) : "—",
+      }),
+    ];
+  }
+
+  private tiles(title: string, tiles: (TemplateResult | typeof nothing)[]): TemplateResult | typeof nothing {
+    const shown = tiles.filter((tile) => tile !== nothing);
+    return shown.length
+      ? html`<section class="tile-section" aria-label=${title}>
+          <div class="section-title"><h3>${title}</h3></div>
+          <div class="family-tile-grid">${shown}</div>
+        </section>`
+      : nothing;
   }
 
   /** A row for a sensor that many printers lack; absent or silent sensors leave no row. */
@@ -110,14 +232,16 @@ export class DetailsPanel {
   private group(
     title: string,
     rows: (TemplateResult | typeof nothing)[],
-    options: { collapsed?: boolean } = {},
+    folded?: { icon: string; note?: string },
   ): TemplateResult | typeof nothing {
     const content = rows.filter((row) => row !== nothing);
     if (!content.length) return nothing;
-    if (options.collapsed) {
+    // A long list to look something up in.
+    if (folded) {
       return html`<details class="group family-surface collapsible">
         <summary>
-          <h3>${title}</h3>
+          ${rowDisc(folded.icon)}
+          <span class="fold-copy"><h3>${title}</h3>${folded.note ? html`<small>${folded.note}</small>` : nothing}</span>
           <ha-icon .icon=${UI_ICONS.expand} aria-hidden="true"></ha-icon>
         </summary>
         <div class="rows">${content}</div>
@@ -158,40 +282,16 @@ export class DetailsPanel {
     const objects = objectNames.length
       ? objectNames.join(", ")
       : printer.printableObjects?.state ?? "—";
-    // Current problems come first; with none, the empty group closes the list.
-    const problems = html`${error
-        ? this.group("Print error", [
-            this.dataRow(
-              error.cancelled ? "Cancelled" : "Error",
-              [error.message, error.code].filter(Boolean).join(" · ") || "No text",
-              printer.printError?.entity_id,
-            ),
-          ])
-        : nothing}
-      ${this.group(
-        "Printer messages",
-        errors.length
-          ? errors.map((item) =>
-              this.dataRow(
-                severityLabel(item.severity),
-                [item.message, item.code].filter(Boolean).join(" · "),
-                null,
-                item.url,
-              ),
-            )
-          : [
-              this.dataRow(
-                "Status",
-                printer.hms
-                  ? "No active messages"
-                  : "Message sensor not available",
-                printer.hms?.entity_id,
-              ),
-            ],
-        { collapsed: errors.length === 0 },
-      )}`;
     return html`<div class="modal-content">
-      ${error || errors.length ? problems : nothing}
+      ${error
+        ? this.group("Print error", [this.problemRow({
+            label: error.cancelled ? "Cancelled" : "Error", message: error.message, code: error.code,
+            tone: error.cancelled ? "neutral" : "error", entityId: printer.printError?.entity_id,
+          })])
+        : nothing}
+      ${this.group("Printer messages", errors.map((item) => this.problemRow({
+        label: severityLabel(item.severity), message: item.message, code: item.code, tone: severityTone(item.severity), url: item.url,
+      })))}
       ${this.group("Print job", [
         this.dataRow("State", state, printer.printer.entity_id),
         this.dataRow("Task", task, printer.task?.entity_id),
@@ -236,81 +336,30 @@ export class DetailsPanel {
         planned
           ? this.dataRow(active ? "Estimated total" : "Total time", planned)
           : nothing,
-      ])}
-      ${this.group("Temperatures", [
-        this.dataRow(
-          "Bed",
-          `${formatTemperature(entityNumber(printer.bed), format)}${entityNumber(printer.bedTarget) !== null && (entityNumber(printer.bedTarget) ?? 0) > 0 ? ` → ${formatTemperature(entityNumber(printer.bedTarget), format)}` : ""}`,
-          printer.bed?.entity_id,
+      ], { icon: "mdi:clipboard-text-outline", note: [state, task === "—" ? "" : task].filter(Boolean).join(" · ") })}
+      ${this.tiles("Temperatures", [
+        this.heatTile("Left nozzle", ICONS.nozzle, printer.leftNozzle, printer.leftNozzleTarget, "Nozzle L"),
+        this.heatTile("Right nozzle", ICONS.nozzle, printer.rightNozzle, printer.rightNozzleTarget, "Nozzle R"),
+        this.heatTile("Bed", ICONS.bed, printer.bed, printer.bedTarget),
+        this.heatTile("Chamber", ICONS.chamber, printer.chamber, printer.chamberTarget),
+        this.heatTile(
+          printer.leftNozzle || printer.rightNozzle ? "Nozzle (reported)" : "Nozzle", ICONS.nozzle, printer.nozzle, printer.nozzleTarget,
+          printer.leftNozzle || printer.rightNozzle ? "Reported" : undefined,
         ),
-        this.dataRow(
-          "Chamber",
-          `${formatTemperature(entityNumber(printer.chamber), format)}${entityNumber(printer.chamberTarget) !== null && (entityNumber(printer.chamberTarget) ?? 0) > 0 ? ` → ${formatTemperature(entityNumber(printer.chamberTarget), format)}` : ""}`,
-          printer.chamber?.entity_id,
-        ),
-        printer.leftNozzle
-          ? this.dataRow(
-              "Left nozzle",
-              `${formatTemperature(entityNumber(printer.leftNozzle), format)} → ${formatTemperature(entityNumber(printer.leftNozzleTarget), format)}`,
-              printer.leftNozzle.entity_id,
-            )
-          : nothing,
-        printer.rightNozzle
-          ? this.dataRow(
-              "Right nozzle",
-              `${formatTemperature(entityNumber(printer.rightNozzle), format)} → ${formatTemperature(entityNumber(printer.rightNozzleTarget), format)}`,
-              printer.rightNozzle.entity_id,
-            )
-          : nothing,
-        printer.nozzle
-          ? this.dataRow(
-              "Nozzle (reported)",
-              `${formatTemperature(entityNumber(printer.nozzle), format)} → ${formatTemperature(entityNumber(printer.nozzleTarget), format)}`,
-              printer.nozzle.entity_id,
-            )
-          : nothing,
         printer.nozzleSize
-          ? this.dataRow(
-              "Nozzle size",
-              `${printer.nozzleSize.state} ${unitOf(printer.nozzleSize) || "mm"}`,
-              printer.nozzleSize.entity_id,
-            )
+          ? this.readingTile({
+              label: "Nozzle size", icon: ICONS.print, entity: printer.nozzleSize,
+              text: available(printer.nozzleSize) ? `${printer.nozzleSize.state} ${unitOf(printer.nozzleSize) || "mm"}` : "—",
+            })
           : nothing,
       ])}
-      ${this.group("Fans", [
-        this.dataRow("Part cooling", formatPercent(entityNumber(printer.coolingFan), format), printer.coolingFan?.entity_id),
-        this.dataRow("Auxiliary", formatPercent(entityNumber(printer.auxFan), format), printer.auxFan?.entity_id),
-        this.dataRow("Chamber", formatPercent(entityNumber(printer.chamberFan), format), printer.chamberFan?.entity_id),
-        this.dataRow("Heatbreak", formatPercent(entityNumber(printer.heatbreakFan), format), printer.heatbreakFan?.entity_id),
+      ${this.tiles("Fans", [
+        this.fanTile("Part cooling", printer.coolingFan),
+        this.fanTile("Auxiliary", printer.auxFan),
+        this.fanTile("Chamber", printer.chamberFan),
+        this.fanTile("Heatbreak", printer.heatbreakFan),
       ])}
-      ${this.group("Power & cost", [
-        this.dataRow(
-          "Current print cost",
-          quote ? records.cost(quote.cost) : "—",
-        ),
-        this.dataRow("Energy", quote ? formatEnergy(quote.energy, format) : "—"),
-        this.dataRow(
-          "Average tariff",
-          quote?.averagePrice !== null && quote
-            ? `${formatPrice(quote.averagePrice, format)} ${records.priceUnit}`
-            : "—",
-        ),
-        this.dataRow(
-          "Tariff now",
-          printer.price
-            ? `${formatPrice(pricePerKwh(printer.price), format)} ${records.priceUnit}`
-            : "—",
-          printer.price?.entity_id,
-        ),
-        this.dataRow("Power", formatPower(powerWatts(printer.power), format), printer.power?.entity_id),
-        this.dataRow("Current", formatCurrent(currentAmps(printer.current), format), printer.current?.entity_id),
-        this.dataRow("Voltage", formatVoltage(asNumber(printer.voltage?.state), format), printer.voltage?.entity_id),
-        this.dataRow(
-          "Plug energy total",
-          printer.energy ? formatEnergy(energyKwh(printer.energy), format) : "—",
-          printer.energy?.entity_id,
-        ),
-      ])}
+      ${this.tiles("Power & cost", this.powerTiles(printer, quote))}
       ${this.context.powerChart()}
       ${navigationRow({
         label: "Print history",
@@ -319,8 +368,11 @@ export class DetailsPanel {
         onClick: () => this.context.open("history"),
       })}
       ${this.group("Machine", [
+        errors.length ? nothing : this.dataRow(
+          "Printer messages", printer.hms ? "No active messages" : "Message sensor not available", printer.hms?.entity_id,
+        ),
         this.dataRow("Updated", formatRelative(latestUpdate(printer), now), printer.printer.entity_id),
-        this.dataRow("Online", printer.online?.state ?? "—", printer.online?.entity_id),
+        this.dataRow("Online", humanize(printer.online?.state), printer.online?.entity_id),
         this.optionalRow("Active nozzle", printer.activeNozzle),
         this.optionalRow("Left nozzle filament", printer.leftTray, this.extruderText(printer.leftTray, printer.leftFilament)),
         this.optionalRow("Right nozzle filament", printer.rightTray, this.extruderText(printer.rightTray, printer.rightFilament)),
@@ -350,9 +402,9 @@ export class DetailsPanel {
             : "—",
           printer.totalUsage?.entity_id,
         ),
-        this.dataRow("Chamber light", printer.chamberLight?.state ?? "—", printer.chamberLight?.entity_id),
-        this.dataRow("Heatbed light", printer.heatbedLight?.state ?? "—", printer.heatbedLight?.entity_id),
-      ], { collapsed: true })}
+        this.dataRow("Chamber light", humanize(printer.chamberLight?.state), printer.chamberLight?.entity_id),
+        this.dataRow("Heatbed light", humanize(printer.heatbedLight?.state), printer.heatbedLight?.entity_id),
+      ], { icon: "mdi:printer-3d" })}
       ${this.group("AMS", [
         ...printer.ams.map((unit) =>
           this.dataRow(
@@ -376,8 +428,7 @@ export class DetailsPanel {
             spool.id,
           ),
         ),
-      ], { collapsed: true })}
-      ${error || errors.length ? nothing : problems}
+      ], { icon: ICONS.filament })}
       <p class="hint">
         Readings are reported by the Bambu Lab integration. HMS, fan and
         temperature values can lag the printer display. Cost is an estimate from

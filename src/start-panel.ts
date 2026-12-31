@@ -1,5 +1,4 @@
 import { html, nothing, type ReactiveControllerHost, type TemplateResult } from "lit";
-import { live } from "lit/directives/live.js";
 import {
   UI_ICONS,
   actionPill,
@@ -23,6 +22,7 @@ import {
 } from "./bambu-control";
 import type { PrinterCommand } from "./commands";
 import { errorText } from "./error-text";
+import { ICONS } from "./icons";
 import { colorName, formatDuration, formatNumber, formatPercent, formatReadyAt, humanize, swatchStyle } from "./model";
 import { noPrinter, showsControls, startsPrints, type PanelView, type PrintContext } from "./panels";
 import {
@@ -37,7 +37,8 @@ import {
   startStep,
   type Switch,
 } from "./prints";
-import { PRINT_ICON, printArt } from "./prints-panel";
+import { printArt } from "./prints-panel";
+import { checkRow, rowDisc } from "./tiles";
 import type { PrinterEntities } from "./types";
 
 const SWITCHES: { value: Switch; label: string }[] = [
@@ -57,8 +58,14 @@ const filamentName = ({ type, color }: Pick<PlateFilament, "type" | "color">) =>
 const neverFits = ({ problem }: SavedPrint) => !!problem && problem.code !== "not_ready";
 
 const caution = (message: string) => html`<p class="start-line warning">
-  <ha-icon icon="mdi:alert-outline" aria-hidden="true"></ha-icon><span>${message}</span>
+  ${rowDisc("mdi:alert-outline", "warning")}<span>${message}</span>
 </p>`;
+
+const swatch = (color: string | null | undefined, empty = false) => html`<span
+  class="tray-swatch ${empty ? "empty" : color ? "" : "none"}"
+  style=${swatchStyle(!empty && color ? [color] : [])}
+  aria-hidden="true"
+></span>`;
 
 /** How far a start is and the way out of it, on the main view and on the start page. */
 export function startProgress(printer: PrinterEntities, context: PrintContext): TemplateResult {
@@ -303,7 +310,7 @@ export class StartPanel {
 
   private picture(print: SavedPrint): TemplateResult {
     const { library } = this.context;
-    return printArt(library, PRINT_ICON, (library.find(print) ?? print).picture);
+    return printArt(library, ICONS.print, (library.find(print) ?? print).picture);
   }
 
   private name(print: SavedPrint): TemplateResult {
@@ -341,7 +348,7 @@ export class StartPanel {
   private filamentList(print: SavedPrint): TemplateResult {
     return html`<section class="group family-surface filament-list" aria-label="Filaments">
       ${print.filaments.map((filament) => html`<div class="filament-line">
-        <i class="color-dot" style=${swatchStyle(filament.color ? [filament.color] : [])}></i>
+        ${swatch(filament.color)}
         <span>${this.filamentTitle(filament)}</span>
         ${filament.nozzle ? html`<small>${humanize(filament.nozzle)} nozzle</small>` : nothing}
       </div>`)}
@@ -369,16 +376,17 @@ export class StartPanel {
       const which = filament.nozzle ? "this nozzle" : "the nozzle";
       const feeds = `${new Intl.ListFormat("en").format(names) || "nothing"} ${names.length > 1 ? "feed" : "feeds"} ${which}.`;
       return html`<section class="group family-surface start-filament" data-filament=${filament.filament} aria-labelledby=${heading}>
-        <div class="start-filament-head">
-          <h3 id=${heading}>${this.filamentTitle(filament)}</h3>
-          ${filament.nozzle
-            ? stateChip({ label: `${humanize(filament.nozzle)} nozzle`, icon: PRINT_ICON })
-            : nothing}
+        <div class="feed-head">
+          ${swatch(filament.color)}
+          <div class="feed-title">
+            <h3 id=${heading}>${this.filamentTitle(filament)}</h3>
+            <small>${capital(feeds)} ${filament.trays.some(({ fits }) => fits) ? "Choose a tray." : names.length ? "No tray fits." : ""}</small>
+          </div>
+          ${filament.nozzle ? stateChip({ label: `${humanize(filament.nozzle)} nozzle` }) : nothing}
         </div>
-        <p class="control-hint">${capital(feeds)} ${filament.trays.some(({ fits }) => fits) ? "Choose a tray." : names.length ? "No tray fits." : ""}</p>
         ${[...sources].map(([source, trays]) => html`
           ${sources.size > 1 ? html`<small class="source-title">${source}</small>` : nothing}
-          <div class="tray-choices" role="group" aria-label=${`Tray for the ${this.filamentTitle(filament)}, ${source}`}>
+          <div class="family-tile-grid" role="group" aria-label=${`Tray for the ${this.filamentTitle(filament)}, ${source}`}>
             ${trays.map((tray) => this.trayTile(tray, filament, source))}
           </div>`)}
         ${this.moved.has(filament.filament)
@@ -414,7 +422,7 @@ export class StartPanel {
       note,
     ].filter(Boolean).join(": ");
     return html`<button
-      class="tray-choice"
+      class="family-device-face tray-choice"
       type="button"
       data-tray=${tray.entity_id}
       aria-pressed=${chosen ? "true" : "false"}
@@ -427,23 +435,23 @@ export class StartPanel {
         this.host.requestUpdate();
       }}
     >
-      <span
-        class="tray-swatch ${empty ? "empty" : tray.color ? "" : "none"}"
-        style=${swatchStyle(!empty && tray.color ? [tray.color] : [])}
-        aria-hidden="true"
-      ></span>
+      ${swatch(tray.color, empty)}
       ${chosen ? html`<ha-icon class="tray-check" .icon=${UI_ICONS.check} aria-hidden="true"></ha-icon>` : nothing}
-      <strong>${material}</strong>
-      <small>${place}</small>
-      ${note ? html`<small class=${tray.fits ? "" : "why"}>${note}</small>` : nothing}
+      <span class="tray-copy">
+        <strong>${material}</strong>
+        <small>${place}</small>
+        ${note ? html`<small class=${tray.fits ? "" : "why"}>${note}</small>` : nothing}
+      </span>
     </button>`;
   }
 
   // Options and the last look --------------------------------------------------------
 
   private options(): TemplateResult {
-    const choice = (label: string, value: Switch, onChange: (value: Switch) => void) => controlRow({
+    const choice = (label: string, icon: string, value: Switch, onChange: (value: Switch) => void) => controlRow({
       label,
+      icon,
+      className: "choice-row",
       control: segmentedControl({
         label, options: SWITCHES, value, className: "pill-choice start-switch",
         onChange: (next) => {
@@ -453,10 +461,10 @@ export class StartPanel {
       }),
     });
     return html`<section class="group family-surface start-options" aria-label="Options">
-      ${choice("Level the bed", this.bedLeveling, (value) => { this.bedLeveling = value; })}
-      ${choice("Calibrate flow", this.flowCalibration, (value) => { this.flowCalibration = value; })}
+      ${choice("Level the bed", ICONS.leveling, this.bedLeveling, (value) => { this.bedLeveling = value; })}
+      ${choice("Calibrate flow", "mdi:water-outline", this.flowCalibration, (value) => { this.flowCalibration = value; })}
       ${switchRow({
-        label: "Record a timelapse", checked: this.timelapse, surface: false,
+        label: "Record a timelapse", icon: ICONS.timelapse, checked: this.timelapse, surface: false,
         onChange: (checked) => {
           this.timelapse = checked;
           this.host.requestUpdate();
@@ -470,25 +478,22 @@ export class StartPanel {
     const shut = sensors.filter(([, sensor]) => sensor?.state === "off").map(([name]) => name);
     const closed = shut.length && !sensors.some(([, sensor]) => sensor?.state === "on") ? `, ${shut.join(" and ")} closed` : "";
     return html`<section class="group family-surface start-ready" aria-label="Before the start">
-      <p class="start-line success">
-        <ha-icon icon="mdi:check-circle-outline" aria-hidden="true"></ha-icon><span>Printer is ready${closed}</span>
+      <p class="start-line">
+        ${rowDisc("mdi:check", "success")}<span>Printer is ready${closed}</span>
       </p>
       ${planWarnings(plan, this.trays).other.map(({ message }) => caution(message))}
-      <label class="family-check">
-        <input
-          type="checkbox"
-          .checked=${live(this.plateIsEmpty)}
-          ?disabled=${!this.isCurrent(printer)}
-          @change=${(event: Event) => {
-            this.plateIsEmpty = (event.target as HTMLInputElement).checked;
-            this.confirmAgain = false;
-            this.host.requestUpdate();
-          }}
-        />
-        <span>I checked that the plate is empty${this.confirmAgain
-          ? html`<small role="status">Something on the printer has changed. Look through this page and confirm again.</small>`
-          : nothing}</span>
-      </label>
+      ${checkRow({
+        label: "I checked that the plate is empty", icon: ICONS.plate,
+        checked: this.plateIsEmpty, disabled: !this.isCurrent(printer),
+        note: this.confirmAgain
+          ? html`<span role="status">Something on the printer has changed. Look through this page and confirm again.</span>`
+          : undefined,
+        onChange: (checked) => {
+          this.plateIsEmpty = checked;
+          this.confirmAgain = false;
+          this.host.requestUpdate();
+        },
+      })}
     </section>`;
   }
 }

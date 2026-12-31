@@ -4,6 +4,7 @@ import { ifDefined } from "lit/directives/if-defined.js";
 import { repeat } from "lit/directives/repeat.js";
 import { UI_ICONS, asyncState, navigationRow, notice, segmentedControl } from "@bitosome/ha-card-ui";
 import { helperReason, isStarting, type PrintList, type SavedPrint, type Timelapse } from "./bambu-control";
+import { ICONS } from "./icons";
 import { formatDuration, formatNumber, formatPastDay, parseTime, swatchStyle } from "./model";
 import { noPrinter, startsPrints, type PanelView, type PrintContext, type PrintPage } from "./panels";
 import type { PrintLibrary } from "./print-library";
@@ -20,8 +21,6 @@ import {
   startStep,
 } from "./prints";
 import type { PrinterEntities } from "./types";
-
-export const PRINT_ICON = "mdi:printer-3d-nozzle-outline";
 
 /** Colours shown for one print; a print can have many more. */
 const DOTS = 4;
@@ -177,7 +176,7 @@ export class PrintsPanel {
       aria-haspopup="dialog"
       @click=${(event: Event) => this.context.choosePrint(print, opener(event))}
     >
-      ${printArt(this.context.library, PRINT_ICON, print.picture)}
+      ${printArt(this.context.library, ICONS.print, print.picture)}
       <span class="print-copy">
         <strong>${print.title}</strong>
         ${plate ? html`<small class="print-plate">${plate}</small>` : nothing}
@@ -213,7 +212,7 @@ export class PrintsPanel {
         this.context.open("timelapse", opener(event));
       }}
     >
-      ${printArt(this.context.library, "mdi:movie-open-outline", video.picture)}
+      ${printArt(this.context.library, ICONS.timelapse, video.picture)}
       <span class="print-copy">
         <strong>${video.title}</strong>
         <small class="print-facts">${this.videoFacts(video).map((fact) => html`<span>${fact}</span>`)}</small>

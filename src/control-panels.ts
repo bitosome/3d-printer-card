@@ -1,10 +1,9 @@
 import { html, nothing, type TemplateResult } from "lit";
-import { live } from "lit/directives/live.js";
 import {
   FamilyFlowController,
   actionPill,
   controlRow,
-  navigationRow,
+  navigationTiles,
   notice,
   rangeControl,
   segmentedControl,
@@ -47,6 +46,7 @@ import {
   usable,
   type Calibration,
   type PrinterCommand,
+  type TemperatureTarget,
 } from "./commands";
 import {
   HEAT_PRESETS,
@@ -61,12 +61,12 @@ import {
   type Heater,
   type Zone,
 } from "./heat";
+import { ICONS } from "./icons";
 import {
   available,
   entityNumber,
   formatDuration,
   formatNumber,
-  formatTemperature,
   humanize,
   isActiveStatus,
   isIdleStatus,
@@ -86,22 +86,37 @@ import {
   type PanelView,
 } from "./panels";
 import { isCalibrating } from "./prints";
+import { actionTile, checkRow, rowDisc } from "./tiles";
 import type { HassEntity, NamedEntity, PrinterEntities } from "./types";
 
-const SPEED_NOTES: Record<string, string> = {
-  silent: "50%",
-  standard: "100%",
-  sport: "124%",
-  ludicrous: "166%",
+const SPEEDS: Record<string, [note: string, icon: string]> = {
+  silent: ["50%", "mdi:speedometer-slow"],
+  standard: ["100%", "mdi:speedometer-medium"],
+  sport: ["124%", "mdi:speedometer"],
+  ludicrous: ["166%", "mdi:rocket-launch-outline"],
+};
+
+const HEAT_ICONS: Record<TemperatureTarget, string> = {
+  nozzleTarget: ICONS.nozzle,
+  bedTarget: ICONS.bed,
+  chamberTarget: ICONS.chamber,
+};
+
+/** The printer's lights and switches by their key; any other one gets the plain icon of its kind. */
+const DEVICE_ICONS: Record<string, string> = {
+  heatbed_light: "mdi:led-strip-variant",
+  prompt_sound: "mdi:volume-high",
+  enable_camera: ICONS.camera,
+  image_sensor_camera: "mdi:camera-outline",
 };
 
 /** What each calibration is for. */
-const CALIBRATION_TEXTS: Record<Calibration, [label: string, purpose: string]> = {
-  bed_leveling: ["Bed levelling", "Measures the plate, for an even first layer."],
-  vibration: ["Vibration", "Less ripple next to sharp corners. The head shakes and is loud."],
-  motor_noise: ["Motor noise", "Quieter motors."],
-  nozzle_offset: ["Nozzle offset", "Lines up the left and the right nozzle."],
-  high_temperature_bed: ["High-temperature bed", "Measures the plate while it is hot, for materials that need it."],
+const CALIBRATION_TEXTS: Record<Calibration, [label: string, purpose: string, icon: string]> = {
+  bed_leveling: ["Bed levelling", "Measures the plate, for an even first layer.", ICONS.leveling],
+  vibration: ["Vibration", "Less ripple next to sharp corners. The head shakes and is loud.", "mdi:vibrate"],
+  motor_noise: ["Motor noise", "Quieter motors.", "mdi:volume-low"],
+  nozzle_offset: ["Nozzle offset", "Lines up the left and the right nozzle.", "mdi:arrow-left-right"],
+  high_temperature_bed: ["High-temperature bed", "Measures the plate while it is hot, for materials that need it.", ICONS.bed],
 };
 
 const wholeWithin = (value: number, min: number, max: number) => Math.min(max, Math.max(min, Math.round(value)));
@@ -120,7 +135,7 @@ export class PrinterControlPanels {
   /** The temperature field with the cursor in it. */
   private typing?: Zone;
   private snapshotDraft?: number;
-  /** The button of the last on/off or choice command: that one shows as pending and keeps the keyboard focus. */
+  /** The last choice or on/off command: its button shows as pending and keeps the keyboard focus. */
   private pressed = "";
   /** Slider positions while dragging, and the speed last sent. */
   private fans = new Map<string, number>();
@@ -405,37 +420,39 @@ export class PrinterControlPanels {
     </div>`;
   }
 
-  private section(title: string, content: unknown[], className = ""): TemplateResult | typeof nothing {
+  private section(title: string, content: unknown[]): TemplateResult | typeof nothing {
     const visible = content.filter((item) => item !== nothing);
     return visible.length
-      ? html`<section class="group family-surface control-group ${className}"><h3>${title}</h3>${visible}</section>`
+      ? html`<section class="group family-surface control-group"><h3>${title}</h3>${visible}</section>`
       : nothing;
   }
 
-  private choice(
+  /** One of the printer's own few options. */
+  private choiceRow(
     label: string,
+    icon: string,
     entity: HassEntity,
     id: string,
     pick: (option: string) => PrinterCommand | null,
-    note?: (option: string) => string | undefined,
+    name = label,
   ): TemplateResult {
-    const pending = this.commands.pending(id);
-    return html`<div class="choice" role="group" aria-label=${label}>
-      ${options(entity).map((option) => {
-        const extra = note?.(option);
-        return togglePill({
-          label: extra ? `${humanize(option)} ${extra}` : humanize(option),
-          pressed: entity.state === option,
-          pending: pending && this.pressed === `${id} ${option}`,
-          disabled: pending || !usable(entity),
-          onClick: () => {
-            if (entity.state === option) return;
-            this.pressed = `${id} ${option}`;
-            void this.commands.send(pick(option));
-          },
-        });
-      })}
-    </div>`;
+    return controlRow({
+      label,
+      icon,
+      className: "choice-row",
+      control: segmentedControl({
+        label: name,
+        value: entity.state,
+        className: "pill-choice",
+        pending: this.commands.pending(id) && this.pressed,
+        disabled: !usable(entity),
+        options: options(entity).map((option) => ({ value: option, label: humanize(option) })),
+        onChange: (option) => {
+          this.pressed = option;
+          void this.commands.send(pick(option));
+        },
+      }),
+    });
   }
 
   // Control page ------------------------------------------------------------
@@ -443,7 +460,21 @@ export class PrinterControlPanels {
   private controlContent(printer: PrinterEntities): TemplateResult {
     const ready = controlState(printer) === "ready";
     const { lights, switches, fans } = printer.controls;
-    const calibrating = this.commands.pending("calibrate");
+    const starting = this.commands.pending("calibrate");
+    const pages = [
+      ...(ready || lights.length || switches.length || fans.length
+        ? [{ label: "Fans, sound and camera", icon: ICONS.fan, onClick: (event: Event) => this.openPage("device", event) }]
+        : []),
+      ...(ready && CALIBRATIONS.some((name) => supports(printer, `calibrate_${name}`))
+        ? [{
+            label: "Calibrate", icon: "mdi:tune-vertical", pending: starting, secondary: starting ? "Starting…" : undefined,
+            onClick: (event: Event) => {
+              this.clearCalibration();
+              this.openPage("calibrate", event);
+            },
+          }]
+        : []),
+    ];
     const reason = ready && printer.helper ? helperReason(printer.helper) : null;
     return html`<div class="modal-content">
       ${offNotice(printer)}
@@ -454,18 +485,7 @@ export class PrinterControlPanels {
             ${this.heatSection(printer)} ${printer.deviceId ? this.motionSection(printer) : nothing}
           </div>`
         : nothing}
-      ${ready || lights.length || switches.length || fans.length
-        ? navigationRow({ label: "Fans, sound and camera", onClick: (event) => this.openPage("device", event) })
-        : nothing}
-      ${ready && CALIBRATIONS.some((name) => supports(printer, `calibrate_${name}`))
-        ? navigationRow({
-            label: "Calibrate", secondary: calibrating ? "Starting…" : undefined, disabled: calibrating,
-            onClick: (event) => {
-              this.clearCalibration();
-              this.openPage("calibrate", event);
-            },
-          })
-        : nothing}
+      ${pages.length ? navigationTiles({ label: "More control", items: pages }) : nothing}
       ${this.feedback("calibrate")}
     </div>`;
   }
@@ -480,14 +500,31 @@ export class PrinterControlPanels {
       title: "Print speed",
       content: html`<div class="modal-content">
         ${usable(speed) && controlState(printer) === "ready"
-          ? html`<div class="speed-choice">${this.choice("Print speed", speed, "job.speed",
-                (option) => optionCommand("job.speed", `${humanize(option)} speed`, "speed", option, printer),
-                (option) => SPEED_NOTES[option])}</div>
+          ? html`<div class="family-tile-grid" role="group" aria-label="Print speed">
+                ${options(speed).map((option) => this.speedTile(printer, speed, option))}
+              </div>
               <p class="hint">100% is the speed the print was sliced for. Faster is louder and can look rougher.</p>`
           : notice({ message: "Speed can be changed while the printer is printing.", tone: "neutral" })}
         ${this.feedback("job")}
       </div>`,
     };
+  }
+
+  private speedTile(printer: PrinterEntities, speed: HassEntity, option: string): TemplateResult {
+    const [note, icon] = SPEEDS[option] ?? ["", "mdi:speedometer"];
+    const label = humanize(option);
+    const busy = this.commands.pending("job.speed");
+    return actionTile({
+      label, icon, state: note, tone: "active", ariaLabel: `${label} ${note}`.trim(), title: `${label} ${note}`.trim(),
+      pressed: speed.state === option,
+      pending: busy && this.pressed === option, pendingLabel: "Changing…",
+      disabled: busy,
+      onClick: () => {
+        if (speed.state === option) return;
+        this.pressed = option;
+        void this.commands.send(optionCommand("job.speed", `${label} speed`, "speed", option, printer));
+      },
+    });
   }
 
   // Heat --------------------------------------------------------------------
@@ -581,8 +618,10 @@ export class PrinterControlPanels {
     const isOff = value <= off && this.typing !== zone;
     return controlRow({
       label,
+      icon: HEAT_ICONS[row.key],
+      tone: heating ? "warning" : undefined,
       secondary: `${now === null ? "Temperature unavailable" : `Now ${this.degrees(now, unitOf(current) || "°C")}`}${state ? `, ${state}` : ""}`,
-      className: "heat-row",
+      className: "heat-row stepper-row",
       control: valueStepper({
         label: `${label} target`,
         value: String(value),
@@ -640,11 +679,27 @@ export class PrinterControlPanels {
 
   private deviceContent(printer: PrinterEntities): TemplateResult {
     const ready = controlState(printer) === "ready";
+    const { lights, switches } = printer.controls;
+    const devices = [
+      ...lights.map((item) => ({ kind: "lights" as const, item })),
+      ...switches.map((item) => ({ kind: "switches" as const, item })),
+    ];
+    // Without a reported state there is nothing to switch over: such a device has a button for each.
+    const silent = ({ item: { entity } }: { item: NamedEntity }) => usable(entity) && entity.state !== "on" && entity.state !== "off";
+    const tiles = [
+      ...devices.filter((device) => !silent(device)).map(({ kind, item }) => this.deviceTile(kind, item)),
+      ...(ready ? this.machineTiles(printer) : []),
+    ];
     return html`<div class="modal-content">
       ${offNotice(printer)}
-      ${ready ? this.airSection(printer) : nothing}
-      ${this.deviceSection(printer, ready)}
-      ${ready ? this.machineSection(printer) : nothing}
+      ${tiles.length ? html`<div class="family-tile-grid">${tiles}</div>` : nothing}
+      ${devices.some(silent)
+        ? html`<section class="group family-surface control-group" aria-label="Without a reported state">
+            ${devices.filter(silent).map(({ kind, item }) => this.silentRow(kind, item))}
+          </section>`
+        : nothing}
+      ${this.feedback("device", "machine")}
+      ${ready ? html`${this.airSection(printer)} ${this.cameraSection(printer)}` : nothing}
     </div>`;
   }
 
@@ -652,15 +707,12 @@ export class PrinterControlPanels {
     const { airduct, fans } = printer.controls;
     return this.section("Fans and air", [
       ...fans.map((fan) => this.fanRow(fan)),
-      airduct
-        ? html`<div class="control-block">
-            <span class="control-label">Air path</span>
-            ${usable(airduct)
-              ? this.choice("Air path", airduct, "air.duct",
-                  (option) => optionCommand("air.duct", `Air path ${option}`, "airduct", option, printer))
-              : html`<p class="control-hint">The printer controls the air path in this mode.</p>`}
-          </div>`
-        : nothing,
+      !airduct ? nothing : usable(airduct)
+        ? this.choiceRow("Air path", "mdi:weather-windy", airduct, "air.duct",
+            (option) => optionCommand("air.duct", `Air path ${option}`, "airduct", option, printer))
+        : controlRow({
+            label: "Air path", icon: "mdi:weather-windy", secondary: "The printer controls the air path in this mode.", control: nothing,
+          }),
       this.feedback("air"),
     ]);
   }
@@ -680,7 +732,8 @@ export class PrinterControlPanels {
         this.host.requestUpdate();
       }, 100);
     };
-    return html`<div @pointerup=${release} @pointercancel=${release} @focusout=${release}>${rangeControl({
+    return html`<div class="fan-row" @pointerup=${release} @pointercancel=${release} @focusout=${release}>
+      ${rowDisc(ICONS.fan, value && usable(fan.entity) ? "accent" : "neutral")}${rangeControl({
       label: fan.label,
       value,
       step: 10,
@@ -699,53 +752,53 @@ export class PrinterControlPanels {
         void this.commands.send(fanCommand(fan, next));
         this.host.requestUpdate();
       },
-    })}</div>`;
+    })}
+    </div>`;
   }
 
-  private toggleRow(kind: "lights" | "switches", item: NamedEntity): TemplateResult {
+  private deviceIcon(kind: "lights" | "switches", { key }: NamedEntity): string {
+    return DEVICE_ICONS[key] ?? (kind === "lights" ? ICONS.light : "mdi:toggle-switch-outline");
+  }
+
+  private deviceTile(kind: "lights" | "switches", item: NamedEntity): TemplateResult {
     const { entity, label } = item;
-    const id = `device.${item.key}`;
-    const pending = this.commands.pending(id);
-    const send = (on: boolean) => {
-      this.pressed = `${id} ${on}`;
-      void this.commands.send(toggleCommand(kind, item, on));
-    };
-    if (usable(entity) && entity.state !== "on" && entity.state !== "off") {
-      return controlRow({
-        label,
-        secondary: "The printer does not report its state",
-        control: html`${[true, false].map((on) => actionPill({
-          label: on ? "On" : "Off", ariaLabel: `Turn ${on ? "on" : "off"} ${label.toLowerCase()}`,
-          pending: pending && this.pressed === `${id} ${on}`, disabled: pending, onClick: () => send(on),
-        }))}`,
-      });
-    }
     const on = entity.state === "on";
-    return controlRow({
-      label,
-      control: togglePill({
-        label: !usable(entity) ? "Unavailable" : on ? "On" : "Off",
-        ariaLabel: label, pressed: on, pending, disabled: !usable(entity),
-        title: `Turn ${label.toLowerCase()} ${on ? "off" : "on"}`,
-        onClick: () => send(!on),
-      }),
+    return actionTile({
+      label, icon: this.deviceIcon(kind, item), pressed: on, unavailable: !usable(entity),
+      pending: this.commands.pending(`device.${item.key}`), pendingLabel: "Updating…",
+      title: `Turn ${label.toLowerCase()} ${on ? "off" : "on"}`,
+      onClick: () => void this.commands.send(toggleCommand(kind, item, !on)),
     });
   }
 
-  private deviceSection(printer: PrinterEntities, ready: boolean): TemplateResult | typeof nothing {
-    const { lights, switches, liveView, snapshotInterval } = printer.controls;
-    return this.section("Lights, camera and sound", [
-      ...lights.map((item) => this.toggleRow("lights", item)),
-      ...switches.map((item) => this.toggleRow("switches", item)),
-      ready && liveView && usable(liveView)
-        ? html`<div class="control-block">
-            <span class="control-label">Live view</span>
-            ${this.choice("Live view camera", liveView, "device.live",
-              (option) => optionCommand("device.live", "Live view", "liveView", option, printer))}
-          </div>`
+  private silentRow(kind: "lights" | "switches", item: NamedEntity): TemplateResult {
+    const { label } = item;
+    const id = `device.${item.key}`;
+    const pending = this.commands.pending(id);
+    return controlRow({
+      label,
+      icon: this.deviceIcon(kind, item),
+      secondary: "The printer does not report its state",
+      control: html`${[true, false].map((on) => actionPill({
+        label: on ? "On" : "Off", ariaLabel: `Turn ${on ? "on" : "off"} ${label.toLowerCase()}`,
+        pending: pending && this.pressed === `${id} ${on}`, disabled: pending,
+        onClick: () => {
+          this.pressed = `${id} ${on}`;
+          void this.commands.send(toggleCommand(kind, item, on));
+        },
+      }))}`,
+    });
+  }
+
+  private cameraSection(printer: PrinterEntities): TemplateResult | typeof nothing {
+    const { liveView, snapshotInterval } = printer.controls;
+    return this.section("Camera", [
+      usable(liveView)
+        ? this.choiceRow("Live view", ICONS.camera, liveView, "camera.live",
+            (option) => optionCommand("camera.live", "Live view", "liveView", option, printer), "Live view camera")
         : nothing,
-      ready && snapshotInterval ? this.snapshotRow(printer, snapshotInterval) : nothing,
-      this.feedback("device"),
+      snapshotInterval ? this.snapshotRow(printer, snapshotInterval) : nothing,
+      this.feedback("camera"),
     ]);
   }
 
@@ -753,7 +806,7 @@ export class PrinterControlPanels {
     const current = entityNumber(entity) ?? 0;
     const { min, max } = targetBounds(entity);
     const value = this.snapshotDraft ?? current;
-    const pending = this.commands.pending("device.snapshot");
+    const pending = this.commands.pending("camera.snapshot");
     const draftTo = (next: number) => {
       this.snapshotDraft = next;
       this.host.requestUpdate();
@@ -761,6 +814,7 @@ export class PrinterControlPanels {
     const setDraft = (next: number) => draftTo(wholeWithin(next, min, max));
     return controlRow({
       label: "Print snapshots",
+      icon: "mdi:camera-timer",
       secondary: current ? `Every ${formatDuration(current * 1000)} while printing` : "Off. Set the seconds between pictures.",
       className: "snapshot-row",
       control: html`${valueStepper({
@@ -773,7 +827,7 @@ export class PrinterControlPanels {
           label: "Set", ariaLabel: `Set print snapshot interval to ${value} seconds`, primary: value !== current,
           pending, pendingLabel: "Setting…", disabled: !usable(entity) || value === current,
           onClick: () => void this.commands.send(
-            numberCommand("device.snapshot", "Print snapshot interval", "snapshotInterval", wholeWithin(value, min, max), printer)),
+            numberCommand("camera.snapshot", "Print snapshot interval", "snapshotInterval", wholeWithin(value, min, max), printer)),
         })}`,
     });
   }
@@ -844,8 +898,8 @@ export class PrinterControlPanels {
       <div class="control-part">
         ${this.nozzleChoice(printer, side)}
         <div class="equal-actions">
-          ${([["Extrude", "Push filament"], ["Retract", "Pull back"]] as const).map(([type, label]) => actionPill({
-            label, title: `${label}: 10 mm through ${active}`,
+          ${([["Extrude", "Push filament", ICONS.load], ["Retract", "Pull back", ICONS.unload]] as const).map(([type, label, icon]) => actionPill({
+            label, icon, title: `${label}: 10 mm through ${active}`,
             pending: this.commands.pending(`move.${type.toLowerCase()}`), pendingLabel: "Sending…",
             disabled: !extrude || busy,
             onClick: () => void this.commands.send(extrudeCommand(printer, type)),
@@ -864,6 +918,7 @@ export class PrinterControlPanels {
     const pending = (["left", "right"] as const).find((item) => this.commands.pending(`move.nozzle_${item}`));
     return controlRow({
       label: "Nozzle in use",
+      icon: ICONS.print,
       control: segmentedControl({
         label: "Nozzle in use", value: side as Side, pending, className: "pill-choice",
         disabled: !canSelectNozzle(printer) || (!pending && this.commands.pending("move")),
@@ -883,33 +938,29 @@ export class PrinterControlPanels {
     });
   }
 
-  private machineSection(printer: PrinterEntities): TemplateResult | typeof nothing {
+  private machineTiles(printer: PrinterEntities): TemplateResult[] {
     const { beep, silence, alarm, refresh } = printer.controls;
-    const pill = (action: "beep" | "silence" | "refresh", label: string, icon: string, entity: HassEntity | null) =>
-      entity ? actionPill({
-        label, icon, disabled: !usable(entity), pending: this.commands.pending(`machine.${action}`), pendingLabel: "Sending…",
-        onClick: () => void this.commands.send(machineCommand(printer, action)),
-      }) : nothing;
-    const buttons = [
-      pill("beep", "Beep", "mdi:volume-high", beep),
-      alarm ? actionPill({
-        label: "Fire alarm sound", icon: "mdi:alarm-light-outline", hasPopup: "dialog", disabled: !usable(alarm),
-        pending: this.commands.pending("machine.alarm"), pendingLabel: "Sending…",
-        onClick: () => {
-          const command = machineCommand(printer, "alarm");
-          if (command) this.confirm({
-            title: "Play the fire alarm sound?",
-            body: "The printer sounds its loud fire alarm until you choose Silence. It does not detect or report a fire.",
-            action: "Play alarm", icon: "mdi:alarm-light-outline", command,
-          });
-        },
-      }) : nothing,
-      pill("silence", "Silence", "mdi:volume-off", silence),
-      pill("refresh", "Refresh data", "mdi:refresh", refresh),
-    ].filter((item) => item !== nothing);
-    return buttons.length
-      ? this.section("Buzzer and data", [html`<div class="choice">${buttons}</div>`, this.feedback("machine")])
-      : nothing;
+    const tile = (action: "beep" | "silence" | "alarm" | "refresh", label: string, icon: string, entity: HassEntity | null, ask?: () => void) =>
+      entity
+        ? [actionTile({
+            label, icon, hasPopup: ask && "dialog", disabled: !usable(entity),
+            pending: this.commands.pending(`machine.${action}`), pendingLabel: "Sending…",
+            onClick: ask ?? (() => void this.commands.send(machineCommand(printer, action))),
+          })]
+        : [];
+    return [
+      ...tile("beep", "Beep", "mdi:bullhorn-outline", beep),
+      ...tile("alarm", "Fire alarm sound", "mdi:alarm-light-outline", alarm, () => {
+        const command = machineCommand(printer, "alarm");
+        if (command) this.confirm({
+          title: "Play the fire alarm sound?",
+          body: "The printer sounds its loud fire alarm until you choose Silence. It does not detect or report a fire.",
+          action: "Play alarm", icon: "mdi:alarm-light-outline", command,
+        });
+      }),
+      ...tile("silence", "Silence", "mdi:volume-off", silence),
+      ...tile("refresh", "Refresh data", "mdi:refresh", refresh),
+    ];
   }
 
   // Calibrate ---------------------------------------------------------------
@@ -928,15 +979,6 @@ export class PrinterControlPanels {
     const waiting = (printer.helper && helperReason(printer.helper)) ?? idleReason(printer);
     const missing = waiting ?? (!chosen.length ? "Choose what to calibrate."
       : !this.plateIsEmpty ? "Look at the plate, then tick the box." : null);
-    const check = (options: { checked: boolean; disabled?: boolean; label: string; note: string; onChange: (on: boolean) => void }) =>
-      html`<label class="family-check">
-        <input type="checkbox" .checked=${live(options.checked)} ?disabled=${options.disabled}
-          @change=${(event: Event) => {
-            options.onChange((event.target as HTMLInputElement).checked);
-            this.host.requestUpdate();
-          }} />
-        <span class="check-copy">${options.label}<small>${options.note}</small></span>
-      </label>`;
     return {
       title: "Calibrate",
       equalFooter: true,
@@ -944,19 +986,26 @@ export class PrinterControlPanels {
         ${waiting ? notice({ message: waiting, tone: "warning" }) : nothing}
         <section class="group family-surface check-list" role="group" aria-label="What to calibrate">
           ${offered.map((name) => {
-            const [label, purpose] = CALIBRATION_TEXTS[name];
-            return check({
-              label, checked: chosen.includes(name), disabled: !!waiting || blocked(name),
+            const [label, purpose, icon] = CALIBRATION_TEXTS[name];
+            return checkRow({
+              label, icon, checked: chosen.includes(name), disabled: !!waiting || blocked(name),
               note: blocked(name) ? "Unload the filament from both nozzles first." : purpose,
-              onChange: (on) => on ? this.calibrations.add(name) : this.calibrations.delete(name),
+              onChange: (on) => {
+                if (on) this.calibrations.add(name);
+                else this.calibrations.delete(name);
+                this.host.requestUpdate();
+              },
             });
           })}
         </section>
         <section class="group family-surface check-list">
-          ${check({
-            label: "The build plate is in place and empty", checked: this.plateIsEmpty, disabled: !!waiting,
+          ${checkRow({
+            label: "The build plate is in place and empty", icon: ICONS.plate, checked: this.plateIsEmpty, disabled: !!waiting,
             note: "The printer does not look. Anything left on the plate can damage it.",
-            onChange: (on) => { this.plateIsEmpty = on; },
+            onChange: (on) => {
+              this.plateIsEmpty = on;
+              this.host.requestUpdate();
+            },
           })}
         </section>
         <p class="hint">The printer runs this as a job: it moves and heats, and cannot print until it is done. Stop is on the main view.</p>
@@ -988,21 +1037,20 @@ export class PrinterControlPanels {
       content: html`<div class="modal-content">
         ${allowed ? nothing : notice({ message: "Objects can be skipped while a print with several objects is running.", tone: "warning" })}
         <p class="hint">Choose the objects to leave unfinished. At least one must remain; to give up all of them, stop the print.</p>
-        <ul class="skip-list">
+        <section class="group family-surface check-list" role="group" aria-label="Objects">
           ${objects.map((object) => {
             const checked = object.skipped || this.skipIds.has(object.id);
-            return html`<li><label class="skip-item">
-              <input type="checkbox" .checked=${checked}
-                ?disabled=${!allowed || object.skipped || (!checked && last)}
-                @change=${(event: Event) => {
-                  if ((event.target as HTMLInputElement).checked) this.skipIds.add(object.id);
-                  else this.skipIds.delete(object.id);
-                  this.host.requestUpdate();
-                }} />
-              <span>${object.name}<small>${object.skipped ? "Already skipped" : `ID ${object.id}`}</small></span>
-            </label></li>`;
+            return checkRow({
+              label: object.name, icon: "mdi:cube-outline", note: object.skipped ? "Already skipped" : `ID ${object.id}`,
+              checked, disabled: !allowed || object.skipped || (!checked && last),
+              onChange: (on) => {
+                if (on) this.skipIds.add(object.id);
+                else this.skipIds.delete(object.id);
+                this.host.requestUpdate();
+              },
+            });
           })}
-        </ul>
+        </section>
       </div>`,
       footer: html`${actionPill({ label: "Cancel", onClick: () => this.leave() })}
         ${actionPill({

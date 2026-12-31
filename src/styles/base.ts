@@ -50,7 +50,7 @@ export const baseSheet = css`
     opacity: 0.45;
   }
   button:focus-visible,
-  a.data-row:focus-visible,
+  a.problem-row:focus-visible,
   summary:focus-visible {
     outline: 3px solid var(--primary-color, var(--family-active));
     outline-offset: 3px;
@@ -78,13 +78,6 @@ export const baseSheet = css`
     min-width: 0;
   }
   .family-title { margin: 0; }
-  .status-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: currentColor;
-    flex: 0 0 6px;
-  }
 
   /* Notices ------------------------------------------------------------- */
   .notices {
@@ -93,25 +86,12 @@ export const baseSheet = css`
   }
 
   /* Section titles ------------------------------------------------------ */
-  .section-title {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 2px 6px 0;
-    min-width: 0;
-  }
-  .section-title h2,
+  .section-title { padding: 4px 6px 0; }
   .section-title h3 {
     margin: 0;
-    font-size: 15px;
-    font-weight: 650;
-    letter-spacing: -0.02em;
+    font-size: 14px;
+    font-weight: 600;
     line-height: 1.3;
-  }
-  .section-chip {
-    flex: 0 0 auto;
-    white-space: nowrap;
   }
 
   /* Empty and setup states ---------------------------------------------- */

@@ -38,20 +38,16 @@ export const dialogSheet = css`
     gap: var(--tile-gap);
     min-width: 0;
   }
-  .dialog-intro {
-    display: grid;
-    justify-items: start;
-    gap: 6px;
-    padding: 0 4px;
-  }
-  .dialog-intro p {
-    margin: 0;
+  .tile-section { display: grid; gap: 8px; min-width: 0; }
+  /* "Unavailable" and the like: said quietly, in the place of a number. */
+  .in-words .family-device-value {
     font-size: 12px;
-    line-height: 1.6;
+    font-weight: 400;
+    line-height: 16px;
     color: var(--secondary-text-color);
   }
   .group {
-    padding: 16px;
+    padding: 12px;
     border-radius: var(--tile-border-radius, 16px);
     min-width: 0;
   }
@@ -84,10 +80,6 @@ export const dialogSheet = css`
   .data-row:last-child {
     border-bottom: 0;
   }
-  a.data-row {
-    box-sizing: border-box;
-    text-decoration: none;
-  }
   .data-row span {
     color: var(--secondary-text-color);
     min-width: 0;
@@ -109,6 +101,30 @@ export const dialogSheet = css`
     flex: 0 0 16px;
     color: var(--secondary-text-color);
     opacity: 0.6;
+  }
+  .problem-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 48px;
+    padding: 4px 0;
+    color: inherit;
+    background: transparent;
+    font-size: 14px;
+    line-height: 1.4;
+    text-align: start;
+    text-decoration: none;
+  }
+  .problem-copy { display: grid; flex: 1; gap: 1px; min-width: 0; overflow-wrap: anywhere; }
+  .problem-copy small { color: var(--secondary-text-color); font-size: 12px; }
+  .problem-row > ha-icon {
+    width: 18px;
+    height: 18px;
+    --mdc-icon-size: 18px;
+    flex: 0 0 18px;
+    color: var(--secondary-text-color);
   }
   .hint {
     margin: 0;
@@ -147,20 +163,19 @@ export const dialogSheet = css`
   .group.collapsible > summary {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    min-height: 52px;
-    padding: 0 16px;
+    gap: 12px;
+    min-height: 60px;
+    padding: 8px 12px;
     list-style: none;
     cursor: pointer;
   }
   .group.collapsible > summary::-webkit-details-marker {
     display: none;
   }
-  .group.collapsible > summary h3 {
-    margin: 0;
-  }
-  .group.collapsible > summary ha-icon {
+  .fold-copy { display: grid; flex: 1; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+  .fold-copy h3 { margin: 0; font-size: 14px; font-weight: 600; }
+  .fold-copy small { color: var(--secondary-text-color); font-size: 12px; line-height: 1.4; }
+  .group.collapsible > summary > ha-icon {
     width: 20px;
     height: 20px;
     --mdc-icon-size: 20px;
@@ -171,14 +186,23 @@ export const dialogSheet = css`
     border-bottom: 1px solid
       color-mix(in srgb, var(--primary-text-color) 7%, transparent);
   }
-  .group.collapsible[open] > summary ha-icon {
+  .group.collapsible[open] > summary > ha-icon {
     transform: rotate(180deg);
   }
   .group.collapsible > .rows {
-    padding: 0 16px 12px;
+    padding: 0 12px 8px;
   }
 
+  @container (min-width: 600px) {
+    .rows { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; }
+    .rows > .data-row:nth-last-child(2):nth-child(odd) { border-bottom: 0; }
+    .rows > .problem-row { grid-column: 1 / -1; }
+  }
   @container (max-width: 340px) {
+    .modal-content {
+      --family-row-disc-size: 32px;
+      --family-row-icon-size: 18px;
+    }
     .data-row b {
       max-width: 55%;
     }
