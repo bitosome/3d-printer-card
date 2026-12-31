@@ -241,7 +241,7 @@ export class DetailsPanel {
       return html`<details class="group family-surface collapsible">
         <summary>
           ${rowDisc(folded.icon)}
-          <span class="fold-copy"><h3>${title}</h3>${folded.note ? html`<small>${folded.note}</small>` : nothing}</span>
+          <div class="fold-copy"><h3>${title}</h3>${folded.note ? html`<small>${folded.note}</small>` : nothing}</div>
           <ha-icon .icon=${UI_ICONS.expand} aria-hidden="true"></ha-icon>
         </summary>
         <div class="rows">${content}</div>
