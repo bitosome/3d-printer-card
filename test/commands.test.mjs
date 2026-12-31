@@ -45,6 +45,33 @@ pass("area-prefixed entities and AMS devices are found through the registry");
   pass("commands never resolve to another printer");
 }
 {
+  // The integration renamed these; a re-added printer gets the new ids and keeps only the integration's own name.
+  const renamed = {
+    door: ["binary_sensor", "enclosure_door", "door", "door_open", "on"],
+    filament: ["binary_sensor", "extruder_filament_state", "extruder_filament", "extruder_filament_state", "on"],
+    firmware: ["binary_sensor", "firmware_update", "firmware", "firmware_update", "off"],
+    coolingFan: ["sensor", "cooling_fan_speed", "part_fan_speed", "part_fan_speed", "41"],
+    auxFan: ["sensor", "aux_fan_speed", "left_aux_fan_speed", "left_aux_fan_speed", "42"],
+    chamberFan: ["sensor", "chamber_fan_speed", "exhaust_fan_speed", "exhaust_fan_speed", "43"],
+  };
+  const states = { ...hass.states };
+  const entities = { ...hass.entities };
+  for (const [domain, before, after, key, state] of Object.values(renamed)) {
+    for (const id of Object.keys(states)) if (id.startsWith(`${domain}.`) && id.endsWith(`${previewPrefix}_${before}`)) { delete states[id]; delete entities[id]; }
+    const id = `${domain}.${previewPrefix}_${after}`;
+    states[id] = { entity_id: id, state, attributes: {} };
+    entities[id] = { device_id: PRINTER_DEVICE, platform: "bambu_lab", translation_key: key };
+  }
+  const found = resolve(states, { entities, devices: hass.devices });
+  for (const [name, [domain, , after, , state]] of Object.entries(renamed)) {
+    assert.equal(found[name]?.entity_id, `${domain}.${previewPrefix}_${after}`, name);
+    assert.equal(found[name].state, state, name);
+  }
+  const old = resolve();
+  for (const name of ["door", "firmware", "coolingFan"]) assert.ok(old[name], `${name} is still found under its former id`);
+  pass("readings are found after the integration renames them");
+}
+{
   const renamed = "button.my_pause";
   const entities = { ...hass.entities, [renamed]: hass.entities[controlId("button", "pause")] };
   delete entities[controlId("button", "pause")];

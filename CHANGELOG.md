@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.1 — 2026-12-31
+
+- Door, extruder filament, firmware and the part, auxiliary and exhaust fan speeds are found again after the printer is re-added or its entity IDs are recreated. Bambu Lab 3.0 gives them new IDs, so Details had no values for them and the open-door notice did not appear during a print. The former IDs still work.
+
 ## 0.10.0 — 2026-12-30
 
 - Space Hub look: Printer power, Air purifier and Chamber light are device tiles with an amber disc and glow while on. The words On and Off are gone; Unavailable and Updating stay. The panels and AMS tiles use the family tile face with 8px gaps and no border.
