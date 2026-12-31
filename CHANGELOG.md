@@ -11,9 +11,13 @@
 - **New Control and Filament pages.** Temperatures are drafts with presets and one Set. A tile per nozzle shows its trays, with Load and Unload. With Bambu Control both nozzles can be heated, the nozzle in use can be chosen, the left external spool can be unloaded, and calibrations can be run.
 - With Bambu Control a printer error comes with the answers the printer accepts, such as Ignore and continue or Try again. Answers that let the printer go on, or that need someone at the printer, ask first. So does Resume while there is an error.
 - While the printer reports a fire, nothing can be resumed, moved or heated from the card. Stop and turning heat off still work.
+- A pause without a fault has a quiet notice with a pause icon.
 - A running calibration is called so, instead of a print. An idle printer that changes filament says so. A print that did not finish is "Stopped" instead of "Failed": the printer reports a Stop and a failure alike, and a real failure has its own notice.
 - Maintenance messages, such as lubrication, are one quiet row instead of a warning.
-- In Details every value stands at the end of its row, also where an arrow follows.
+- In Details every value stands at the end of its row, also where an arrow follows. The two tariffs stand last, in halves, and the plug's total has no decimals from 100 kWh. A list stays open while the printer reports, and is closed again the next time.
+- A running fan and a heating part have the same filled icon on every page, and glow in Details. Icons on phones have the size they have on the other cards.
+- **An arrow key sends nothing.** The nozzle in use, the air path and the live view change only on a tap, Enter or Space.
+- Screen readers hear materials as they are written, such as PETG, and "heating off" only when the printer reports a target and it is off. A target that cannot be read is called unavailable.
 - Without Bambu Control the card offers no saved prints and works with the Bambu Lab integration as before. With `show_controls: false` saved prints can be looked at, not started.
 - Needs `@bitosome/ha-card-ui` 2.0.0.
 

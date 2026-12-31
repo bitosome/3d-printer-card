@@ -34,7 +34,7 @@ printer was contacted.</sub>
   print history; Details adds the energy used and the average tariff.
 - **Print history** — per-print cost and energy, total and average cost for the
   selected Recorder window, and a 24-hour power/current chart with the same
-  data the old ApexCharts card showed. Each record expands to show its start,
+  data the old ApexCharts card showed. A tap on a record opens its start,
   end, average tariff, unpriced energy and partial-estimate reasons.
 - **Temperatures and filament at a glance** — one grid of equal tiles: each nozzle, the bed
   and the chamber with temperature and target, and each AMS or external spool with its
@@ -100,7 +100,9 @@ How a command behaves:
   plate is empty. Cancel has first focus. A confirmation left open stops applying when the
   print changes.
 - **It is sent once.** The card never retries. Temperatures and presets only fill in
-  what **Set** then sends, and a fan slider sends one value when released.
+  what **Set** then sends, and a fan slider sends one value when released. The nozzle in
+  use, the air path and the live view change on a tap, Enter or Space; the arrow keys only
+  move between the options.
 - **It is done when the printer says so.** The button stays busy until the entity
   reports the new state. If that does not happen in time, the card says that the
   printer has not confirmed it. Moves, extrusion and sounds have no reported state,
@@ -339,10 +341,11 @@ indicators, glow helpers, native dialog flow and the shared time-series chart
 rules as the other bitosome cards:
 
 - small tiles all have one shape, with the icon in a disc on the left, and share one grid,
-  three to a row; a disc has colour only while its thing is on, hot or at work;
+  three to a row; a disc is filled only while its thing is on, hot or at work, and looks
+  the same on every page;
 - a list row on a page starts with its icon, or with the colour of the spool;
 - main readings stay on the card, and the pages open over it in the shared dialog flow;
-- a telemetry update never resets focus, scroll or an expanded history record;
+- a telemetry update never resets focus, scroll or an open list or history record;
 - the activation glow lies under the tiles, never over a neighbour;
 - controls are buttons with visible focus and at least a 44px tap target;
 - an AMS or external spool opens the Filament page, and the model preview opens a
