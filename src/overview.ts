@@ -7,7 +7,9 @@ import {
   buildGlow,
   deviceTile,
   levelMeter,
+  metricTile,
   navigationRow,
+  navigationTiles,
   notice,
   stateChip,
   tileGlow,
@@ -55,7 +57,7 @@ import {
   unitOf,
   type Tone,
 } from "./model";
-import { nozzleLayout, onTrackSwitch, type Nozzle } from "./nozzles";
+import { nozzleLayout, onTrackSwitch, type NozzleLayout } from "./nozzles";
 import { noPrinter, showsControls, startsPrints, type DialogPage, type PanelView, type PrintContext } from "./panels";
 import type { PrintRecords } from "./print-records";
 import { isCalibrating, runsWrong, startOutcome, startStep } from "./prints";
@@ -147,8 +149,13 @@ export class OverviewPanel {
           label: config?.printer_entity ? "Unavailable" : "Setup",
           tone: (this.context.hass()?.states[config?.printer_entity ?? ""] ? "error" : "neutral") as Tone,
         };
+    const status = printer && printerStatus(printer);
+    const works = !!printer && (isActiveStatus(status!) || isStarting(printer.helper?.start));
     return html`<header class="family-header">
-      <div class="family-brand">
+      <div
+        class="family-brand ${works ? "on" : ""}"
+        style=${works ? `--family-brand-fill:${heroAccent(isActiveStatus(status!) ? status! : "printing")}` : nothing}
+      >
         <ha-icon icon="mdi:printer-3d-nozzle" aria-hidden="true"></ha-icon>
       </div>
       <div class="family-identity">
@@ -158,6 +165,19 @@ export class OverviewPanel {
         </div>
         <div class="family-subtitle">${printer ? this.subtitle(printer) : "Bambu Lab printer"}</div>
       </div>
+      ${printer
+        ? html`<button
+            class="family-icon-button"
+            type="button"
+            data-nav="details"
+            title="Details"
+            aria-label="Details"
+            aria-haspopup="dialog"
+            @click=${(event: Event) => this.context.open("details", opener(event))}
+          >
+            <ha-icon .icon=${UI_ICONS.details} aria-hidden="true"></ha-icon>
+          </button>`
+        : nothing}
     </header>`;
   }
 
@@ -438,11 +458,10 @@ export class OverviewPanel {
   }
 
   private printActions(printer: PrinterEntities, last: LastPrint | null): TemplateResult | typeof nothing {
-    if (!printer.helper) return nothing;
     const { library } = this.context;
+    if (!last || !printer.helper || !startsPrints(printer, this.context.config())) return nothing;
     return html`<div class="hero-actions">
-      ${last && startsPrints(printer, this.context.config())
-        ? actionPill({
+      ${actionPill({
             label: "Print again", icon: "mdi:play", hasPopup: "dialog",
             // Offline or not set up, it only leads to the reason.
             primary: printer.helper.state === "ready",
@@ -455,12 +474,7 @@ export class OverviewPanel {
               this.context.prints.lookFor(last.task, last.began);
               this.context.open("prints", event && opener(event));
             },
-          })
-        : nothing}
-      ${actionPill({
-        label: "All prints", icon: "mdi:view-grid-outline", hasPopup: "dialog",
-        onClick: (event?: Event) => this.context.open("prints", event && opener(event)),
-      })}
+          })}
     </div>`;
   }
 
@@ -601,171 +615,175 @@ export class OverviewPanel {
 
   // Nozzles, bed and chamber ----------------------------------------------------
 
+  /** One tile each, three to a row: what is heated first, then what feeds the nozzles. */
   private readings(): TemplateResult | typeof nothing {
     const { printer } = this;
     const layout = nozzleLayout(printer);
-    const showAms = this.context.config()?.show_ams !== false;
-    const shared = showAms
-      ? [
-          ...layout.units.map((unit) =>
-            this.sourceTile(unit.label, this.unitStrip(unit, printer, onTrackSwitch(unit) ? "Track switch" : ""))),
-          ...layout.spools.filter((spool) => !spool.empty || spool.active)
-            .map((spool) => this.sourceTile(spool.label, this.spoolStrip(spool, printer, ""))),
-        ]
-      : [];
-    const nozzles = layout.nozzles.map((nozzle) =>
-      this.nozzleTile(nozzle, printer, showAms ? this.nozzleSources(nozzle, printer, layout.units.length > 0) : nothing));
     const heat = [
-      this.heatTile("Bed", "mdi:radiator", printer.bed, printer.bedTarget),
-      this.heatTile("Chamber", "mdi:thermometer-lines", printer.chamber, printer.chamberTarget),
-    ].filter((tile) => tile !== nothing);
-    if (!nozzles.length && !shared.length && !heat.length) return nothing;
-    return html`<div class="readings">
-      ${nozzles.length || shared.length ? html`<div class="tile-pairs nozzles">${nozzles}${shared}</div>` : nothing}
-      ${heat.length ? html`<div class="tile-pairs heat">${heat}</div>` : nothing}
-    </div>`;
+      ...layout.nozzles.map((nozzle) => this.heatTile({
+        name: nozzle.label,
+        shortName: nozzle.side ? `Nozzle ${nozzle.side === "left" ? "L" : "R"}` : undefined,
+        icon: "mdi:printer-3d-nozzle-heat-outline",
+        reading: nozzle.side ? `${nozzle.side}-nozzle` : "nozzle",
+        entity: nozzle.temperature,
+        target: nozzle.target,
+        heated: nozzle.heated,
+        unused: isActiveStatus(printerStatus(printer)) && nozzle.side !== null && !nozzle.selected,
+      })),
+      this.heatTile({ name: "Bed", icon: "mdi:radiator", reading: "bed", entity: printer.bed, target: printer.bedTarget }),
+      this.heatTile({
+        name: "Chamber", icon: "mdi:thermometer-lines", reading: "chamber", entity: printer.chamber, target: printer.chamberTarget,
+      }),
+    ];
+    const tiles = [...heat, ...(this.context.config()?.show_ams === false ? [] : this.sourceTiles(layout, printer))]
+      .filter((tile) => tile !== nothing);
+    return tiles.length ? html`<div class="readings family-tile-grid">${tiles}</div>` : nothing;
   }
 
   /** A reading leads to the page that changes it; a read-only card shows the entity instead. */
   private readingAction(entity: HassEntity) {
     return this.showControls
-      ? { hint: "Open printer control", run: (event: Event) => this.context.open("control", opener(event)) }
-      : { hint: "Open entity details", run: () => this.context.moreInfo(entity.entity_id) };
+      ? { hint: "Open printer control", dialog: true, run: (event: Event) => this.context.open("control", opener(event)) }
+      : { hint: "Open entity details", dialog: false, run: () => this.context.moreInfo(entity.entity_id) };
   }
 
-  private nozzleTile(nozzle: Nozzle, printer: PrinterEntities, sources: TemplateResult | typeof nothing): TemplateResult {
-    const { temperature, target } = nozzle;
-    const value = available(temperature) ? entityNumber(temperature) : null;
-    const unit = unitOf(temperature) || "°C";
-    const unused = isActiveStatus(printerStatus(printer)) && nozzle.side !== null && !nozzle.selected;
-    const state = value === null ? "" : nozzle.heated
-      ? `Target ${this.number(entityNumber(target))} ${unitOf(target) || unit}`
-      : unused ? "Not used" : "Heating off";
-    const reading = html`<span class="tile-title">${nozzle.label}</span>
-      ${value === null
-        ? html`<span class="nozzle-temperature family-unavailable">${UNAVAILABLE_TEXT}</span>`
-        : html`<span class="nozzle-temperature">${this.number(value)}<small>${unit}</small></span>
-            <span class="tile-note">${state}</span>`}`;
-    const action = temperature ? this.readingAction(temperature) : null;
-    return html`<div class="family-tile-wrap">
-      ${tileGlow(buildGlow(GLOW_COLORS.heat, "static", nozzle.heated))}
-      <section
-        class="nozzle family-surface family-tile-face ${nozzle.heated ? "on" : ""}"
-        data-nozzle=${nozzle.side ?? "single"}
-        aria-label=${nozzle.label}
-      >
-        ${action
-          ? html`<button
-              class="tile-part"
-              type="button"
-              data-reading="nozzle"
-              aria-haspopup="dialog"
-              aria-label=${`${nozzle.label}: ${value === null ? "unavailable" : `${this.number(value)} ${unit}, ${lowerFirst(state)}`}. ${action.hint}`}
-              @click=${action.run}
-            >${reading}</button>`
-          : html`<div class="tile-part">${reading}</div>`}
-        ${sources}
-      </section>
-    </div>`;
-  }
-
-  /** `shared`: an AMS that reaches both nozzles, or an unknown one, has a tile of its own. */
-  private nozzleSources(nozzle: Nozzle, printer: PrinterEntities, shared: boolean): TemplateResult | typeof nothing {
-    const { units, spools, loaded } = nozzle;
-    // Without an AMS the external spool is the only source, so it shows even when it is empty.
-    const shown = units.length || shared ? spools.filter((spool) => !spool.empty || spool.active) : spools;
-    const elsewhere = loaded && "unit" in loaded && !units.includes(loaded.unit)
-      ? `From ${loaded.unit.label}, tray ${loaded.tray.slot}` : null;
-    const none = units.length || shown.length || elsewhere ? null
-      : !shared ? "No AMS connected" : loaded === null ? "Nothing loaded" : null;
-    if (!units.length && !shown.length && !elsewhere && !none) return nothing;
-    return this.filamentPart(html`
-      ${units.map((unit) => this.unitStrip(unit, printer, unit.label))}
-      ${shown.map((spool) => this.spoolStrip(spool, printer, "External spool"))}
-      ${elsewhere || none ? html`<span class="tile-note">${elsewhere ?? none}</span>` : nothing}`);
-  }
-
-  private sourceTile(label: string, strip: TemplateResult): TemplateResult {
-    return html`<section class="nozzle family-surface" aria-label=${label}>
-      ${this.filamentPart(html`<span class="tile-title">${label}</span>${strip}`)}
-    </section>`;
-  }
-
-  private filamentPart(content: TemplateResult): TemplateResult {
-    return html`<button
-      class="tile-part sources"
-      type="button"
-      aria-haspopup="dialog"
-      title="Open filament"
-      @click=${(event: Event) => this.context.open("ams", opener(event))}
-    >${content}</button>`;
-  }
-
-  private strip(label: string, spools: (AmsTray | ExternalSpool)[], note: string, printing: boolean): TemplateResult {
-    return html`<span class="source">
-      ${label ? html`<span class="source-name">${label}</span>` : nothing}
-      <span class="spool-dots" aria-hidden="true">${spools.map((spool) => html`<span
-        class="spool-dot ${spool.empty ? "empty" : spool.colors.length ? "" : "none"} ${printing && spool.active ? "active" : ""}"
-        style=${swatchStyle(spool.empty ? [] : spool.colors)}
-      ></span>`)}</span>
-      <span class="family-visually-hidden">${spools.map((spool) =>
-        `${"slot" in spool ? `Tray ${spool.slot}` : ""} ${spool.empty ? "empty" : `${colorName(spool.color)} ${spool.name}`}. `)}</span>
-      ${note ? html`<span class="tile-note">${note}</span>` : nothing}
-    </span>`;
-  }
-
-  private unitStrip(unit: AmsUnit, printer: PrinterEntities, label: string): TemplateResult {
-    const printing = printerStatus(printer) === "printing" && !isCalibrating(printer);
-    const active = unit.trays.find((tray) => tray.active);
-    const loaded = unit.trays.find((tray) => tray.loaded);
-    const humidity = entityNumber(unit.humidity);
-    const note = printing && active
-      ? `Printing from tray ${active.slot}`
-      : unit.drying
-        ? `Drying${unit.dryingRemaining ? `, ${formatDuration(unit.dryingRemaining * 60_000)} left` : ""}`
-        : loaded
-          ? `Tray ${loaded.slot} loaded`
-          : humidity !== null ? `${formatPercent(humidity, this.context.format())} humidity` : "";
-    return this.strip(label, unit.trays, note, printing);
-  }
-
-  private spoolStrip(spool: ExternalSpool, printer: PrinterEntities, label: string): TemplateResult {
-    const printing = printerStatus(printer) === "printing" && !isCalibrating(printer);
-    const remain = spool.remainEnabled && spool.remain !== null && spool.remain >= 0
-      ? formatPercent(Math.min(100, spool.remain), this.context.format()) : null;
-    const note = spool.empty ? "Empty" : printing && spool.active
-      ? "Printing from this spool"
-      : [spool.type || spool.name, remain].filter(Boolean).join(" · ");
-    return this.strip(label, [spool], note, printing);
-  }
-
-  private heatTile(
-    name: string,
-    icon: string,
-    entity: HassEntity | null,
-    target: HassEntity | null,
-  ): TemplateResult | typeof nothing {
+  private heatTile(options: {
+    name: string;
+    shortName?: string;
+    icon: string;
+    reading: string;
+    entity: HassEntity | null;
+    target: HassEntity | null;
+    heated?: boolean;
+    /** The print does not use this nozzle. */
+    unused?: boolean;
+  }): TemplateResult | typeof nothing {
+    const { name, entity, target } = options;
     if (!entity) return nothing;
     const value = available(entity) ? entityNumber(entity) : null;
     const goal = entityNumber(target);
-    const heating = value !== null && (goal ?? 0) > 0;
+    const on = value !== null && (options.heated ?? (goal ?? 0) > 0);
     const unit = unitOf(entity) || "°C";
-    const reading = `${this.number(value)} ${unit}`;
-    // Short, so that it stays on one line next to the other tile on a phone.
-    const state = goal === null ? reading : heating ? `${this.number(value)} of ${this.number(goal)} ${unit}` : `${reading} · off`;
-    const spoken = heating ? `${reading}, target ${this.number(goal)}` : state.replace(" · ", ", ");
+    const spoken = value === null
+      ? UNAVAILABLE_TEXT.toLowerCase()
+      : `${this.number(value)} ${unit}, ${on ? `target ${this.number(goal)} ${unitOf(target) || unit}` : options.unused ? "not used" : "heating off"}`;
     const action = this.readingAction(entity);
-    return html`<div class="family-tile-wrap">
-      ${tileGlow(buildGlow(GLOW_COLORS.heat, "static", heating))}
+    // A grey disc says that it is off, so only a target needs words.
+    return html`<div class="family-tile-wrap" data-reading=${options.reading}>
+      ${tileGlow(buildGlow(GLOW_COLORS.heat, "static", on))}
+      ${metricTile({
+        label: name,
+        shortLabel: options.shortName,
+        icon: options.icon,
+        value: this.number(value),
+        unit,
+        available: value !== null,
+        note: on ? `of ${this.number(goal)} ${unitOf(target) || unit}` : undefined,
+        on,
+        activeTone: "heat",
+        ariaLabel: `${name}: ${spoken}. ${action.hint}`,
+        hasPopup: action.dialog ? "dialog" : undefined,
+        onClick: action.run,
+      })}
+    </div>`;
+  }
+
+  // Filament ----------------------------------------------------------------------
+
+  private sourceTiles(layout: NozzleLayout, printer: PrinterEntities): TemplateResult[] {
+    const units = [
+      ...layout.nozzles.flatMap((nozzle) => nozzle.units.map((unit) => ({ unit, feeds: nozzle.side ? nozzle.label : "" }))),
+      ...layout.units.map((unit) => ({ unit, feeds: onTrackSwitch(unit) ? "Track switch" : "" })),
+    ].sort((a, b) => a.unit.index - b.unit.index);
+    const spools = [
+      ...layout.nozzles.flatMap((nozzle) => nozzle.spools.map((spool) => ({ spool, feeds: nozzle.side ? nozzle.label : "" }))),
+      ...layout.spools.map((spool) => ({ spool, feeds: "" })),
+    ];
+    // Without an AMS the external spool is the only source, so it shows even when it is empty.
+    const shown = units.length ? spools.filter(({ spool }) => !spool.empty || spool.active) : spools;
+    return [
+      ...units.map(({ unit, feeds }) => this.unitTile(unit, feeds, printer)),
+      ...shown.map(({ spool, feeds }) => this.spoolTile(spool, feeds, shown.length > 1, printer)),
+    ];
+  }
+
+  private feeding(printer: PrinterEntities): boolean {
+    return printerStatus(printer) === "printing" && !isCalibrating(printer);
+  }
+
+  private unitTile(unit: AmsUnit, feeds: string, printer: PrinterEntities): TemplateResult {
+    const active = this.feeding(printer) ? unit.trays.find((tray) => tray.active) : undefined;
+    const loaded = unit.trays.find((tray) => tray.loaded);
+    const humidity = entityNumber(unit.humidity);
+    const damp = humidity === null ? "" : formatPercent(humidity, this.context.format());
+    const left = unit.drying && unit.dryingRemaining ? formatDuration(unit.dryingRemaining * 60_000) : "";
+    const spoken = [
+      feeds,
+      active ? `printing from tray ${active.slot}` : loaded ? `tray ${loaded.slot} loaded` : "",
+      unit.drying ? `drying${left ? `, ${left} left` : ""}` : "",
+      damp && `${damp} humidity`,
+      ...unit.trays.map((tray) => `tray ${tray.slot} ${tray.empty ? "empty" : `${colorName(tray.color)} ${tray.name}`}`),
+    ];
+    return this.sourceTile({
+      name: unit.label,
+      spoken,
+      spools: unit.trays,
+      feeding: !!active,
+      drying: unit.drying,
+      state: unit.drying ? "Drying" : undefined,
+      humidity: unit.drying ? "" : damp,
+    });
+  }
+
+  private spoolTile(spool: ExternalSpool, feeds: string, several: boolean, printer: PrinterEntities): TemplateResult {
+    const active = this.feeding(printer) && spool.active;
+    const remain = spool.remainEnabled && spool.remain !== null && spool.remain >= 0
+      ? formatPercent(Math.min(100, spool.remain), this.context.format()) : null;
+    const state = spool.empty ? "Empty" : [spool.type || spool.name, remain].filter(Boolean).join(" · ");
+    return this.sourceTile({
+      name: several && spool.nozzle ? `External ${spool.nozzle === "left" ? "L" : "R"}` : "External",
+      spoken: ["external spool", feeds, active ? "printing from this spool" : "", spool.empty ? "" : colorName(spool.color), lowerFirst(state)],
+      spools: [spool],
+      feeding: active,
+      drying: false,
+      state,
+    });
+  }
+
+  private sourceTile(options: {
+    name: string;
+    spoken: string[];
+    spools: (AmsTray | ExternalSpool)[];
+    feeding: boolean;
+    drying: boolean;
+    state?: string;
+    humidity?: string;
+  }): TemplateResult {
+    const tone = options.drying ? "heat" : "active";
+    const on = options.drying || options.feeding;
+    return html`<div class="family-tile-wrap" data-source=${options.name}>
+      ${tileGlow(buildGlow(GLOW_COLORS[tone], "static", on))}
       <button
-        class="family-device-face ${heating ? "on" : ""}"
+        class="family-device-face ${on ? "on" : ""}"
         type="button"
-        data-reading=${name.toLowerCase()}
         aria-haspopup="dialog"
-        aria-label=${`${name}: ${value === null ? "unavailable" : spoken}. ${action.hint}`}
-        @click=${action.run}
+        aria-label=${`${options.name}: ${options.spoken.filter(Boolean).join(", ")}. Open filament`}
+        @click=${(event: Event) => this.context.open("ams", opener(event))}
       >
-        ${deviceTile({ name, icon, tone: "heat", on: heating, state, unavailable: value === null })}
+        ${deviceTile({
+          name: options.name,
+          icon: "mdi:palette-swatch-outline",
+          on,
+          tone,
+          state: options.state,
+          body: html`<span class="spool-dots">${options.spools.map((spool) => html`<span
+              class="spool-dot ${spool.empty ? "empty" : spool.colors.length ? "" : "none"} ${options.feeding && spool.active ? "active" : ""}"
+              style=${swatchStyle(spool.empty ? [] : spool.colors)}
+            ></span>`)}</span>
+            ${options.humidity
+              ? html`<span class="humidity"><ha-icon icon="mdi:water-percent" aria-hidden="true"></ha-icon>${options.humidity}</span>`
+              : nothing}`,
+        })}
       </button>
     </div>`;
   }
@@ -790,25 +808,16 @@ export class OverviewPanel {
       { page: "prints", label: "Prints", icon: "mdi:view-grid-outline", show: !!this.printer.helper },
       { page: "control", label: "Control", icon: "mdi:tune", show: this.showControls },
       { page: "ams", label: "Filament", icon: "mdi:palette-swatch-outline", show: this.context.config()?.show_ams !== false },
-      { page: "details", label: "Details", icon: UI_ICONS.details, show: true },
     ];
-    const visible = items.filter((item) => item.show);
-    return html`<nav
-      class="family-navigation"
-      aria-label="Printer sections"
-      style=${`--family-nav-columns:${visible.length}`}
-    >
-      ${visible.map(
-        (item) => html`<button
-          type="button"
-          data-nav=${item.page}
-          aria-haspopup="dialog"
-          @click=${(event: Event) => this.context.open(item.page, opener(event))}
-        >
-          <ha-icon .icon=${item.icon} aria-hidden="true"></ha-icon>${item.label}
-        </button>`,
-      )}
-    </nav>`;
+    return navigationTiles({
+      label: "Printer sections",
+      items: items.filter((item) => item.show).map((item) => ({
+        id: item.page,
+        label: item.label,
+        icon: item.icon,
+        onClick: (event) => this.context.open(item.page, opener(event)),
+      })),
+    });
   }
 }
 

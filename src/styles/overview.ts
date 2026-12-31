@@ -1,6 +1,6 @@
 import { css } from "lit";
 
-/** The main view: the print, the nozzles with what feeds them, bed and chamber. */
+/** The main view: the print, what is heated and what feeds the nozzles. */
 export const overviewSheet = css`
   /* Work in progress is blue, like its glow and progress bar. */
   .family-chip.in-progress {
@@ -8,8 +8,7 @@ export const overviewSheet = css`
   }
 
   /* The print ----------------------------------------------------------- */
-  .overview-grid,
-  .readings {
+  .overview-grid {
     display: grid;
     gap: var(--tile-gap);
     min-width: 0;
@@ -28,8 +27,7 @@ export const overviewSheet = css`
     height: 100%;
     padding: 12px;
   }
-  .hero.on,
-  .nozzle.on {
+  .hero.on {
     --secondary-text-color: var(--family-muted-active);
     background: var(--tile-face-active);
   }
@@ -172,98 +170,18 @@ export const overviewSheet = css`
     }
   }
 
-  /* Nozzles, bed and chamber -------------------------------------------- */
-  .tile-pairs {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--tile-gap);
-    min-width: 0;
-  }
-  .tile-pairs > :last-child:nth-child(odd) {
-    grid-column: 1 / -1;
-  }
-  .nozzle {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-    min-width: 0;
-  }
-  .tile-part {
-    display: flex;
-    flex-direction: column;
-    gap: 9px;
-    width: 100%;
-    min-width: 0;
-    padding: 12px;
-    border-radius: var(--tile-border-radius, 16px);
-    background: none;
-    text-align: start;
-    font-size: 12px;
-    line-height: 1.4;
-  }
-  button.tile-part:focus-visible {
-    outline-offset: -3px;
-  }
-  .nozzle > .tile-part:first-child {
-    gap: 4px;
-  }
-  .nozzle > .tile-part:not(:last-child) {
-    padding-bottom: 9px;
-  }
-  .tile-part + .tile-part {
-    position: relative;
-    flex: 1;
-    padding-top: 10px;
-  }
-  .tile-part + .tile-part::before {
-    content: "";
-    position: absolute;
-    inset: 0 12px auto;
-    border-top: 1px solid var(--divider-color);
-  }
-  .tile-title {
-    font-size: 14px;
-    font-weight: 650;
-    line-height: 1.3;
-  }
-  .nozzle-temperature {
-    font-size: 23px;
-    font-weight: 650;
-    line-height: 1.25;
-    font-variant-numeric: tabular-nums;
-  }
-  .nozzle-temperature small {
-    margin-inline-start: 5px;
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--secondary-text-color);
-  }
-  .nozzle-temperature.family-unavailable {
-    font-size: 14px;
-  }
-  .tile-note,
-  .source-name {
-    color: var(--secondary-text-color);
-    overflow-wrap: anywhere;
-  }
-  .source {
-    display: grid;
-    gap: 7px;
-    min-width: 0;
-  }
-  .source-name {
-    font-weight: 600;
-  }
+  /* What feeds the nozzles: one small disc per tray, as a room's devices in Space Hub. */
   .spool-dots {
     display: flex;
     flex-wrap: wrap;
-    gap: 7px;
+    gap: 5px;
+    padding: 2px 0;
   }
   .spool-dot {
-    width: 22px;
-    height: 22px;
+    width: 14px;
+    height: 14px;
     border-radius: 50%;
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary-text-color) 25%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary-text-color) 28%, transparent);
     background-color: color-mix(in srgb, var(--primary-text-color) 12%, transparent);
   }
   .spool-dot.none {
@@ -271,40 +189,52 @@ export const overviewSheet = css`
   }
   .spool-dot.empty {
     background-color: transparent;
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary-text-color) 20%, transparent);
   }
   .spool-dot.active {
     outline: 2px solid var(--family-active);
-    outline-offset: 2px;
+    outline-offset: 1px;
+  }
+  .humidity {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    color: var(--secondary-text-color);
+    font-size: 12px;
+    line-height: 16px;
+    font-variant-numeric: tabular-nums;
+  }
+  .family-device-face.on .humidity {
+    color: var(--family-muted-active);
+  }
+  .humidity ha-icon {
+    width: 13px;
+    height: 13px;
+    --mdc-icon-size: 13px;
+    flex: 0 0 13px;
+  }
+  @container family-device-tile (max-width: 135px) {
+    .spool-dots {
+      gap: 4px;
+      justify-content: center;
+    }
+    .spool-dot {
+      width: 12px;
+      height: 12px;
+    }
   }
   @media (hover: hover) {
-    button.tile-part:hover,
-    .readings .family-device-face:hover {
-      --secondary-text-color: var(--family-muted-active);
+    .readings button.family-device-face:hover {
       background: color-mix(in srgb, var(--primary-text-color) 4%, var(--family-tile));
     }
-    .nozzle.on button.tile-part:hover,
-    .readings .family-device-face.on:hover {
+    .readings button.family-device-face.on:hover {
       background: color-mix(in srgb, var(--primary-text-color) 4%, var(--tile-face-active));
     }
   }
 
-  /* Wide: the print beside the camera, and the readings in one row. */
+  /* Wide: the print beside the camera. */
   @container (min-width: 560px) {
     .overview-grid.with-camera {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-    .readings:has(.nozzles):has(.heat) {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-    .readings:has(.heat) .nozzles {
-      grid-column: span 2;
-    }
-    .readings:has(.nozzles) .heat {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .readings .heat > :last-child:nth-child(odd) {
-      grid-column: auto;
     }
   }
 `;

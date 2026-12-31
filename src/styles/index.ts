@@ -7,10 +7,8 @@ import {
   fieldStyles,
   glowStyles,
   headerStyles,
-  metricStyles,
   mediaControlStyles,
   mediaFullscreenStyles,
-  navigationStyles,
   tileStyles,
 } from "@bitosome/ha-card-ui";
 import { baseSheet } from "./base";
@@ -26,8 +24,6 @@ import { printsSheet } from "./prints";
 export const cardStyles = [
   familyStyles,
   headerStyles,
-  metricStyles,
-  navigationStyles,
   dialogStyles,
   mediaFullscreenStyles,
   glowStyles,
