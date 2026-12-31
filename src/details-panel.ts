@@ -64,7 +64,7 @@ export class DetailsPanel {
   }
 
   view(): PanelView {
-    return { title: "Printer details", content: this.context.printer() ? this.content() : noPrinter(), wide: true };
+    return { title: "Printer details", content: this.context.printer() ? this.content() : noPrinter() };
   }
 
   private dataRow(label: string, value: string, entityId?: string | null): TemplateResult {
@@ -227,7 +227,7 @@ export class DetailsPanel {
     if (!shown.length) return nothing;
     const grids = pair && shown.length % 3 === 0 ? [shown.slice(0, -2), shown.slice(-2)] : [shown];
     return html`<section class="tile-section" aria-label=${title}>
-      <h3>${title}</h3>
+      <h3 class="family-section-title">${title}</h3>
       ${grids.map((grid) => html`<div class="family-tile-grid">${grid}</div>`)}
     </section>`;
   }

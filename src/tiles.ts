@@ -12,11 +12,11 @@ import {
 import { swatchStyle } from "./model";
 
 /** The colour of a spool as a disc, in a row unless `className` says otherwise. No colours: hatched, and dashed for an empty tray. */
-export const swatch = (options: { colors: string[]; empty?: boolean; className?: string; mark?: unknown }): TemplateResult => html`<span
+export const swatch = (options: { colors: string[]; empty?: boolean; className?: string }): TemplateResult => html`<span
   class="tray-swatch ${options.className ?? "family-row-disc"} ${options.empty ? "empty" : options.colors.length ? "" : "none"}"
   style=${swatchStyle(options.empty ? [] : options.colors)}
   aria-hidden="true"
->${options.mark ?? nothing}</span>`;
+></span>`;
 
 /** Something to tick: disc, name with a line about it, and the box where other rows have their control. */
 export function checkRow(options: {

@@ -228,7 +228,8 @@ assert.match(words($("dialog .start-summary")), /^Phone stand ?2 h, ready (tomor
 assert.match(words($('dialog [data-filament="1"]')), /^Blue PETG, 42 g ?AMS 1 feeds this nozzle\. Choose a tray\. ?Left nozzle/);
 assert.deepEqual($$("dialog .tray-choice").map(words), ["PLA Tray 1 Not PETG", "PLA Tray 2 Not PETG", "PETG Tray 3 38% left", "ASA Tray 4 Not PETG"]);
 assert.deepEqual(chosen(), [tray(1, 3)]);
-assert.ok(choice(tray(1, 3)).querySelector(".tray-check"), "the choice has a mark, not only a colour");
+assert.equal(choice(tray(1, 3)).getAttribute("aria-pressed"), "true");
+assert.equal(choice(tray(1, 3)).querySelector("ha-icon"), null, "chosen is a tint and an outline, as on every toggle");
 assert.equal(choice(tray(1, 1)).disabled, true);
 assert.match(choice(tray(1, 3)).getAttribute("aria-label"), /^AMS 1, tray 3: Blue PETG, Bambu PETG HF: 38% left$/);
 assert.match(words($("dialog .start-ready")), /^Printer is ready, door and lid closed ?I checked that the plate is empty$/);
@@ -523,7 +524,7 @@ pass("wrong trays are told while the print still runs");
   assert.equal(words($(".hero-task")), "Phone stand, Lid");
   await press($(".hero-art"));
   assert.equal($("dialog img").getAttribute("src"), lid);
-  assert.equal(words($("dialog .preview-caption")), "Phone stand, Lid");
+  assert.equal(words($("dialog .preview-dialog > .family-hint")), "Phone stand, Lid");
   await close();
   await press($('[data-nav="prints"]'));
   assert.match(words($("dialog .modal-content .family-navigation-row")), /^Starting Phone stand, Lid/);

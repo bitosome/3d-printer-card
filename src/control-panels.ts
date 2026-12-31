@@ -362,7 +362,7 @@ export class PrinterControlPanels {
       case "calibrate":
         return this.calibrateView(printer);
       default:
-        return { title: "Control", content: this.controlContent(printer), wide: true };
+        return { title: "Control", content: this.controlContent(printer) };
     }
   }
 
@@ -391,7 +391,7 @@ export class PrinterControlPanels {
       describedBy: "printer-confirm-description",
       equalFooter: true,
       content: html`<div class="confirm-copy">
-        <p id="printer-confirm-description">${confirmation.body}</p>
+        <p id="printer-confirm-description" class="family-message">${confirmation.body}</p>
         ${allowed ? nothing : notice({ message: "The printer's state has changed. This action no longer applies.", tone: "warning" })}
       </div>`,
       // Cancel takes first focus so Enter cannot send the command.
@@ -447,7 +447,6 @@ export class PrinterControlPanels {
         label: name,
         value: entity.state,
         activation: "manual",
-        className: "pill-choice",
         pending: this.commands.pending(id) && this.pressed,
         disabled: !usable(entity),
         options: options(entity).map((option) => ({ value: option, label: humanize(option) })),
@@ -485,9 +484,7 @@ export class PrinterControlPanels {
       ${reason ? notice({ title: "Some commands are off", message: reason, tone: "warning" }) : nothing}
       ${this.filamentQuestion()}
       ${ready
-        ? html`<div class="control-tiles">
-            ${this.heatSection(printer)} ${printer.deviceId ? this.motionSection(printer) : nothing}
-          </div>`
+        ? html`${this.heatSection(printer)} ${printer.deviceId ? this.motionSection(printer) : nothing}`
         : nothing}
       ${pages.length ? navigationTiles({ label: "More control", items: pages }) : nothing}
       ${this.feedback("calibrate")}
@@ -873,7 +870,7 @@ export class PrinterControlPanels {
       <div class="group-head">
         <h3 id="move-heading">Move</h3>
         ${segmentedControl({
-          label: "Movement step", value: String(this.jogStep), disabled: !allowed, className: "pill-choice jog-step",
+          label: "Movement step", value: String(this.jogStep), disabled: !allowed, className: "jog-step",
           options: JOG_STEPS.map((step, index) => ({
             value: String(step), label: index === JOG_STEPS.length - 1 ? `${step} mm` : String(step),
           })),
@@ -928,7 +925,7 @@ export class PrinterControlPanels {
       label: "Nozzle in use",
       icon: ICONS.print,
       control: segmentedControl({
-        label: "Nozzle in use", value: side as Side, pending, activation: "manual", className: "pill-choice",
+        label: "Nozzle in use", value: side as Side, pending, activation: "manual",
         disabled: !canSelectNozzle(printer) || (!pending && this.commands.pending("move")),
         options: [{ value: "left", label: "Left" }, { value: "right", label: "Right" }],
         onChange: (next) => void this.commands.send(selectNozzleCommand(printer, next)),

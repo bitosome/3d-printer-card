@@ -115,7 +115,6 @@ export const printsSheet = css`
     background: #000;
   }
   .video-link { color: var(--primary-text-color); }
-  .history-row { width: 100%; }
 
   /* Starting one ---------------------------------------------------------- */
   .start-summary.family-surface { padding: 12px; }
@@ -151,29 +150,14 @@ export const printsSheet = css`
   }
   .filament-line small { margin-inline-start: auto; }
   .source-title { margin-bottom: -6px; }
-  /* The library's tile with the colour of the spool as its disc. Chosen looks as it does on a toggle: the disc has a colour of its own. */
-  /* It stands on the face of a group, so its own is a shade apart. */
+  /* The library's tile with the colour of the spool as its disc, so what is chosen has the tint and outline of a toggle.
+     It stands on the face of a group, so its own is a shade apart. */
   .tray-choice { background: color-mix(in srgb, var(--primary-text-color) 5%, var(--tile-face)); }
   .tray-choice[aria-pressed="true"] {
     background: color-mix(in srgb, var(--primary-color) 14%, var(--tile-face));
-    box-shadow: inset 0 0 0 2px var(--family-accent-text);
+    box-shadow: inset 0 0 0 1px var(--family-accent-text);
   }
   .tray-choice[aria-pressed="true"] .family-device-state { color: var(--primary-text-color); }
-  .tray-choice .tray-swatch { position: relative; }
-  /* The mark sits on the swatch, so it takes no room from the words. */
-  .tray-swatch > .tray-check {
-    position: absolute;
-    inset-inline-end: -4px;
-    bottom: -4px;
-    display: grid;
-    place-items: center;
-    width: 18px;
-    height: 18px;
-    --mdc-icon-size: 14px;
-    border-radius: 50%;
-    color: var(--card-background-color);
-    background: var(--family-accent-text);
-  }
   /* The reason stays readable; the rest fades. */
   .tray-choice:disabled > .family-device-tile { opacity: 1 !important; }
   .tray-choice:disabled :is(.tray-swatch, .family-device-name, .tray-place) { opacity: 0.45; }
@@ -197,7 +181,7 @@ export const printsSheet = css`
   @media (hover: hover) {
     .print-tile:hover .print-art img { transform: scale(1.03); }
     .print-tile .print-art img { transition: transform 0.2s ease; }
-    .tray-choice[aria-pressed="false"]:enabled:hover { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--primary-text-color) 24%, transparent); }
+    .tray-choice[aria-pressed="false"]:enabled:hover { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary-text-color) 24%, transparent); }
   }
   @media (prefers-reduced-motion: reduce) {
     .print-tile .print-art img { transition: none; }

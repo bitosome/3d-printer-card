@@ -142,7 +142,7 @@ export class FilamentPanel {
 
   view(page: FilamentPage): PanelView {
     const printer = this.context.printer();
-    if (page === "ams") return { title: "Filament", content: printer ? this.filamentPage(printer) : noPrinter(), wide: true };
+    if (page === "ams") return { title: "Filament", content: printer ? this.filamentPage(printer) : noPrinter() };
     if (!printer) return { title: "Printer", content: noPrinter() };
     switch (page) {
       case "tray":

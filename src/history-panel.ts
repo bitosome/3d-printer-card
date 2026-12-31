@@ -250,7 +250,7 @@ export class HistoryPanel {
       ${chart
         ? this.powerChart(chart, "history", "Power and current · 24 h")
         : this.chartPlaceholder("Power and current · 24 h")}
-      <h3 class="section-title">Print sessions</h3>
+      <h3 class="family-section-title">Print sessions</h3>
       ${records.historyError
         ? asyncState({
             state: "error",

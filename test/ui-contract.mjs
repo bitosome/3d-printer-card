@@ -231,7 +231,7 @@ assert.doesNotMatch(ownCss, /\.family-device-name\s*\{/, "the library's sheets a
 // The card defines no chart head or title overrides; the shared frame wraps them.
 assert.doesNotMatch(ownCss, /\.family-chart-(head|title)\b|\.chart-state\b/);
 // Card-owned CSS resolves status colour through the shared --family-* aliases only.
-assert.match(ownCss, /\.hero-percent/);
+assert.doesNotMatch(ownCss, /\.hero-percent/, "the large reading is the library's");
 assert.doesNotMatch(ownCss, /--status-|--(success|warning|error)-color/);
 assert.doesNotMatch(ownCss, /\.text-button|\.family-brand\s*\{/);
 // Camera overlay and progress come from the shared library, not card-owned copies.

@@ -16,6 +16,8 @@
 - Maintenance messages, such as lubrication, are one quiet row instead of a warning.
 - In Details every value stands at the end of its row, also where an arrow follows. The two tariffs stand last, in halves, and the plug's total has no decimals from 100 kWh. A list stays open while the printer reports, and is closed again the next time.
 - A running fan and a heating part have the same filled icon on every page, and glow in Details. Icons on phones have the size they have on the other cards.
+- The large percentage is in the text colour, with a larger unit, as on the other cards; the bar and the glow carry the state's colour. A start lights the tile and the header. A finished print no longer glows; the chip says it.
+- Details, Control and Filament are as wide as the card on a desktop, and the way to Print history is the first row of Prints.
 - **An arrow key sends nothing.** The nozzle in use, the air path and the live view change only on a tap, Enter or Space.
 - Screen readers hear materials as they are written, such as PETG, and "heating off" only when the printer reports a target and it is off. A target that cannot be read is called unavailable.
 - Without Bambu Control the card offers no saved prints and works with the Bambu Lab integration as before. With `show_controls: false` saved prints can be looked at, not started.

@@ -68,13 +68,6 @@ export class PrintsPanel {
     return {
       title: "Prints",
       content: this.content(printer),
-      footer: navigationRow({
-        label: "Print history and cost",
-        icon: UI_ICONS.history,
-        surface: false,
-        className: "history-row",
-        onClick: (event) => this.context.open("history", opener(event)),
-      }),
       wide: true,
       long: true,
     };
@@ -92,6 +85,11 @@ export class PrintsPanel {
       : null;
     return html`<div class="modal-content family-tile-group">
       ${startable ? this.startRow(printer) : nothing}
+      ${navigationRow({
+        label: "Print history and cost",
+        icon: UI_ICONS.history,
+        onClick: (event) => this.context.open("history", opener(event)),
+      })}
       ${reason ? notice({ title: "No print can start now", message: reason, tone: "warning" }) : nothing}
       ${lost ? notice({ message: lost, icon: UI_ICONS.search }) : nothing}
       ${error ? asyncState({ state: "error", message: error, onRetry: () => void library.load(), retrying: loading }) : nothing}
@@ -148,7 +146,7 @@ export class PrintsPanel {
       </div>
       ${filters.length
         ? segmentedControl({
-            label: "Show", options: filters, value: filter, className: "pill-choice",
+            label: "Show", options: filters, value: filter, 
             onChange: (value) => {
               this.filter = value;
               this.host.requestUpdate();

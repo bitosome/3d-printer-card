@@ -21,13 +21,7 @@ export const dialogSheet = css`
       transparent
     );
   }
-  .preview-caption {
-    margin: 0;
-    color: var(--secondary-text-color);
-    font-size: 11.5px;
-    line-height: 1.5;
-    overflow-wrap: anywhere;
-  }
+  .preview-dialog > .family-hint { overflow-wrap: anywhere; }
 
   /* Dialog -------------------------------------------------------------- */
   .family-dialog-body {

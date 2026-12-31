@@ -10,7 +10,6 @@ export const controlSheet = css`
   .job-controls > * { flex: 1 1 120px; }
   .feedback { display: grid; gap: 8px; }
   .feedback .family-notice { margin: 0; }
-  .control-tiles { display: grid; gap: var(--tile-gap); min-width: 0; }
   .group-head {
     display: flex;
     align-items: center;
@@ -61,7 +60,6 @@ export const controlSheet = css`
   .heat-set .family-action { flex: none; min-width: 96px; justify-content: center; }
 
   /* Move ---------------------------------------------------------------- */
-  .pill-choice { --family-segmented-radius: 999px; }
   .jog-step { flex: 0 1 200px; }
   .jog-step .family-segment-label { white-space: nowrap; }
   .control-part {
@@ -73,7 +71,6 @@ export const controlSheet = css`
   /* The group already has the inset. */
   :is(.control-part, .heat-set) > .family-hint { padding: 0; }
   .confirm-copy { display: grid; gap: 12px; }
-  .confirm-copy p { margin: 0; font-size: 14px; line-height: 1.5; }
   .confirm-copy .family-notice { margin: 0; }
   .jog {
     display: flex;
@@ -127,7 +124,4 @@ export const controlSheet = css`
     outline-offset: 2px;
   }
   .family-input[type="color"] { width: 72px; padding: 4px; cursor: pointer; }
-  @container (min-width: 600px) {
-    .control-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
-  }
 `;

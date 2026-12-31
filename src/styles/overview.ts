@@ -30,7 +30,7 @@ export const overviewSheet = css`
   .hero-top {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
     min-width: 0;
   }
   .hero-copy {
@@ -70,19 +70,6 @@ export const overviewSheet = css`
     flex-wrap: wrap;
     gap: 0 8px;
   }
-  .hero-percent {
-    font-size: 38px;
-    font-weight: 600;
-    line-height: 1.1;
-    font-variant-numeric: tabular-nums;
-    color: color-mix(in srgb, var(--hero-accent, var(--family-active)) 65%, var(--primary-text-color));
-  }
-  .hero-percent small {
-    margin-inline-start: 3px;
-    font-size: 12px;
-    font-weight: 400;
-    color: color-mix(in srgb, var(--hero-accent, var(--family-active)) 30%, var(--primary-text-color));
-  }
   .progress-meter {
     height: 7px;
     --family-level-color: var(--hero-accent, var(--family-active));
@@ -111,17 +98,10 @@ export const overviewSheet = css`
   }
   .hero .family-action {
     padding-inline: 8px;
-    font-size: 14px;
   }
   /* The active tile is tinted; the plain error text would be too faint on it. */
   .hero.on .family-action.destructive {
     color: color-mix(in srgb, var(--family-error-text) 30%, var(--primary-text-color));
-  }
-  .hero .family-action ha-icon {
-    width: 20px;
-    height: 20px;
-    --mdc-icon-size: 20px;
-    flex-basis: 20px;
   }
   /* Reads as text in its line; the touch area is larger than the words. */
   .cost-button {

@@ -74,17 +74,7 @@ export const baseSheet = css`
     gap: 8px;
   }
 
-  /* The name of the tiles or prints under it, in line with the words in a group. */
-  .section-title,
-  .tile-section > h3 {
-    position: relative;
-    z-index: 1;
-    margin: 0;
-    padding: 6px 12px 0;
-    font-size: 13px;
-    font-weight: 600;
-    line-height: 1.4;
-  }
+  .family-section-title { padding-block-start: 6px; }
 
   /* Empty and setup states ---------------------------------------------- */
   .empty-state {

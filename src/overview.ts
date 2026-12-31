@@ -7,6 +7,7 @@ import {
   buildGlow,
   deviceTile,
   levelMeter,
+  mainReading,
   metricTile,
   navigationRow,
   navigationTiles,
@@ -388,7 +389,7 @@ export class OverviewPanel {
           <div class="hero-copy">
             <h2 class="hero-task">${task}</h2>
             <div class="hero-progress-row">
-              <strong class="hero-percent">${this.number(progress)}<small>%</small></strong>
+              ${mainReading({ value: this.number(progress), unit: "%", className: "hero-percent" })}
               <span class="hero-remaining">${left !== null && left > 0 ? `${formatEta(left)} left` : "Time left unknown"}</span>
             </div>
           </div>
@@ -403,13 +404,13 @@ export class OverviewPanel {
     return (available(printer.task) && this.context.printTitle(printer.task!.state, parseTime(printer.start?.state))) || "Current print";
   }
 
-  /** The file is on its way. Quiet: nothing in the printer moves yet. */
+  /** The file is on its way: something is at work, although nothing in the printer moves yet. */
   private startTile(printer: PrinterEntities): TemplateResult {
     const start = printer.helper!.start;
     const title = this.context.library.startTitle() || "Print";
     return this.hero({
-      status: "idle",
-      glows: false,
+      status: "preparing",
+      glows: true,
       label: `Starting: ${title}`,
       content: html`<div class="hero-top">
           ${this.picture(this.context.library.started()?.picture)}
@@ -444,7 +445,8 @@ export class OverviewPanel {
       : [away ? "Last known readings" : "Waiting for a print"];
     return this.hero({
       status,
-      glows: !this.resultIsOld(printer),
+      // A finished print is said in words; only one that stopped still asks for a look.
+      glows: status === "failed" && !this.resultIsOld(printer),
       label: `${eyebrow}: ${title}`,
       content: html`<div class="hero-top">
           ${this.picture(last?.print?.picture, !last || same ? this.coverUrl(printer) : "")}
@@ -610,7 +612,7 @@ export class OverviewPanel {
               <strong>Print preview unavailable</strong>
               <span>The Bambu cover image is not available for this print.</span>
             </div>`}
-        <p class="preview-caption">${caption || "Print preview"}</p>
+        <p class="family-hint">${caption || "Print preview"}</p>
       </div>`,
     };
   }

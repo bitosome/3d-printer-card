@@ -439,7 +439,6 @@ export class StartPanel {
           colors: colors(tray.color),
           empty,
           className: "family-device-disc",
-          mark: chosen ? html`<ha-icon class="tray-check" .icon=${UI_ICONS.check}></ha-icon>` : undefined,
         }),
         body: html`<span class="family-device-state tray-place">${place}</span>`,
         state: note || undefined,
@@ -455,7 +454,7 @@ export class StartPanel {
       icon,
       className: "choice-row",
       control: segmentedControl({
-        label, options: SWITCHES, value, className: "pill-choice start-switch",
+        label, options: SWITCHES, value, className: "start-switch",
         onChange: (next) => {
           onChange(next);
           this.host.requestUpdate();
