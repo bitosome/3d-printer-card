@@ -260,10 +260,10 @@ pass("a calibration starts only with a choice and the empty plate confirmed for 
 const feed = (key) => $(`dialog [data-feed="${key}"]`);
 await mount("ready", "ams");
 assert.equal(title(), "Filament");
-assert.match(words(feed("left")), /^Left nozzle ?Drying ?From AMS 1 · 45 °C · 32% humidity ?AMS 1 gives and takes no filament while it dries\. ?Red PLA ?97% left ?Load/);
-assert.match(words(feed("left")), /45 °C, 3 h 32 min left ?Stop drying/);
-assert.match(words(feed("right")), /^Right nozzle ?Nothing loaded ?From AMS 2/);
-assert.match(words(feed("right")), /Cannot dry: there is not enough power ?Dry$/, "the AMS says why, the card does not guess");
+assert.match(words(feed("left")), /^Left nozzle ?From AMS 1 · 45 °C · 32% humidity ?Nothing loaded ?AMS 1 gives and takes no filament while it dries\. ?Red PLA ?97% left ?Load/);
+assert.match(words(feed("left")), /Drying ?45 °C, 3 h 32 min left ?Stop drying/);
+assert.match(words(feed("right")), /^Right nozzle ?From AMS 2 · 24 °C · 26% humidity ?Nothing loaded/);
+assert.match(words(feed("right")), /Not drying ?Cannot dry: there is not enough power ?Dry$/, "the AMS says why, the card does not guess");
 assert.equal(named("Load AMS 1 tray 1").disabled, true);
 assert.equal(named("Dry filament in AMS 2").disabled, true);
 await click("Load AMS 2 tray 3");

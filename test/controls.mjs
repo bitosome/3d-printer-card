@@ -142,7 +142,7 @@ await mount("warnings");
   assert.match(words($(".maintenance")), /^1 maintenance reminder/);
   await click("Details", ".notices");
   assert.doesNotMatch(words($("dialog")), /Print error/);
-  const links = $$("dialog a.data-row");
+  const links = $$("dialog a.problem-row");
   assert.deepEqual(links.map((link) => link.getAttribute("href")), [
     "https://wiki.bambulab.com/en/h2/troubleshooting/hmscode/0C00_0100_0002_0017", "https://wiki.bambulab.com/en/hms/home",
   ]);
@@ -326,7 +326,12 @@ assert.equal(title(), "Dry filament · AMS 2");
 await click("Increase Drying temperature", "dialog");
 assert.match(words($("dialog")), /Hotter than advised/);
 await click("Decrease Drying temperature", "dialog");
-await click("Turn spools while drying", "dialog");
+{
+  const turn = $$("dialog [role=switch]").find((row) => words(row).startsWith("Turn spools while drying"));
+  assert.equal(turn.getAttribute("aria-checked"), "false");
+  turn.click();
+  await settle();
+}
 await click("Start drying", "dialog");
 assert.deepEqual(calls, [["bambu_lab", "start_filament_drying", { device_id: AMS_DEVICES[1], temp: 55, duration: 8, rotate_tray: true }]]);
 await click("Stop drying AMS 2", "dialog");

@@ -102,18 +102,27 @@ check(
   text(root?.querySelector(".hero-meta")).includes("Layer 78 of 210") &&
     text(root?.querySelector(".hero-meta")).includes("84.2 g"),
 );
-const nozzleText = (side) => text(root?.querySelector(`[data-nozzle="${side}"]`));
+const reading = (name) => root?.querySelector(`[data-reading="${name}"] button`);
+const source = (name) => root?.querySelector(`[data-source="${name}"] button`);
+const spoken = (tile) => tile?.getAttribute("aria-label") || "";
 check(
-  "each nozzle shows its temperature, target and what feeds it",
-  nozzleText("left").includes("220°C") && nozzleText("left").includes("Target 220 °C") && nozzleText("left").includes("AMS 1") &&
-    nozzleText("right").includes("38°C") && nozzleText("right").includes("Not used") && nozzleText("right").includes("AMS 2"),
-  `${nozzleText("left")} | ${nozzleText("right")}`,
+  "each nozzle shows its temperature and target, and says when the print does not use it",
+  text(reading("left-nozzle")).includes("220°C") && text(reading("left-nozzle")).includes("of 220 °C") &&
+    spoken(reading("left-nozzle")).startsWith("Left nozzle: 220 °C, target 220 °C.") &&
+    text(reading("right-nozzle")).includes("38°C") && spoken(reading("right-nozzle")).includes("not used"),
+  `${spoken(reading("left-nozzle"))} | ${spoken(reading("right-nozzle"))}`,
+);
+check(
+  "each AMS says which nozzle it feeds",
+  spoken(source("AMS 1")).startsWith("AMS 1: Left nozzle,") && spoken(source("AMS 2")).startsWith("AMS 2: Right nozzle,") &&
+    text(source("AMS 1")).includes("32%"),
+  `${spoken(source("AMS 1"))} | ${spoken(source("AMS 2"))}`,
 );
 const powerTile = root?.querySelector("printer-accessory-controls")?.shadowRoot?.querySelector('[data-accessory="printer"]');
 check(
   "bed, chamber and the power in use are on the overview",
-  text(root?.querySelector('[data-reading="bed"]')).includes("60 of 60 °C") &&
-    text(root?.querySelector('[data-reading="chamber"]')).includes("31 °C · off") &&
+  text(reading("bed")).includes("60°C") && text(reading("bed")).includes("of 60 °C") &&
+    text(reading("chamber")).includes("31°C") && spoken(reading("chamber")).includes("heating off") &&
     text(powerTile).includes("312 W"),
   text(powerTile),
 );
@@ -164,7 +173,7 @@ const moreInfoEvents = [];
 card.addEventListener("hass-more-info", (event) => {
   moreInfoEvents.push(event.detail?.entityId);
 });
-root?.querySelector('[data-reading="chamber"]')?.click();
+reading("chamber")?.click();
 await tick(60);
 check(
   "a temperature tile leads to the page that sets it",
@@ -174,7 +183,7 @@ root.querySelector('dialog [title="Close"]').click();
 await tick(80);
 card.setConfig({ ...cardConfig, show_controls: false });
 await tick(1400);
-root?.querySelector('[data-reading="chamber"]')?.click();
+reading("chamber")?.click();
 await tick(60);
 check(
   "on a card without controls it opens native entity details",
@@ -185,18 +194,16 @@ card.setConfig(cardConfig);
 await tick(1400);
 
 check(
-  "each nozzle shows its spools as colours with names for screen readers, not eight full trays",
-  root?.querySelectorAll('[data-nozzle="left"] .spool-dot').length === 4 &&
-    root?.querySelectorAll('[data-nozzle="right"] .spool-dot').length === 4 &&
-    !root?.querySelector(".feed") &&
-    nozzleText("left").includes("Tray 1 red Bambu PLA Basic"),
-  nozzleText("left"),
+  "each AMS shows its spools as colours with names for screen readers, not eight full trays",
+  ["AMS 1", "AMS 2"].every((name) => source(name)?.querySelectorAll(".spool-dot").length === 4) &&
+    !root?.querySelector(".feed") && spoken(source("AMS 1")).includes("tray 1 red Bambu PLA Basic"),
+  spoken(source("AMS 1")),
 );
 check(
   "the tray in use is marked and said in words",
-  root?.querySelectorAll(".spool-dot.active").length === 1 && nozzleText("left").includes("Printing from tray 1"),
+  root?.querySelectorAll(".spool-dot.active").length === 1 && spoken(source("AMS 1")).includes("printing from tray 1"),
 );
-const amsOpener = root.querySelector('[data-nozzle="left"] .sources');
+const amsOpener = source("AMS 1");
 const overviewBeforeAms = root.querySelector("main.panel");
 const cameraBeforeAms = root.querySelector("ha-camera-stream");
 amsOpener.click();
@@ -229,7 +236,7 @@ check("AMS bottom menu opens the same modal", root.querySelector("dialog")?.getA
 root.querySelector("dialog").dispatchEvent(new Event("cancel", {cancelable:true})); await tick(80);
 check("AMS Escape restores its menu opener", root.activeElement === root.querySelector('[data-nav="ams"]'));
 check("main overview stays visible without a redundant launcher", !!root.querySelector(".readings") && !root.querySelector('[data-nav="overview"]'));
-check("bottom menu exposes only Prints, Control, Filament and Details dialogs", [...root.querySelectorAll("[data-nav]")].map(button => button.dataset.nav).join() === "prints,control,ams,details" && [...root.querySelectorAll("[data-nav]")].every(button => button.getAttribute("aria-haspopup") === "dialog"));
+check("the header opens Details, the menu Prints, Control and Filament", !!root.querySelector('header [data-nav="details"][aria-label="Details"]') && [...root.querySelectorAll("nav [data-nav]")].map(button => button.dataset.nav).join() === "prints,control,ams" && [...root.querySelectorAll("[data-nav]")].every(button => button.getAttribute("aria-haspopup") === "dialog"));
 
 // Clickable model preview ------------------------------------------------
 root?.querySelector("button.hero-art")?.click();
@@ -345,9 +352,9 @@ check(
   "details keep the measured current and the tariff behind the cost",
   detailsText.includes("1.36 A") && detailsText.includes("0.162") && detailsText.includes("kWh"),
 );
-[...dialog.querySelectorAll(".data-row")].find((row) => text(row).startsWith("Current") && text(row).includes("A"))?.click();
+[...dialog.querySelectorAll(".family-tile-grid button")].find((tile) => text(tile).startsWith("Current") && text(tile).includes("A"))?.click();
 await tick(40);
-check("a row of the details opens its own entity", moreInfoEvents.includes("sensor.demo_printer_current"));
+check("a reading of the details opens its own entity", moreInfoEvents.includes("sensor.demo_printer_current"));
 root?.querySelector('[data-nav="details"]')?.click();
 await tick(200);
 dialog = root?.querySelector("dialog.family-dialog");
@@ -376,8 +383,7 @@ const spoolText = async (remain) => {
   card.hass = { ...hass, states: { ...hass.states, [spoolId]: { ...hass.states[spoolId], state: "Generic PLA",
     attributes: { name: "Generic PLA", type: "PLA", remain, color: "#FF0000FF" } } } };
   await tick(80);
-  return text([...root.querySelectorAll('[data-nozzle="left"] .source')].find((source) => text(source).startsWith("External spool"))
-    ?.querySelector(".tile-note"));
+  return text(source("External")?.querySelector(".family-device-state"));
 };
 const spool45 = await spoolText(45);
 const spoolUnknown = await spoolText(-1);

@@ -227,7 +227,7 @@ const ownSheets = ["bambu-printer-card", "bambu-printer-card-editor", "printer-a
   [tag, customElements.get(tag).elementStyles.map((sheet) => sheet.cssText).filter((text) => !sharedSheets.has(text))]);
 for (const [tag, sheets] of ownSheets) assert.ok(sheets.length, `${tag} has styles of its own`);
 const ownCss = ownSheets.flatMap(([, sheets]) => sheets).join("\n");
-assert.doesNotMatch(ownCss, /\.family-metric-value\s*\{/, "the library's sheets are not taken for the card's");
+assert.doesNotMatch(ownCss, /\.family-device-name\s*\{/, "the library's sheets are not taken for the card's");
 // The card defines no chart head or title overrides; the shared frame wraps them.
 assert.doesNotMatch(ownCss, /\.family-chart-(head|title)\b|\.chart-state\b/);
 // Card-owned CSS resolves status colour through the shared --family-* aliases only.

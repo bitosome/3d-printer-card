@@ -225,7 +225,7 @@ pass("saved prints can be searched and filtered, and a tile says what is known")
 await openStart("idle", "Phone stand");
 assert.equal(title(), "Start print");
 assert.match(words($("dialog .start-summary")), /^Phone stand ?2 h, ready (tomorrow )?at .* ?42 g of filament ?Textured PEI plate, 0\.4 mm nozzle$/);
-assert.match(words($('dialog [data-filament="1"]')), /^Blue PETG, 42 g ?Left nozzle ?AMS 1 feeds this nozzle\. Choose a tray\./);
+assert.match(words($('dialog [data-filament="1"]')), /^Blue PETG, 42 g ?AMS 1 feeds this nozzle\. Choose a tray\. ?Left nozzle/);
 assert.deepEqual($$("dialog .tray-choice").map(words), ["PLA Tray 1 Not PETG", "PLA Tray 2 Not PETG", "PETG Tray 3 38% left", "ASA Tray 4 Not PETG"]);
 assert.deepEqual(chosen(), [tray(1, 3)]);
 assert.ok(choice(tray(1, 3)).querySelector(".tray-check"), "the choice has a mark, not only a colour");
@@ -460,14 +460,14 @@ pass("a failed and an unconfirmed start stay on the page with their reason");
 }
 
 await openStart("track-switch", "Phone stand", () => helper.set(`sensor.${previewPrefix}_print_status`, "finish"));
-assert.match(words($('dialog [data-filament="1"]')), /AMS 1 and AMS 2 feed this nozzle\. Choose a tray\. ?AMS 1 ?PLA ?Tray 1/);
+assert.match(words($('dialog [data-filament="1"]')), /AMS 1 and AMS 2 feed this nozzle\. Choose a tray\. ?Left nozzle ?AMS 1 ?PLA ?Tray 1/);
 assert.equal($$("dialog .tray-choice").length, 8);
 assert.deepEqual($$("dialog .source-title").map(words), ["AMS 1", "AMS 2"]);
 await press(choice(tray(2, 3)));
 assert.deepEqual(chosen(), [tray(2, 3)]);
 assert.match(words($('dialog [data-filament="1"]')), /AMS 2, tray 3 has another color than the print was sliced for\./);
 await openStart("external-spools", "Phone stand");
-assert.match(words($('dialog [data-filament="1"]')), /The external spool feeds this nozzle\. Choose a tray\. ?PETG ?External/);
+assert.match(words($('dialog [data-filament="1"]')), /The external spool feeds this nozzle\. Choose a tray\. ?Left nozzle ?PETG ?External/);
 assert.match(words($('dialog [data-filament="1"]')), /does not know how much is left in the left external spool/);
 pass("trays of several sources are grouped, and an external spool is a choice of its own");
 
@@ -479,7 +479,7 @@ await click("Print again", "ha-card");
 assert.equal(title(), "Prints");
 assert.match(dialog(), /“Something else” is not among the saved prints\. Choose another one\./);
 await close();
-await click("All prints", "ha-card");
+await click("Prints", "nav");
 assert.ok(!/not among the saved prints/.test(dialog()));
 pass("Print again leads to the list when the file is not there");
 
@@ -593,7 +593,7 @@ pass("wrong trays are told while the print still runs");
   answer = async () => ({ prints: [tidy(100100, "Tray"), tidy(200200, "Lid"), box(1), box(2)], timelapses: [], skipped: 0 });
   await card.library.load();
   await settle();
-  await click("Details", "nav");
+  await click("Details", "header");
   assert.match(dialog(), /Task ?Desk tidy, Lid/);
   await click("Print historyTime and electricity cost of each print");
   const began = Date.now() - 2 * 3_600_000;
@@ -686,7 +686,7 @@ assert.ok(startButton().disabled);
 pass("a Bambu Control that is not ready says why, once");
 
 await mount("no-helper");
-assert.ok(!$('[data-nav="prints"]') && !named("All prints", "ha-card") && !named("Print again", "ha-card"));
+assert.ok(!$('[data-nav="prints"]') && !named("Print again", "ha-card"));
 assert.deepEqual([reads, calls], [[], []]);
 pass("without Bambu Control there are no saved prints and nothing is asked");
 
